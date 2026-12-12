@@ -1,0 +1,208 @@
+{
+  "name": "Annuaire - Propagation",
+  "settings": {
+    "timezone": "Europe/Paris",
+    "executionTimeout": 1800,
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "name": "Lancer la propagation",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        80
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Lire Annuaire",
+      "type": "n8n-nodes-base.grist",
+      "typeVersion": 1,
+      "position": [
+        224,
+        80
+      ],
+      "parameters": {
+        "operation": "getAll",
+        "docId": "n7qZV43mNSduhHQRrY4RYN",
+        "tableId": "Annuaire",
+        "returnAll": true
+      },
+      "credentials": {
+        "gristApi": {
+          "name": "Compte de service Grist (Read)"
+        }
+      }
+    },
+    {
+      "name": "Lire cibles",
+      "type": "n8n-nodes-base.grist",
+      "typeVersion": 1,
+      "position": [
+        448,
+        80
+      ],
+      "parameters": {
+        "operation": "getAll",
+        "docId": "n7qZV43mNSduhHQRrY4RYN",
+        "tableId": "Cibles",
+        "returnAll": true
+      },
+      "executeOnce": true,
+      "credentials": {
+        "gristApi": {
+          "name": "Compte de service Grist (Read)"
+        }
+      }
+    },
+    {
+      "name": "Valider cibles",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        80
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Cibles actives et valides uniquement\nconst COLS = ['UAI','Categorie','Type','Nature','Nom','Secteur','Contrat_prive','Adresse','Code_postal','Commune','Code_INSEE','Telephone','Mail','Circonscription_UAI','Circonscription','Education_prioritaire','Latitude','Longitude','Etat','Date_ouverture','Date_fermeture','Date_maj'];\nconst out = [];\nfor (const { json: c } of $input.all()) {\n  if (c.Actif !== true) continue;\n  const docId = String(c.Doc_id ?? '').trim();\n  const tableId = String(c.Table_id ?? '').trim();\n  if (!/^[A-Za-z0-9]{10,40}$/.test(docId) || !/^[A-Z][A-Za-z0-9_]{0,60}$/.test(tableId)) continue;\n  if (docId === 'n7qZV43mNSduhHQRrY4RYN') continue;\n  const demandees = String(c.Colonnes ?? '').split(',').map((s) => s.trim()).filter(Boolean);\n  const colonnes = demandees.length ? demandees.filter((s) => COLS.includes(s)) : COLS;\n  if (!colonnes.includes('UAI')) colonnes.unshift('UAI');\n  out.push({ json: { docId, tableId, colonnes, inclureFermes: c.Inclure_fermes === true } });\n}\nreturn out;\n"
+      }
+    },
+    {
+      "name": "Boucle cibles",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        896,
+        80
+      ],
+      "parameters": {
+        "batchSize": 1
+      }
+    },
+    {
+      "name": "Lignes pour la cible",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Lignes de l'annuaire limitées aux colonnes de la cible\nconst cible = $('Boucle cibles').first().json;\nreturn $('Lire Annuaire').all()\n  .map((i) => i.json)\n  .filter((r) => /^\\d{7}[A-Z]$/.test(String(r.UAI ?? '')) && (cible.inclureFermes || r.Etat !== 'Fermé'))\n  .map((r) => ({ json: Object.fromEntries(cible.colonnes.map((k) => [k, r[k] ?? null])) }));\n"
+      }
+    },
+    {
+      "name": "Mettre à jour la cible",
+      "type": "n8n-nodes-base.grist",
+      "typeVersion": 1,
+      "position": [
+        1344,
+        80
+      ],
+      "parameters": {
+        "operation": "upsert",
+        "docId": "={{ $('Boucle cibles').first().json.docId }}",
+        "tableId": "={{ $('Boucle cibles').first().json.tableId }}",
+        "upsertCriteria": {
+          "properties": [
+            {
+              "fieldId": "UAI",
+              "fieldValue": "={{ $json.UAI }}"
+            }
+          ]
+        },
+        "onMany": "first",
+        "dataToSend": "autoMapInputs"
+      },
+      "credentials": {
+        "gristApi": {
+          "name": "Compte de service (Editeur)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Lancer la propagation": {
+      "main": [
+        [
+          {
+            "node": "Lire Annuaire",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire Annuaire": {
+      "main": [
+        [
+          {
+            "node": "Lire cibles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire cibles": {
+      "main": [
+        [
+          {
+            "node": "Valider cibles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valider cibles": {
+      "main": [
+        [
+          {
+            "node": "Boucle cibles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Boucle cibles": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Lignes pour la cible",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lignes pour la cible": {
+      "main": [
+        [
+          {
+            "node": "Mettre à jour la cible",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mettre à jour la cible": {
+      "main": [
+        [
+          {
+            "node": "Boucle cibles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

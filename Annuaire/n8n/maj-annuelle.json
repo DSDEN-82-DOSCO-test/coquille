@@ -1,0 +1,292 @@
+{
+  "name": "Annuaire - MAJ annuelle",
+  "settings": {
+    "timezone": "Europe/Paris",
+    "executionTimeout": 1800,
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "name": "Chaque 1er septembre 3h",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 3 1 9 *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Lancement manuel",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        192
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Lire paramètres",
+      "type": "n8n-nodes-base.grist",
+      "typeVersion": 1,
+      "position": [
+        224,
+        96
+      ],
+      "parameters": {
+        "operation": "getAll",
+        "docId": "n7qZV43mNSduhHQRrY4RYN",
+        "tableId": "Parametres",
+        "returnAll": false,
+        "limit": 1
+      },
+      "credentials": {
+        "gristApi": {
+          "name": "Compte de service Grist (Read)"
+        }
+      }
+    },
+    {
+      "name": "Valider paramètres",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        96
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const raw = String($input.first().json.Code_departement ?? '').trim().toUpperCase();\nconst dept = /^\\d{1,2}$/.test(raw) ? raw.padStart(3, '0') : raw;\nif (!/^(\\d{3}|02[AB])$/.test(dept)) {\n  throw new Error('Code département invalide dans la table Parametres');\n}\nreturn [{ json: { dept } }];\n"
+      }
+    },
+    {
+      "name": "Récupérer ouverts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        672,
+        96
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://tabular-api.data.gouv.fr/api/resources/b22f04bf-64a8-495d-b8bb-d84dbc4c7983/data/?Code_departement__exact={{ encodeURIComponent($json.dept) }}&page_size=100",
+        "options": {
+          "timeout": 30000,
+          "pagination": {
+            "pagination": {
+              "paginationMode": "responseContainsNextURL",
+              "nextURL": "={{ $response.body.links.next }}",
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.links.next }}",
+              "limitPagesFetched": true,
+              "maxRequests": 200,
+              "requestInterval": 200
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Récupérer fermés",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        896,
+        96
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://tabular-api.data.gouv.fr/api/resources/8cc21ef1-911a-46c9-9145-a865f320be48/data/?code_departement__exact={{ encodeURIComponent($('Valider paramètres').first().json.dept) }}&page_size=100",
+        "options": {
+          "timeout": 30000,
+          "pagination": {
+            "pagination": {
+              "paginationMode": "responseContainsNextURL",
+              "nextURL": "={{ $response.body.links.next }}",
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.links.next }}",
+              "limitPagesFetched": true,
+              "maxRequests": 200,
+              "requestInterval": 200
+            }
+          }
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "name": "Lire lignes manuelles",
+      "type": "n8n-nodes-base.grist",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        96
+      ],
+      "parameters": {
+        "operation": "getAll",
+        "docId": "n7qZV43mNSduhHQRrY4RYN",
+        "tableId": "Annuaire",
+        "returnAll": true,
+        "additionalOptions": {
+          "filter": {
+            "filterProperties": [
+              {
+                "field": "Source",
+                "values": "manuelle"
+              }
+            ]
+          }
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "gristApi": {
+          "name": "Compte de service Grist (Read)"
+        }
+      }
+    },
+    {
+      "name": "Construire annuaire",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        96
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Fusion ouverts + fermés, hors lignes saisies à la main\nconst UAI_RE = /^\\d{7}[A-Z]$/;\nconst txt = (v) => (v === null || v === undefined ? '' : String(v).trim().slice(0, 300));\nconst num = (v) => (typeof v === 'number' && isFinite(v) ? v : null);\nconst today = $now.toISODate();\n\nconst manuelles = new Set(\n  $('Lire lignes manuelles').all().map((i) => txt(i.json.UAI)).filter(Boolean)\n);\n\nconst categorie = (code, type, nature, nom) => {\n  const c = Number(code);\n  if (c >= 100 && c < 200) return '1D';\n  if (c >= 300 && c < 400) return '2D';\n  if (type === 'Médico-social') return 'Médico-social';\n  if (/CIRCONSCRIPTION/i.test(nature + ' ' + nom)) return 'Circonscription';\n  if (/DIRECTION|SERVICES? D[EÉ]PARTEMENTA/i.test(nature + ' ' + nom)) return 'DSDEN';\n  return 'Autre';\n};\n\nconst lignes = new Map();\n\nfor (const page of $('Récupérer ouverts').all()) {\n  for (const r of page.json.data || []) {\n    const uai = txt(r.Identifiant_de_l_etablissement).toUpperCase();\n    if (!UAI_RE.test(uai) || manuelles.has(uai)) continue;\n    lignes.set(uai, {\n      UAI: uai,\n      Categorie: categorie(r.code_nature, r.Type_etablissement, txt(r.libelle_nature), txt(r.Nom_etablissement)),\n      Type: txt(r.Type_etablissement),\n      Nature: txt(r.libelle_nature),\n      Nom: txt(r.Nom_etablissement),\n      Secteur: txt(r.Statut_public_prive),\n      Contrat_prive: txt(r.Type_contrat_prive) === 'SANS OBJET' ? '' : txt(r.Type_contrat_prive),\n      Adresse: [r.Adresse_1, r.Adresse_2].map(txt).filter(Boolean).join(', '),\n      Code_postal: txt(r.Code_postal),\n      Commune: txt(r.Nom_commune),\n      Code_INSEE: txt(r.Code_commune),\n      Telephone: txt(r.Telephone),\n      Mail: txt(r.Mail),\n      Circonscription_UAI: txt(r.code_circonscription),\n      Circonscription: txt(r.nom_circonscription),\n      Education_prioritaire: txt(r.Appartenance_Education_Prioritaire),\n      Latitude: num(r.latitude),\n      Longitude: num(r.longitude),\n      Etat: 'Ouvert',\n      Date_ouverture: txt(r.date_ouverture),\n      Date_fermeture: '',\n      Source: 'API',\n      Date_maj: today,\n    });\n  }\n}\n\nfor (const page of $('Récupérer fermés').all()) {\n  for (const r of page.json.data || []) {\n    const uai = txt(r.numero_uai).toUpperCase();\n    if (!UAI_RE.test(uai) || manuelles.has(uai) || lignes.has(uai)) continue;\n    const nom = txt(r.appellation_officielle) || [r.denomination_principale, r.patronyme_uai].map(txt).filter(Boolean).join(' ') || [txt(r.nature_uai_libe), txt(r.libelle_commune)].filter(Boolean).join(' - ');\n    lignes.set(uai, {\n      UAI: uai,\n      Categorie: categorie(r.nature_uai, '', txt(r.nature_uai_libe), nom),\n      Type: '',\n      Nature: txt(r.nature_uai_libe),\n      Nom: nom,\n      Secteur: txt(r.secteur_public_prive_libe).replace(/^-$/, ''),\n      Contrat_prive: '',\n      Adresse: txt(r.adresse_uai),\n      Code_postal: txt(r.code_postal_uai),\n      Commune: txt(r.libelle_commune),\n      Code_INSEE: txt(r.code_commune),\n      Telephone: '',\n      Mail: '',\n      Circonscription_UAI: '',\n      Circonscription: '',\n      Education_prioritaire: '',\n      Latitude: num(r.latitude),\n      Longitude: num(r.longitude),\n      Etat: 'Fermé',\n      Date_ouverture: txt(r.date_ouverture),\n      Date_fermeture: txt(r.date_fermeture),\n      Source: 'API',\n      Date_maj: today,\n    });\n  }\n}\n\nif (lignes.size === 0) throw new Error('Aucune donnée reçue de data.gouv.fr');\nreturn [...lignes.values()].map((json) => ({ json }));\n"
+      }
+    },
+    {
+      "name": "Mettre à jour Annuaire",
+      "type": "n8n-nodes-base.grist",
+      "typeVersion": 1,
+      "position": [
+        1568,
+        96
+      ],
+      "parameters": {
+        "operation": "upsert",
+        "docId": "n7qZV43mNSduhHQRrY4RYN",
+        "tableId": "Annuaire",
+        "upsertCriteria": {
+          "properties": [
+            {
+              "fieldId": "UAI",
+              "fieldValue": "={{ $json.UAI }}"
+            }
+          ]
+        },
+        "onMany": "first",
+        "dataToSend": "autoMapInputs"
+      },
+      "credentials": {
+        "gristApi": {
+          "name": "Compte de service (Editeur)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Chaque 1er septembre 3h": {
+      "main": [
+        [
+          {
+            "node": "Lire paramètres",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire paramètres": {
+      "main": [
+        [
+          {
+            "node": "Valider paramètres",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valider paramètres": {
+      "main": [
+        [
+          {
+            "node": "Récupérer ouverts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Récupérer ouverts": {
+      "main": [
+        [
+          {
+            "node": "Récupérer fermés",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Récupérer fermés": {
+      "main": [
+        [
+          {
+            "node": "Lire lignes manuelles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire lignes manuelles": {
+      "main": [
+        [
+          {
+            "node": "Construire annuaire",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Construire annuaire": {
+      "main": [
+        [
+          {
+            "node": "Mettre à jour Annuaire",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lancement manuel": {
+      "main": [
+        [
+          {
+            "node": "Lire paramètres",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
