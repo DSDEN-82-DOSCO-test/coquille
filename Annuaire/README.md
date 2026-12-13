@@ -34,7 +34,7 @@ API tabulaire data.gouv.fr, sans clé :
 | Annuaire | `UAI_valide` (à ajouter) | Formule : `len($UAI or "") == 8 and $UAI[:7].isdigit() and $UAI[7].isupper()` |
 | Relations | `UAI_mere`, `UAI_fille` | Référence → Annuaire (afficher `UAI`) |
 | Relations | `Type_relation` | Choix : RPI, RPC, RASED, Rattachement collège, Rattachement lycée |
-| Exports | `Actif`, `Avec_contacts`, `D1`, `D2`, `Medico_social`, `Social`, `Penitentiaire`, `Administratif`, `Public`, `Prive`, `Inclure_fermes` | Booléen |
+| Exports | `Actif`, `Avec_contacts`, `D1`, `D2`, `Medico_social`, `Social`, `Penitentiaire`, `Administratif`, `Public`, `Prive` | Booléen |
 | Exports | `Expire_le` | Date |
 | Exports | `Jeton` | Formule à l'ajout d'une ligne : `UUID()` |
 | Exports | `X` | Formule : `$Medico_social or $Social or $Penitentiaire or $Administratif` |
@@ -69,7 +69,7 @@ Une ligne de `Exports` par destinataire ; communiquer la valeur de `Lien`.
 
 - `Avec_contacts` : ajoute téléphone, mail et contacts saisis.
 - `D1`, `D2` : 1er et 2d degré. `X` (automatique) : établissements hors degré, selon les types cochés (`Medico_social`, `Social`, `Penitentiaire`, `Administratif`).
-- `Public`, `Prive` : secteurs. `Inclure_fermes` : établissements fermés.
+- `Public`, `Prive` : secteurs. Les établissements fermés sont toujours inclus (colonnes `Etat` et `Date_fermeture`), comme pour les cibles Grist.
 - Décocher `Actif` ou dépasser `Expire_le` rend le lien inutilisable (réponse 404).
 
 ## Table Cibles
