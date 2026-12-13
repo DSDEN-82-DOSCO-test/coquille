@@ -8,6 +8,7 @@ Annuaire des établissements du département, centralisé dans un document Grist
 - `n8n/maj-annuelle.json` : mise à jour annuelle (1er septembre, 3 h) de `Annuaire`.
 - `n8n/propagation.json` : copie manuelle de `Annuaire` vers les documents listés dans `Cibles`.
 - `n8n/export-xlsx.json` : lien de téléchargement .xlsx paramétré par `Exports`.
+- `n8n/envoi-modele.json` : envoi automatique par e-mail du modèle .csv de table aux utilisateurs d'un document cible.
 
 ## Sources
 
@@ -21,24 +22,27 @@ API tabulaire data.gouv.fr, sans clé :
 
 | Table | Colonnes | Type |
 |---|---|---|
-| Parametres | `Code_departement` | Texte |
+| Parametres | `Code_departement`, `Mail_expediteur`, `Mail_reponse`, `Compte_service_mail`, `Domaines_mail` | Texte |
 | Annuaire | `UAI`, `Code_postal`, `Code_INSEE`, `Circonscription_UAI`, `Tel_API`, `Contact_tel` | Texte |
 | Annuaire | `Degre` | Choix : 1D, 2D, N/A |
 | Annuaire | `Type_etab` | Choix : Ecole, Collège, Lycée, Médico-social, Social, Pénitentiaire, Administratif, À classer |
 | Annuaire | `Etat` / `Source` | Choix : Ouvert, Fermé / API, manuelle |
 | Annuaire | `Categorie_manuelle` | Booléen |
 | Annuaire | `Latitude`, `Longitude` | Numérique |
+| Annuaire | `UAI_valide` (à ajouter) | Formule : `len($UAI or "") == 8 and $UAI[:7].isdigit() and $UAI[7].isupper()` |
 | Relations | `UAI_1`, `UAI_2` | Référence → Annuaire (afficher `UAI`) |
 | Relations | `Type_relation` | Choix : RPI, RPC, RASED, Rattachement collège, Rattachement lycée |
 | Exports | `Actif`, `Avec_contacts`, `D1`, `D2`, `Medico_social`, `Social`, `Penitentiaire`, `Administratif`, `Public`, `Prive`, `Inclure_fermes` | Booléen |
 | Exports | `Expire_le` | Date |
 | Exports | `Jeton` | Formule à l'ajout d'une ligne : `UUID()` |
 | Exports | `X` | Formule : `$Medico_social or $Social or $Penitentiaire or $Administratif` |
-| Cibles | `Actif`, `Inclure_fermes` | Booléen |
+| Cibles | `Actif`, `Envoyer_modele`, `Inclure_fermes` | Booléen |
+| Cibles | `Modele_envoye_le` | Date |
 
    Ajouter dans `Exports` une colonne formule `Lien` : `"<URL du webhook>?t=" + $Jeton`. Valeurs par défaut conseillées : `D1`, `D2`, `Public`, `Prive` cochés. Supprimer les lignes d'exemple.
-2. Renseigner `Parametres.Code_departement` sur 3 caractères (ex. `082`, `02A`).
-3. Importer les workflows dans n8n, choisir les identifiants Grist (lecture pour les lectures, éditeur pour les écritures), remplacer `ID_DOCUMENT_CENTRAL` par l'identifiant du document central et le chemin du webhook d'export par un UUID.
+2. Renseigner `Parametres` : `Code_departement` sur 3 caractères (ex. `082`, `02A`) ; adresse d'expédition et de réponse (fonctionnelles) ; adresse du compte de service Grist utilisé par n8n ; domaines de messagerie autorisés pour l'envoi du modèle, séparés par des virgules.
+3. Dans les paramètres du document, créer un webhook Grist : table `Cibles`, événements ajout et mise à jour, colonne « prêt » `Envoyer_modele`, URL du webhook du workflow `envoi-modele`.
+4. Importer les workflows dans n8n, choisir les identifiants Grist (lecture pour les lectures, éditeur pour les écritures), remplacer `ID_DOCUMENT_CENTRAL` par l'identifiant du document central et les chemins des webhooks par des UUID.
 
 ## Table Annuaire
 
@@ -72,11 +76,17 @@ Une ligne de `Exports` par destinataire ; communiquer la valeur de `Lien`.
 | `Doc_id` / `Table_id` | document et table à alimenter (la table doit avoir une colonne `UAI`) |
 | `Colonnes` | colonnes de l'annuaire à copier, séparées par des virgules (vide = toutes sauf `Source` et `Categorie_manuelle`) |
 | `Inclure_fermes` | copier aussi les établissements fermés |
+| `Mail_contact` | adresse (fonctionnelle de préférence) qui reçoit le modèle |
+| `Envoyer_modele` | cocher pour envoyer le modèle ; décoché automatiquement après envoi |
+| `Modele_envoye_le` | date du dernier envoi |
+
+Liaison d'un nouveau document : créer la ligne avec `Nom`, `Mail_contact` et `Colonnes`, cocher `Envoyer_modele`. Le contact reçoit un .csv (en-têtes + une ligne d'exemple) et les étapes : importer le fichier comme nouvelle table, partager le document en Éditeur avec le compte de service, renvoyer l'identifiant du document et le nom de la table. Renseigner alors `Doc_id`, `Table_id`, cocher `Actif` et lancer la propagation.
 
 La table cible doit contenir toutes les colonnes demandées. L'identifiant éditeur n8n doit avoir accès au document cible.
 
 ## Sécurité
 
-- Seul webhook : l'export, en lecture seule, accessible uniquement avec un jeton UUID actif et non expiré ; jeton révocable dans Grist ; exécutions réussies non conservées.
+- Webhook d'envoi du modèle : n'utilise que les identifiants de lignes reçus, relit tout depuis Grist et n'envoie qu'aux domaines autorisés.
+- Webhook d'export, en lecture seule, accessible uniquement avec un jeton UUID actif et non expiré ; jeton révocable dans Grist ; exécutions réussies non conservées.
 - Clés Grist uniquement dans les identifiants n8n.
 - Valeurs vérifiées avant écriture (format UAI, code département, identifiants de document et de table, liste fermée de colonnes) ; cellules commençant par `= + - @` neutralisées dans l'export.

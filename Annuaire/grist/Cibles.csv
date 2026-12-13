@@ -1,2 +1,2 @@
-Actif,Nom,Doc_id,Table_id,Colonnes,Inclure_fermes
-false,Exemple (à remplacer),,,,false
+Actif,Nom,Mail_contact,Envoyer_modele,Modele_envoye_le,Doc_id,Table_id,Colonnes,Inclure_fermes
+false,Exemple (à remplacer),,false,,,,,false
