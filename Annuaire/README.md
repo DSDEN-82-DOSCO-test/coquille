@@ -101,7 +101,7 @@ return "Active"
 
 Liaison d'un nouveau document : créer la ligne avec `Nom` et `Mail_contact`, cocher `Actif`, puis cliquer sur le bouton d'action « Envoyer le lien » (widget personnalisé Bouton d'action lié à `Cibles`, colonne `Bouton_envoi`). Le contact reçoit son lien personnel (`Url_widget#t=Jeton`) et les étapes : ajouter une page avec un widget personnalisé, coller le lien, accorder l'accès complet. Le widget crée la table `Annuaire_etablissements` (toutes les colonnes de `Annuaire` sauf `Source`, `Categorie_manuelle` et `UAI_valide`, établissements fermés compris) et la met à jour à chaque ouverture de la page. Les colonnes ajoutées par l'utilisateur ne sont jamais modifiées.
 
-Suivi annuel : le 1er juillet, les cibles sans appel depuis 12 mois sont relancées par e-mail ; le 1er août, celles restées sans appel sont désactivées. Le gestionnaire reçoit un bilan. La suppression des lignes reste manuelle ; pour réactiver une cible, recocher `Actif`.
+Suivi annuel : le 1er juillet, les cibles sans appel depuis 12 mois sont relancées par e-mail ; le 31 août, celles restées sans appel sont désactivées. Le gestionnaire reçoit un bilan. La suppression des lignes reste manuelle ; pour réactiver une cible, recocher `Actif`.
 
 ## Sécurité
 
