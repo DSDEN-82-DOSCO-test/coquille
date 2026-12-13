@@ -4,14 +4,15 @@
   <meta charset="UTF-8">
   <meta name="robots" content="noindex">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://docs.getgrist.com; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://docs.getgrist.com; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Copier le lien</title>
+  <link rel="stylesheet" href="../../commun.css">
   <link rel="stylesheet" href="../widget/widget.css">
   <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
   <script src="copier.js" defer></script>
 </head>
 <body>
-  <button id="copier" type="button" disabled>Copier le lien</button>
-  <p id="etat" class="note">Sélectionnez une ligne.</p>
+  <button id="copier" class="bouton" type="button" disabled>Copier le lien</button>
+  <p id="etat" class="mention">Sélectionnez une ligne.</p>
 </body>
 </html>

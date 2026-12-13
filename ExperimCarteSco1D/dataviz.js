@@ -2164,7 +2164,7 @@ function exportTitleBanner(mainTxt, unitTxt, totalW) {
   });
   return { svg, height, gap: TITLE_GAP_TARGET_PX * scale };
 }
-const CURVE_EXPORT_CSS = `text{font-family:'Public Sans',Arial,sans-serif}
+const CURVE_EXPORT_CSS = `text{font-family:Marianne,Arial,sans-serif}
 .c-grid{stroke:#c6c6c6;stroke-width:1}.c-grid2{stroke:#e3e3e3;stroke-width:1}
 .c-axis{stroke:#888;stroke-width:1}.c-axtick{stroke:#888;stroke-width:1}
 .c-zero{stroke:#b0b0b0;stroke-width:1.4;stroke-dasharray:2 3}
@@ -2252,7 +2252,7 @@ function serializeCurvesSVG() {
 // polices proportionnées à son propre petit aperçu paraissent donc bien plus
 // grosses que celles des autres exports une fois toutes ramenées à la même
 // largeur finale. D'où des tailles nettement plus petites ici qu'ailleurs.
-const SCHOOL_CHART_EXPORT_CSS = `text{font-family:'Public Sans',Arial,sans-serif}
+const SCHOOL_CHART_EXPORT_CSS = `text{font-family:Marianne,Arial,sans-serif}
 .sc-grid{stroke:#e6e6e6;stroke-width:0.6}.sc-axis{stroke:#999;stroke-width:0.6}
 .sc-ref{stroke:#aaa;stroke-width:0.6;stroke-dasharray:2 2}
 .sc-tick{font-size:8px;fill:#777}.sc-tick-100{font-weight:700;fill:#333}.sc-tick2{font-size:7px;fill:#b8860b}

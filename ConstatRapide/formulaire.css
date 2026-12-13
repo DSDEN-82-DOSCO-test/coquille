@@ -1,0 +1,516 @@
+/* Constat rapide : mise en page du formulaire et gabarit PDF (Bootstrap pour la grille) */
+body {
+    background: var(--background-alt-grey);
+}
+
+.container {
+    max-width: 860px;
+}
+
+h1, h2, h3 {
+    color: var(--blue-france-sun-113-625);
+    font-weight: 700;
+}
+
+.lead,
+.text-muted,
+small {
+    color: var(--text-mention-grey) !important;
+}
+
+.card {
+    border-radius: 0;
+    background: var(--background-default-grey);
+    border: 1px solid var(--border-default-grey);
+    overflow: hidden;
+    box-shadow: none;
+}
+
+.card-header {
+    background: var(--blue-france-sun-113-625) !important;
+    color: var(--text-inverted-blue-france) !important;
+    border-radius: 0 !important;
+    border-bottom: none;
+    padding: 1rem 1.25rem;
+}
+
+.card-header h2 {
+    color: var(--text-inverted-blue-france);
+}
+
+.card-body {
+    padding: 1.5rem;
+}
+
+.loading-spinner {
+    display: inline-block;
+    width: 1.2rem;
+    height: 1.2rem;
+    border: 0.25em solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spinner-border .75s linear infinite;
+}
+
+@keyframes spinner-border {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.effectif-cell {
+    --cell-bg: var(--background-default-grey);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: .6rem;
+}
+
+.ulis-section .effectif-cell {
+    --cell-bg: var(--background-alt-grey);
+}
+
+.effectif-cell label {
+    position: absolute;
+    top: .6rem;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--cell-bg);
+    margin: 0;
+    padding: 0 .4rem;
+    font-size: .9rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--text-mention-grey);
+    white-space: nowrap;
+    z-index: 1;
+}
+
+.effectif-cell input[type="number"] {
+    width: 100%;
+    min-width: 0;
+    text-align: center;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.25;
+    padding: .75rem .5rem;
+    border: 2px solid var(--text-mention-grey);
+    border-radius: var(--radius-sm);
+    background: var(--background-default-grey);
+    color: var(--text-default-grey);
+    appearance: textfield;
+    transition: border-color .2s ease, outline .2s ease;
+}
+
+.effectif-cell input[type="number"]::-webkit-inner-spin-button,
+.effectif-cell input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+}
+
+.effectif-cell input[type="number"]:focus-visible,
+button:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+}
+
+.effectif-cell input[type="number"].is-invalid {
+    border-color: var(--error-425-625);
+    background-color: var(--error-950-100);
+}
+
+.section-title {
+  display: block;
+  margin-top: 1.25rem;
+  font-size: 1rem;
+  letter-spacing: .06em;
+  color: var(--blue-france-sun-113-625);
+  font-weight: 700;
+}
+
+.section-title:first-child {
+    margin-top: 0;
+}
+
+.section-title + .row {
+    margin-top: .5rem;
+}
+
+.ulis-section {
+    background: var(--background-alt-grey);
+    border: 1px solid var(--border-default-grey);
+    padding: 1rem;
+    margin-top: 1.25rem;
+}
+
+.alert {
+    border: none;
+    border-left: 4px solid var(--info-425-625);
+    border-radius: 0;
+    background: var(--info-950-100);
+    color: var(--text-default-grey);
+    padding: 1rem;
+}
+
+.alert-danger {
+    border-left-color: var(--error-425-625);
+    background: var(--error-950-100);
+}
+
+.alert-success {
+    border-left-color: var(--success-425-625);
+    background: var(--success-950-100);
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    font-weight: 700;
+    min-height: 3rem;
+    border-radius: 0;
+}
+
+.btn-primary {
+    --bs-btn-disabled-bg: var(--background-contrast-grey);
+    --bs-btn-disabled-border-color: var(--background-contrast-grey);
+    --bs-btn-disabled-color: #929292;
+    --bs-btn-disabled-opacity: 1;
+    background: var(--background-action-high-blue-france);
+    border-color: var(--background-action-high-blue-france);
+    color: var(--text-inverted-blue-france);
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+    background: var(--blue-france-sun-113-625-hover);
+    border-color: var(--blue-france-sun-113-625-hover);
+    color: var(--text-inverted-blue-france);
+}
+
+.btn-outline-primary {
+    color: var(--text-action-high-blue-france);
+    background: transparent;
+    border-color: var(--border-plain-blue-france);
+}
+
+.btn-outline-primary:hover,
+.btn-outline-primary:focus {
+    color: var(--text-action-high-blue-france);
+    background: var(--background-alt-blue-france);
+    border-color: var(--border-plain-blue-france);
+}
+
+#successBlock {
+    border: 1px solid var(--success-950-100);
+    background: var(--background-default-grey);
+}
+
+#successBlock h3 {
+    color: var(--success-425-625);
+}
+
+.text-success {
+    color: var(--success-425-625) !important;
+}
+
+.ico-grand {
+    font-size: 2.5rem;
+}
+
+#pdfTemplate {
+    display: none;
+    color: var(--text-title-grey);
+}
+
+#pdfTemplate h1 {
+    font-size: 18px;
+    color: var(--blue-france-sun-113-625);
+    margin: 0 0 8px;
+}
+
+#pdfTemplate h2 {
+    font-size: 14px;
+    color: var(--blue-france-sun-113-625);
+    margin: 14px 0 2px;
+}
+
+#pdfTemplate h2 + table {
+    margin-top: 6px;
+}
+
+#pdfTemplate p {
+    margin: 2px 0;
+    font-size: 13px;
+}
+
+#pdfTemplate .pdf-infos {
+    border: 1px solid var(--border-default-grey);
+    border-radius: 4px;
+    padding: 8px 12px;
+    margin: 8px 0 14px;
+}
+
+#pdfTemplate .pdf-infos p {
+    margin: 2px 0;
+}
+
+#pdfTemplate .pdf-ecole {
+    font-weight: 700;
+    margin-bottom: 0;
+}
+
+#pdfTemplate .pdf-circo {
+    margin-top: 0;
+}
+
+#pdfTemplate .pdf-date {
+    font-style: italic;
+}
+
+#pdfTemplate col {
+    width: 12%;
+}
+
+#pdfTemplate col:first-child {
+    width: 14%;
+}
+
+#pdfTemplate col:last-child {
+    width: 26%;
+}
+
+#pdfTemplate table {
+    border-collapse: collapse;
+    table-layout: fixed;
+    width: 100%;
+    margin: 16px 0;
+}
+
+#pdfTemplate th,
+#pdfTemplate td {
+    border: 1px solid #333;
+    padding: 6px 10px;
+    text-align: center;
+    font-size: 13px;
+    overflow: hidden;
+}
+
+#pdfTemplate th {
+    background: var(--background-contrast-blue-france);
+}
+
+#pdfTemplate thead th:first-child {
+    border: none;
+    background: transparent;
+}
+
+#pdfTemplate td:last-child {
+    font-weight: 700;
+}
+
+#pdfTemplate tr.pdf-ulis td {
+    font-style: italic;
+    color: var(--text-mention-grey);
+}
+
+#pdfTemplate tr.pdf-ulis td:last-child {
+    font-weight: 400;
+}
+
+#pdfTemplate .pdf-total {
+    text-align: right;
+    font-weight: 700;
+    margin-top: 8px;
+}
+
+/* Impression : seul #pdfTemplate est visible, mis en page pour l'export PDF */
+@page {
+    size: A4 portrait;
+}
+
+@media print {
+    body > *:not(#pdfTemplate) {
+        display: none !important;
+    }
+
+    #pdfTemplate {
+        display: block !important;
+    }
+}
+
+/* ─────────────────────────────────────
+   Layout responsive avec sidebar fixe
+───────────────────────────────────── */
+
+.sidebar-fixed {
+    background: var(--background-default-grey);
+    border-right: 1px solid var(--border-default-grey);
+}
+
+.sidebar-content {
+    padding: 2rem 1.5rem;
+}
+
+.sidebar-logo {
+    background: var(--background-default-grey);
+    padding: 1.5rem;
+}
+
+.sidebar-logo svg {
+    display: block;
+    width: 150px;
+    height: auto;
+}
+
+.main-content {
+    background: var(--background-alt-grey);
+}
+
+.content-container {
+    max-width: 860px;
+}
+
+/* Desktop */
+@media (min-width: 992px) {
+
+    .sidebar-fixed {
+        position: fixed;
+        top: 0;
+        left: 0;
+        height: 100vh;
+        overflow-y: auto;
+        width: 25%;
+        max-width: 390px;
+    }
+
+    .sidebar-logo {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        width: 25%;
+        max-width: 390px;
+        z-index: 10;
+    }
+
+    /* Réserve la place du logo (position fixed) pour qu'il ne recouvre pas
+       le bas du contenu de la sidebar sur les écrans à faible hauteur. */
+    .sidebar-content {
+        padding-bottom: 11rem;
+    }
+
+    .main-content {
+        margin-left: 25%;
+    }
+
+    .content-container {
+        padding-left: 2rem;
+        padding-right: 2rem;
+        margin-left: auto;
+        margin-right: auto;
+    }
+}
+
+/* Écrans à faible hauteur (ex. 1366×768) : resserrer les espacements et
+   tailles de texte pour limiter le défilement nécessaire. */
+@media (max-height: 800px) {
+    .content-container.py-5 {
+        padding-top: 1.5rem;
+        padding-bottom: 1.5rem;
+    }
+
+    .sidebar-content {
+        padding-top: 1.25rem;
+    }
+
+    .card-body {
+        padding: 1rem 1.5rem;
+    }
+
+    h1 {
+        font-size: 2rem;
+        line-height: 1.15;
+        font-weight: 800;
+    }
+
+    .lead {
+        font-size: .95rem;
+    }
+
+    .mb-5 {
+        margin-bottom: 1.5rem !important;
+    }
+
+    .card-header h2 {
+        font-size: 1.1rem;
+    }
+
+    .section-title {
+        margin-top: .75rem;
+        font-size: .9rem;
+    }
+
+    .effectif-cell label {
+        font-size: .8rem;
+    }
+
+    .ulis-section {
+        margin-top: .75rem;
+        padding: .75rem;
+        font-size: .9rem;
+    }
+
+    #totauxRecap {
+        margin-top: .75rem !important;
+        font-size: .9rem;
+    }
+
+    .btn {
+        min-height: 2.5rem;
+        font-size: 1rem;
+    }
+}
+
+/* Mobile / tablette */
+@media (max-width: 991.98px) {
+
+    .sidebar-fixed {
+        position: relative;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--border-default-grey);
+    }
+
+    .sidebar-content {
+        padding: 1.5rem 1rem;
+    }
+
+    .main-content {
+        margin-left: 0;
+    }
+}
+@media (max-width: 576px) {
+    .container {
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+
+    .card-body {
+        padding: 1rem;
+    }
+
+    .effectif-cell input[type="number"] {
+        font-size: .95rem;
+        padding: .65rem .35rem;
+    }
+
+    h1 {
+        font-size: 1.7rem;
+    }
+
+    .lead {
+        font-size: 1rem;
+    }
+}
