@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://docs.getgrist.com; style-src 'self'; connect-src https://n8n.incubateur.education.gouv.fr; base-uri 'none'; form-action 'none'">
+  <title>Annuaire des établissements</title>
+  <link rel="stylesheet" href="widget.css">
+  <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
+  <script src="widget.js" defer></script>
+</head>
+<body>
+  <h1>Annuaire des établissements</h1>
+  <p id="etat">Chargement…</p>
+  <button id="maj" type="button" disabled>Mettre à jour l'annuaire</button>
+  <p class="note">La table <b>Annuaire_etablissements</b> est créée puis tenue à jour automatiquement. Les colonnes ajoutées par vos soins ne sont jamais modifiées.</p>
+</body>
+</html>

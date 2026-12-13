@@ -1,2 +1,2 @@
-Code_departement,Mail_expediteur,Mail_reponse,Compte_service_mail,Domaines_mail
-082,,,,ac-toulouse.fr
+Code_departement,Mail_expediteur,Mail_reponse,Domaines_mail,Url_widget
+082,,,ac-toulouse.fr,https://dsden-82-dosco-test.github.io/coquille/Annuaire/widget/

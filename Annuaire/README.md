@@ -1,14 +1,16 @@
 # Annuaire
 
-Annuaire des établissements du département, centralisé dans un document Grist, mis à jour chaque année depuis data.gouv.fr, propagé vers les autres documents Grist et téléchargeable en .xlsx par lien personnalisé.
+Annuaire des établissements du département, centralisé dans un document Grist, mis à jour chaque année depuis data.gouv.fr, repris par les autres documents Grist grâce à un widget et téléchargeable en .xlsx par lien personnalisé.
 
 ## Contenu
 
 - `grist/` : modèles des tables du document central (`Parametres`, `Annuaire`, `Relations`, `Exports`, `Cibles`).
 - `n8n/maj-annuelle.json` : mise à jour annuelle (1er septembre, 3 h) de `Annuaire`.
-- `n8n/propagation.json` : copie manuelle de `Annuaire` vers les documents listés dans `Cibles`.
+- `widget/` : widget personnalisé Grist installé dans chaque document cible (publié par GitHub Pages).
+- `n8n/flux-cible.json` : fournit l'annuaire au widget d'une cible, sur présentation de son jeton.
+- `n8n/envoi-lien.json` : envoi par e-mail du lien personnel du widget et des étapes d'installation.
+- `n8n/suivi-cibles.json` : relance et désactivation annuelles des cibles inactives.
 - `n8n/export-xlsx.json` : lien de téléchargement .xlsx paramétré par `Exports`.
-- `n8n/envoi-modele.json` : envoi automatique par e-mail du modèle .csv de table aux utilisateurs d'un document cible.
 
 ## Sources
 
@@ -22,7 +24,7 @@ API tabulaire data.gouv.fr, sans clé :
 
 | Table | Colonnes | Type |
 |---|---|---|
-| Parametres | `Code_departement`, `Mail_expediteur`, `Mail_reponse`, `Compte_service_mail`, `Domaines_mail` | Texte |
+| Parametres | `Code_departement`, `Mail_expediteur`, `Mail_reponse`, `Domaines_mail`, `Url_widget` | Texte |
 | Annuaire | `UAI`, `Code_postal`, `Code_INSEE`, `Circonscription_UAI`, `Tel_API`, `Contact_tel` | Texte |
 | Annuaire | `Degre` | Choix : 1D, 2D, N/A |
 | Annuaire | `Type_etab` | Choix : Ecole, Collège, Lycée, Médico-social, Social, Pénitentiaire, Administratif, À classer |
@@ -37,13 +39,15 @@ API tabulaire data.gouv.fr, sans clé :
 | Exports | `Jeton` | Formule à l'ajout d'une ligne : `UUID()` |
 | Exports | `X` | Formule : `$Medico_social or $Social or $Penitentiaire or $Administratif` |
 | Cibles | `Actif`, `Envoyer_modele` | Booléen |
-| Cibles | `Modele_envoye_le` | Date |
-| Cibles | `Bouton_envoi` (à ajouter) | Formule : `{"button": "Envoyer le modèle", "description": "Envoie le modèle .csv au contact", "actions": [["UpdateRecord", "Cibles", $id, {"Envoyer_modele": True}]]}` |
+| Cibles | `Modele_envoye_le`, `Dernier_appel`, `Relance_le` | Date |
+| Cibles | `Jeton` | Formule à l'ajout d'une ligne : `UUID()` |
+| Cibles | `Statut` (à ajouter) | Formule : voir « Table Cibles » |
+| Cibles | `Bouton_envoi` (à ajouter) | Formule : `{"button": "Envoyer le lien", "description": "Envoie au contact le lien du widget", "actions": [["UpdateRecord", "Cibles", $id, {"Envoyer_modele": True}]]}` |
 
    Ajouter dans `Exports` une colonne formule `Lien` : `"<URL du webhook>?t=" + $Jeton`. Valeurs par défaut conseillées : `D1`, `D2`, `Public`, `Prive` cochés. Supprimer les lignes d'exemple.
-2. Renseigner `Parametres` : `Code_departement` sur 3 caractères (ex. `082`, `02A`) ; adresse d'expédition et de réponse (fonctionnelles) ; adresse du compte de service Grist utilisé par n8n ; domaines de messagerie autorisés pour l'envoi du modèle, séparés par des virgules.
-3. Dans les paramètres du document, créer un webhook Grist : table `Cibles`, événements ajout et mise à jour, colonne « prêt » `Envoyer_modele`, URL du webhook du workflow `envoi-modele`.
-4. Importer les workflows dans n8n, choisir les identifiants Grist (lecture pour les lectures, éditeur pour les écritures), remplacer `ID_DOCUMENT_CENTRAL` par l'identifiant du document central et les chemins des webhooks par des UUID.
+2. Renseigner `Parametres` : `Code_departement` sur 3 caractères (ex. `082`, `02A`) ; adresse d'expédition et adresse de réponse du gestionnaire (fonctionnelles, la seconde reçoit aussi le bilan annuel) ; domaines de messagerie autorisés, séparés par des virgules ; adresse publique du widget.
+3. Dans les paramètres du document, créer un webhook Grist : table `Cibles`, événements ajout et mise à jour, colonne « prêt » `Envoyer_modele`, URL du webhook du workflow `envoi-lien`.
+4. Importer les workflows dans n8n, choisir les identifiants Grist (lecture pour les lectures, éditeur pour les écritures), remplacer `ID_DOCUMENT_CENTRAL` par l'identifiant du document central et les chemins des webhooks par des UUID. Reporter le chemin du webhook `flux-cible` dans `widget/widget.js` et l'origine de publication du widget dans l'option CORS de ce webhook.
 
 ## Table Annuaire
 
@@ -70,22 +74,41 @@ Une ligne de `Exports` par destinataire ; communiquer la valeur de `Lien`.
 
 ## Table Cibles
 
+Une ligne par document Grist qui utilise l'annuaire. Le central n'a aucun accès à ces documents : c'est le widget de la cible qui vient chercher l'annuaire.
+
 | Colonne | Rôle |
 |---|---|
-| `Actif` | la cible est traitée si coché |
+| `Actif` | décoché : le lien du widget ne fonctionne plus |
 | `Nom` | libellé libre |
-| `Doc_id` / `Table_id` | document et table à alimenter |
-| `Mail_contact` | adresse (fonctionnelle de préférence) qui reçoit le modèle |
+| `Mail_contact` | adresse (fonctionnelle de préférence) qui reçoit le lien |
+| `Jeton` | UUID propre à la cible, contenu dans son lien |
 | `Envoyer_modele` | mis à vrai par le bouton d'action ; remis à faux après envoi |
-| `Modele_envoye_le` | date du dernier envoi |
+| `Modele_envoye_le` | date du dernier envoi du lien |
+| `Dernier_appel` | date du dernier appel du widget |
+| `Relance_le` | date de la dernière relance pour inactivité |
 
-Liaison d'un nouveau document : créer la ligne avec `Nom` et `Mail_contact`, puis cliquer sur le bouton d'action « Envoyer le modèle » (widget personnalisé Bouton d'action lié à `Cibles`, colonne `Bouton_envoi` ; `Envoyer_modele` peut rester masquée). Le contact reçoit un .csv (en-têtes + une ligne d'exemple) et les étapes : importer le fichier comme nouvelle table, partager le document en Éditeur avec le compte de service, renvoyer l'identifiant du document et le nom de la table. Renseigner alors `Doc_id`, `Table_id`, cocher `Actif` et lancer la propagation.
+Formule de `Statut` :
 
-Toutes les cibles reçoivent le même format : toutes les colonnes de `Annuaire` sauf `Source`, `Categorie_manuelle` et `UAI_valide`, établissements fermés compris (filtrables par `Etat`). La table cible doit contenir ces colonnes, sans les renommer ; elle peut en avoir d'autres. Les profils sur mesure sont réservés à l'export .xlsx. L'identifiant éditeur n8n doit avoir accès au document cible.
+```python
+if not $Actif:
+  return "Désactivée"
+if not $Dernier_appel:
+  return "Jamais connectée"
+if (TODAY() - $Dernier_appel).days > 365:
+  return "Inactive"
+return "Active"
+```
+
+Liaison d'un nouveau document : créer la ligne avec `Nom` et `Mail_contact`, cocher `Actif`, puis cliquer sur le bouton d'action « Envoyer le lien » (widget personnalisé Bouton d'action lié à `Cibles`, colonne `Bouton_envoi`). Le contact reçoit son lien personnel (`Url_widget#t=Jeton`) et les étapes : ajouter une page avec un widget personnalisé, coller le lien, accorder l'accès complet. Le widget crée la table `Annuaire_etablissements` (toutes les colonnes de `Annuaire` sauf `Source`, `Categorie_manuelle` et `UAI_valide`, établissements fermés compris) et la met à jour à chaque ouverture de la page. Les colonnes ajoutées par l'utilisateur ne sont jamais modifiées.
+
+Suivi annuel : le 1er juillet, les cibles sans appel depuis 12 mois sont relancées par e-mail ; le 1er août, celles restées sans appel sont désactivées. Le gestionnaire reçoit un bilan. La suppression des lignes reste manuelle ; pour réactiver une cible, recocher `Actif`.
 
 ## Sécurité
 
-- Webhook d'envoi du modèle : n'utilise que les identifiants de lignes reçus, relit tout depuis Grist et n'envoie qu'aux domaines autorisés.
+- Aucun accès aux documents cibles : le widget lit l'annuaire et écrit uniquement dans sa propre table.
+- Webhook du flux cible : lecture seule, jeton UUID actif requis, transmis dans le corps de la requête (jamais dans l'URL) ; CORS limité à l'origine du widget ; exécutions réussies non conservées.
+- Widget : jeton lu dans l'ancre de l'URL (non transmis à l'hébergeur), politique de sécurité du contenu restrictive, données contrôlées (UAI, types, longueur) et affichées sans HTML.
+- Webhook d'envoi du lien : n'utilise que les identifiants de lignes reçus, relit tout depuis Grist et n'envoie qu'aux domaines autorisés.
 - Webhook d'export, en lecture seule, accessible uniquement avec un jeton UUID actif et non expiré ; jeton révocable dans Grist ; exécutions réussies non conservées.
 - Clés Grist uniquement dans les identifiants n8n.
-- Valeurs vérifiées avant écriture (format UAI, code département, identifiants de document et de table, liste fermée de colonnes) ; cellules commençant par `= + - @` neutralisées dans l'export.
+- Valeurs vérifiées avant écriture (format UAI, code département, liste fermée de colonnes) ; cellules commençant par `= + - @` neutralisées dans l'export.

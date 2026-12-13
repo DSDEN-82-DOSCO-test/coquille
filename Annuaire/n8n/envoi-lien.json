@@ -1,0 +1,223 @@
+{
+  "name": "Annuaire - Envoi du lien widget",
+  "settings": {
+    "timezone": "Europe/Paris",
+    "executionTimeout": 300,
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "name": "Webhook Grist Cibles",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        80
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "A_REMPLACER_PAR_UN_UUID",
+        "responseMode": "onReceived",
+        "options": {
+          "ignoreBots": true
+        }
+      }
+    },
+    {
+      "name": "Extraire ids",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        80
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Identifiants de lignes reçus du webhook Grist (seule donnée utilisée)\nconst body = $input.first().json.body;\nconst recs = Array.isArray(body) ? body : [];\nconst ids = [...new Set(recs.map((r) => Number(r?.id)).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 20);\nif (!ids.length) throw new Error('Aucune ligne reçue');\nreturn [{ json: { ids } }];\n"
+      }
+    },
+    {
+      "name": "Lire paramètres",
+      "type": "n8n-nodes-base.grist",
+      "typeVersion": 1,
+      "position": [
+        448,
+        80
+      ],
+      "parameters": {
+        "operation": "getAll",
+        "docId": "ID_DOCUMENT_CENTRAL",
+        "tableId": "Parametres",
+        "returnAll": false,
+        "limit": 1
+      },
+      "executeOnce": true,
+      "credentials": {
+        "gristApi": {
+          "name": "Compte de service Grist (Read)"
+        }
+      }
+    },
+    {
+      "name": "Lire cibles",
+      "type": "n8n-nodes-base.grist",
+      "typeVersion": 1,
+      "position": [
+        672,
+        80
+      ],
+      "parameters": {
+        "operation": "getAll",
+        "docId": "ID_DOCUMENT_CENTRAL",
+        "tableId": "Cibles",
+        "returnAll": true
+      },
+      "executeOnce": true,
+      "credentials": {
+        "gristApi": {
+          "name": "Compte de service Grist (Read)"
+        }
+      }
+    },
+    {
+      "name": "Préparer envois",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        80
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Envois à faire, relus depuis Grist et contrôlés\nconst MAIL = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\\.[A-Za-z]{2,}$/;\nconst UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;\nconst esc = (s) => String(s ?? '').replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst ids = $('Extraire ids').first().json.ids;\nconst p = $('Lire paramètres').first().json;\nconst domaines = String(p.Domaines_mail ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);\nconst from = String(p.Mail_expediteur ?? '').trim();\nconst reply = String(p.Mail_reponse ?? '').trim();\nconst widget = String(p.Url_widget ?? '').trim();\nif (!MAIL.test(from) || !domaines.length || !/^https:\\/\\/[A-Za-z0-9.-]+\\/[A-Za-z0-9._\\/-]*$/.test(widget)) throw new Error('Parametres incomplets');\nconst out = [];\nfor (const { json: c } of $input.all()) {\n  if (!ids.includes(c.id) || c.Envoyer_modele !== true || c.Actif !== true) continue;\n  const to = String(c.Mail_contact ?? '').trim();\n  const jeton = String(c.Jeton ?? '').toLowerCase();\n  if (!MAIL.test(to) || !domaines.includes(to.split('@')[1].toLowerCase()) || !UUID.test(jeton)) continue;\n  const lien = esc(widget + '#t=' + jeton);\n  const html = `<p>Bonjour,</p>\n<p>Voici comment relier votre document Grist${c.Nom ? ' « ' + esc(c.Nom) + ' »' : ''} à l'annuaire des établissements du département. L'installation prend deux minutes et ne se fait qu'une fois.</p>\n<ol>\n<li>Ouvrez votre document Grist, puis cliquez sur <b>Nouveau</b> &gt; <b>Ajouter une page</b>.</li>\n<li>Choisissez le widget <b>Personnalisé</b>, puis cliquez sur <b>Ajouter une page</b>.</li>\n<li>Dans le panneau de droite, choisissez <b>URL personnalisée</b> et collez l'adresse ci-dessous :<br><code>${lien}</code></li>\n<li>Toujours dans le panneau de droite, accordez au widget l'<b>accès complet au document</b>.</li>\n</ol>\n<p>La table <b>Annuaire_etablissements</b> est alors créée et remplie automatiquement. Elle se met à jour chaque fois que vous ouvrez cette page, ou en cliquant sur <b>Mettre à jour l'annuaire</b>. Vous pouvez y faire référence depuis vos autres tables (colonne de type Référence) et y ajouter vos propres colonnes.</p>\n<p>Ce lien est personnel à votre document : ne le diffusez pas. Le service gestionnaire n'a aucun accès à votre document.</p>`;\n  out.push({ json: { rowId: c.id, to, from, reply: MAIL.test(reply) ? reply : from, html } });\n}\nreturn out;\n"
+      }
+    },
+    {
+      "name": "Envoyer le lien",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1120,
+        80
+      ],
+      "parameters": {
+        "operation": "send",
+        "fromEmail": "={{ $json.from }}",
+        "toEmail": "={{ $json.to }}",
+        "subject": "Annuaire des établissements : installation dans votre document Grist",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {
+          "replyTo": "={{ $json.reply }}",
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "name": "SMTP"
+        }
+      }
+    },
+    {
+      "name": "Marquer comme envoyé",
+      "type": "n8n-nodes-base.grist",
+      "typeVersion": 1,
+      "position": [
+        1344,
+        80
+      ],
+      "parameters": {
+        "operation": "update",
+        "docId": "ID_DOCUMENT_CENTRAL",
+        "tableId": "Cibles",
+        "rowId": "={{ $('Préparer envois').item.json.rowId }}",
+        "dataToSend": "defineInNode",
+        "fieldsToSend": {
+          "properties": [
+            {
+              "fieldId": "Envoyer_modele",
+              "fieldValue": "={{ false }}"
+            },
+            {
+              "fieldId": "Modele_envoye_le",
+              "fieldValue": "={{ $now.toISODate() }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "gristApi": {
+          "name": "Compte de service (Editeur)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook Grist Cibles": {
+      "main": [
+        [
+          {
+            "node": "Extraire ids",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraire ids": {
+      "main": [
+        [
+          {
+            "node": "Lire paramètres",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire paramètres": {
+      "main": [
+        [
+          {
+            "node": "Lire cibles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire cibles": {
+      "main": [
+        [
+          {
+            "node": "Préparer envois",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Préparer envois": {
+      "main": [
+        [
+          {
+            "node": "Envoyer le lien",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Envoyer le lien": {
+      "main": [
+        [
+          {
+            "node": "Marquer comme envoyé",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
