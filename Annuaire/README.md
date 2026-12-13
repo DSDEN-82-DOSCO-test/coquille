@@ -33,6 +33,7 @@ API tabulaire data.gouv.fr, sans clé :
 | Annuaire | `Categorie_manuelle` | Booléen |
 | Annuaire | `Latitude`, `Longitude` | Numérique |
 | Annuaire | `UAI_valide` (à ajouter) | Formule : `len($UAI or "") == 8 and $UAI[:7].isdigit() and $UAI[7].isupper()` |
+| Annuaire | `Nom_concatene` (à ajouter, libellé « Nom concaténé ») | Formule : voir ci-dessous |
 | Relations | `UAI_mere`, `UAI_fille` | Référence → Annuaire (afficher `UAI`) |
 | Relations | `Type_relation` | Choix : RPI, RPC, RASED, Rattachement collège, Rattachement lycée |
 | Dispositifs | `Code`, `Libelle` / `Actif` | Texte / Booléen |
@@ -51,6 +52,37 @@ API tabulaire data.gouv.fr, sans clé :
 2. Renseigner `Parametres` : `Code_departement` sur 3 caractères (ex. `082`, `02A`) ; adresse d'expédition et adresse de réponse du gestionnaire (fonctionnelles, la seconde reçoit aussi le bilan annuel) ; domaines de messagerie autorisés, séparés par des virgules ; adresse publique du widget.
 3. Dans les paramètres du document, créer un webhook Grist : table `Cibles`, événements ajout et mise à jour, colonne « prêt » `Envoyer_modele`, URL du webhook du workflow `envoi-lien`.
 4. Importer les workflows dans n8n, choisir les identifiants Grist (lecture pour les lectures, éditeur pour les écritures), remplacer `ID_DOCUMENT_CENTRAL` par l'identifiant du document central et les chemins des webhooks par des UUID. Reporter le chemin du webhook `flux-cible` dans `widget/widget.js` et l'origine de publication du widget dans l'option CORS de ce webhook.
+
+
+### Formule `Nom_concatene`
+
+Format « COMMUNE - Sigle Nom (UAI) », par exemple « MONTAUBAN - E.M.PU Jules Guesde (0820224Y) » ou « ALBIAS - E.P.PU (0820178Y) » sans nom. Le type d'établissement en tête de `Nom` est remplacé par son sigle ; les autres noms sont repris tels quels.
+
+```python
+import re, unicodedata
+nom = ($Nom or "").strip()
+cle = unicodedata.normalize("NFKD", nom).encode("ascii", "ignore").decode().lower()
+sp = "PR" if ($Secteur or "").lower().startswith("priv") else "PU"
+regles = [
+  (r"ecole maternelle", "E.M." + sp),
+  (r"ecole elementaire", "E.E." + sp),
+  (r"ecole primaire", "E.P." + sp),
+  (r"lycee professionnel", "LP"),
+  (r"lycee polyvalent", "LPO"),
+  (r"lycee( general et technologique| general| technologique)?", "LYC"),
+  (r"college", "CLG"),
+]
+sigle = ""
+if len(cle) == len(nom):
+  for motif, s in regles:
+    m = re.match(motif + r"( publique?| privee?)?\b", cle)
+    if m:
+      sigle, nom = s, nom[m.end():].strip(" -")
+      break
+milieu = " ".join(x for x in [sigle, nom] if x)
+texte = " - ".join(x for x in [($Commune or "").strip().upper(), milieu] if x)
+return "%s (%s)" % (texte, $UAI) if texte and $UAI else texte or $UAI or ""
+```
 
 ## Table Annuaire
 

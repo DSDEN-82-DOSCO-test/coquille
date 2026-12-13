@@ -4,7 +4,7 @@
 const WEBHOOK = 'https://n8n.incubateur.education.gouv.fr/webhook/67d3ad6f-e527-4ec7-8e18-9b2bcc18683e';
 const TABLE = 'Annuaire_etablissements';
 const COLS = {
-  UAI: 'Text', Nom: 'Text', Degre: 'Text', Type_etab: 'Text', Nature: 'Text', Secteur: 'Text',
+  UAI: 'Text', Nom: 'Text', Nom_concatene: 'Text', Degre: 'Text', Type_etab: 'Text', Nature: 'Text', Secteur: 'Text',
   Contrat_prive: 'Text', Adresse: 'Text', Code_postal: 'Text', Commune: 'Text', Code_INSEE: 'Text',
   Circonscription_UAI: 'Text', Circonscription: 'Text', Education_prioritaire: 'Text', Dispositifs: 'Text',
   Latitude: 'Numeric', Longitude: 'Numeric', Tel_API: 'Text', Mail_API: 'Text',
