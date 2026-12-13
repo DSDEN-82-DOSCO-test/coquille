@@ -1,12 +1,13 @@
 # Annuaire
 
-Annuaire des établissements du département, centralisé dans un document Grist, mis à jour chaque année depuis data.gouv.fr et propagé vers les autres documents Grist.
+Annuaire des établissements du département, centralisé dans un document Grist, mis à jour chaque année depuis data.gouv.fr, propagé vers les autres documents Grist et téléchargeable en .xlsx par lien personnalisé.
 
 ## Contenu
 
-- `grist/` : modèles des tables à importer dans le document central (`Parametres`, `Annuaire`, `Cibles`).
-- `n8n/maj-annuelle.json` : mise à jour annuelle (1er septembre, 3 h) de la table `Annuaire`.
+- `grist/` : modèles des tables du document central (`Parametres`, `Annuaire`, `Relations`, `Exports`, `Cibles`).
+- `n8n/maj-annuelle.json` : mise à jour annuelle (1er septembre, 3 h) de `Annuaire`.
 - `n8n/propagation.json` : copie manuelle de `Annuaire` vers les documents listés dans `Cibles`.
+- `n8n/export-xlsx.json` : lien de téléchargement .xlsx paramétré par `Exports`.
 
 ## Sources
 
@@ -16,19 +17,51 @@ API tabulaire data.gouv.fr, sans clé :
 
 ## Mise en place
 
-1. Importer les trois fichiers de `grist/` comme nouvelles tables du document central, puis :
-   - passer en type Texte : `Parametres.Code_departement`, `Annuaire.UAI`, `Code_postal`, `Code_INSEE`, `Telephone`, `Circonscription_UAI` ;
-   - passer en type Booléen : `Cibles.Actif`, `Cibles.Inclure_fermes`.
+1. Importer les fichiers de `grist/` comme nouvelles tables du document central, puis régler les types :
+
+| Table | Colonnes | Type |
+|---|---|---|
+| Parametres | `Code_departement` | Texte |
+| Annuaire | `UAI`, `Code_postal`, `Code_INSEE`, `Circonscription_UAI`, `Tel_API`, `Contact_tel` | Texte |
+| Annuaire | `Degre` | Choix : 1D, 2D, N/A |
+| Annuaire | `Type_etab` | Choix : Ecole, Collège, Lycée, Médico-social, Social, Pénitentiaire, Administratif, À classer |
+| Annuaire | `Etat` / `Source` | Choix : Ouvert, Fermé / API, manuelle |
+| Annuaire | `Categorie_manuelle` | Booléen |
+| Annuaire | `Latitude`, `Longitude` | Numérique |
+| Relations | `UAI_1`, `UAI_2` | Référence → Annuaire (afficher `UAI`) |
+| Relations | `Type_relation` | Choix : RPI, RPC, RASED, Rattachement collège, Rattachement lycée |
+| Exports | `Actif`, `Avec_contacts`, `D1`, `D2`, `Medico_social`, `Social`, `Penitentiaire`, `Administratif`, `Public`, `Prive`, `Inclure_fermes` | Booléen |
+| Exports | `Expire_le` | Date |
+| Exports | `Jeton` | Formule à l'ajout d'une ligne : `UUID()` |
+| Exports | `X` | Formule : `$Medico_social or $Social or $Penitentiaire or $Administratif` |
+| Cibles | `Actif`, `Inclure_fermes` | Booléen |
+
+   Ajouter dans `Exports` une colonne formule `Lien` : `"<URL du webhook>?t=" + $Jeton`. Valeurs par défaut conseillées : `D1`, `D2`, `Public`, `Prive` cochés. Supprimer les lignes d'exemple.
 2. Renseigner `Parametres.Code_departement` sur 3 caractères (ex. `082`, `02A`).
-3. Importer les workflows dans n8n, choisir les identifiants Grist (lecture pour les lectures, éditeur pour les écritures) et remplacer l'identifiant du document central si besoin.
+3. Importer les workflows dans n8n, choisir les identifiants Grist (lecture pour les lectures, éditeur pour les écritures), remplacer `ID_DOCUMENT_CENTRAL` par l'identifiant du document central et le chemin du webhook d'export par un UUID.
 
 ## Table Annuaire
 
-Une ligne par UAI. Colonne `Source` :
-- `API` : ligne mise à jour automatiquement ;
-- `manuelle` : ligne saisie à la main (circonscriptions du 2d degré, SESSAD, CMPP, services de la DSDEN…), jamais modifiée par le workflow.
+Une ligne par UAI (format `0000000A` ; les lignes sans UAI valide sont ignorées par les workflows).
 
-Aucune ligne n'est supprimée : un établissement fermé passe à `Etat = Fermé`. Aucune donnée nominative n'est stockée.
+- `Source = API` : ligne mise à jour automatiquement.
+- `Source = manuelle` : établissement absent de l'API (circonscriptions du 2d degré, services de la DSDEN, SESSAD, CMPP…), jamais modifié par les workflows.
+- `Contact_mail_etab`, `Contact_mail_gest`, `Contact_tel` : saisis à la main, jamais écrasés. Adresses fonctionnelles uniquement.
+- `Degre` et `Type_etab` sont calculés automatiquement ; cocher `Categorie_manuelle` pour conserver une correction.
+- Fermetures : un établissement déjà présent qui figure dans la liste des fermés passe à `Etat = Fermé` avec sa `Date_fermeture`. Aucune ligne n'est supprimée.
+
+## Relations
+
+Une ligne par lien entre deux établissements (`UAI_1` → `UAI_2`) : écoles en RPI / RPC, RASED, rattachement collège ou lycée.
+
+## Export .xlsx
+
+Une ligne de `Exports` par destinataire ; communiquer la valeur de `Lien`.
+
+- `Avec_contacts` : ajoute téléphone, mail et contacts saisis.
+- `D1`, `D2` : 1er et 2d degré. `X` (automatique) : établissements hors degré, selon les types cochés (`Medico_social`, `Social`, `Penitentiaire`, `Administratif`).
+- `Public`, `Prive` : secteurs. `Inclure_fermes` : établissements fermés.
+- Décocher `Actif` ou dépasser `Expire_le` rend le lien inutilisable (réponse 404).
 
 ## Table Cibles
 
@@ -37,13 +70,13 @@ Aucune ligne n'est supprimée : un établissement fermé passe à `Etat = Fermé
 | `Actif` | la cible est traitée si coché |
 | `Nom` | libellé libre |
 | `Doc_id` / `Table_id` | document et table à alimenter (la table doit avoir une colonne `UAI`) |
-| `Colonnes` | colonnes de l'annuaire à copier, séparées par des virgules (vide = toutes sauf `Source`) |
+| `Colonnes` | colonnes de l'annuaire à copier, séparées par des virgules (vide = toutes sauf `Source` et `Categorie_manuelle`) |
 | `Inclure_fermes` | copier aussi les établissements fermés |
 
 La table cible doit contenir toutes les colonnes demandées. L'identifiant éditeur n8n doit avoir accès au document cible.
 
 ## Sécurité
 
-- Aucun webhook : les deux workflows ne se lancent que depuis n8n.
+- Seul webhook : l'export, en lecture seule, accessible uniquement avec un jeton UUID actif et non expiré ; jeton révocable dans Grist ; exécutions réussies non conservées.
 - Clés Grist uniquement dans les identifiants n8n.
-- Valeurs vérifiées avant écriture (format UAI, code département, identifiants de document et de table, liste fermée de colonnes).
+- Valeurs vérifiées avant écriture (format UAI, code département, identifiants de document et de table, liste fermée de colonnes) ; cellules commençant par `= + - @` neutralisées dans l'export.

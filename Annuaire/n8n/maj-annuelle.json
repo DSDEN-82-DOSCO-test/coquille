@@ -45,7 +45,7 @@
       ],
       "parameters": {
         "operation": "getAll",
-        "docId": "n7qZV43mNSduhHQRrY4RYN",
+        "docId": "ID_DOCUMENT_CENTRAL",
         "tableId": "Parametres",
         "returnAll": false,
         "limit": 1
@@ -125,7 +125,7 @@
       "executeOnce": true
     },
     {
-      "name": "Lire lignes manuelles",
+      "name": "Lire annuaire existant",
       "type": "n8n-nodes-base.grist",
       "typeVersion": 1,
       "position": [
@@ -134,19 +134,9 @@
       ],
       "parameters": {
         "operation": "getAll",
-        "docId": "n7qZV43mNSduhHQRrY4RYN",
+        "docId": "ID_DOCUMENT_CENTRAL",
         "tableId": "Annuaire",
-        "returnAll": true,
-        "additionalOptions": {
-          "filter": {
-            "filterProperties": [
-              {
-                "field": "Source",
-                "values": "manuelle"
-              }
-            ]
-          }
-        }
+        "returnAll": true
       },
       "executeOnce": true,
       "alwaysOutputData": true,
@@ -166,7 +156,7 @@
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// Fusion ouverts + fermés, hors lignes saisies à la main\nconst UAI_RE = /^\\d{7}[A-Z]$/;\nconst txt = (v) => (v === null || v === undefined ? '' : String(v).trim().slice(0, 300));\nconst num = (v) => (typeof v === 'number' && isFinite(v) ? v : null);\nconst today = $now.toISODate();\n\nconst manuelles = new Set(\n  $('Lire lignes manuelles').all().map((i) => txt(i.json.UAI)).filter(Boolean)\n);\n\nconst categorie = (code, type, nature, nom) => {\n  const c = Number(code);\n  if (c >= 100 && c < 200) return '1D';\n  if (c >= 300 && c < 400) return '2D';\n  if (type === 'Médico-social') return 'Médico-social';\n  if (/CIRCONSCRIPTION/i.test(nature + ' ' + nom)) return 'Circonscription';\n  if (/DIRECTION|SERVICES? D[EÉ]PARTEMENTA/i.test(nature + ' ' + nom)) return 'DSDEN';\n  return 'Autre';\n};\n\nconst lignes = new Map();\n\nfor (const page of $('Récupérer ouverts').all()) {\n  for (const r of page.json.data || []) {\n    const uai = txt(r.Identifiant_de_l_etablissement).toUpperCase();\n    if (!UAI_RE.test(uai) || manuelles.has(uai)) continue;\n    lignes.set(uai, {\n      UAI: uai,\n      Categorie: categorie(r.code_nature, r.Type_etablissement, txt(r.libelle_nature), txt(r.Nom_etablissement)),\n      Type: txt(r.Type_etablissement),\n      Nature: txt(r.libelle_nature),\n      Nom: txt(r.Nom_etablissement),\n      Secteur: txt(r.Statut_public_prive),\n      Contrat_prive: txt(r.Type_contrat_prive) === 'SANS OBJET' ? '' : txt(r.Type_contrat_prive),\n      Adresse: [r.Adresse_1, r.Adresse_2].map(txt).filter(Boolean).join(', '),\n      Code_postal: txt(r.Code_postal),\n      Commune: txt(r.Nom_commune),\n      Code_INSEE: txt(r.Code_commune),\n      Telephone: txt(r.Telephone),\n      Mail: txt(r.Mail),\n      Circonscription_UAI: txt(r.code_circonscription),\n      Circonscription: txt(r.nom_circonscription),\n      Education_prioritaire: txt(r.Appartenance_Education_Prioritaire),\n      Latitude: num(r.latitude),\n      Longitude: num(r.longitude),\n      Etat: 'Ouvert',\n      Date_ouverture: txt(r.date_ouverture),\n      Date_fermeture: '',\n      Source: 'API',\n      Date_maj: today,\n    });\n  }\n}\n\nfor (const page of $('Récupérer fermés').all()) {\n  for (const r of page.json.data || []) {\n    const uai = txt(r.numero_uai).toUpperCase();\n    if (!UAI_RE.test(uai) || manuelles.has(uai) || lignes.has(uai)) continue;\n    const nom = txt(r.appellation_officielle) || [r.denomination_principale, r.patronyme_uai].map(txt).filter(Boolean).join(' ') || [txt(r.nature_uai_libe), txt(r.libelle_commune)].filter(Boolean).join(' - ');\n    lignes.set(uai, {\n      UAI: uai,\n      Categorie: categorie(r.nature_uai, '', txt(r.nature_uai_libe), nom),\n      Type: '',\n      Nature: txt(r.nature_uai_libe),\n      Nom: nom,\n      Secteur: txt(r.secteur_public_prive_libe).replace(/^-$/, ''),\n      Contrat_prive: '',\n      Adresse: txt(r.adresse_uai),\n      Code_postal: txt(r.code_postal_uai),\n      Commune: txt(r.libelle_commune),\n      Code_INSEE: txt(r.code_commune),\n      Telephone: '',\n      Mail: '',\n      Circonscription_UAI: '',\n      Circonscription: '',\n      Education_prioritaire: '',\n      Latitude: num(r.latitude),\n      Longitude: num(r.longitude),\n      Etat: 'Fermé',\n      Date_ouverture: txt(r.date_ouverture),\n      Date_fermeture: txt(r.date_fermeture),\n      Source: 'API',\n      Date_maj: today,\n    });\n  }\n}\n\nif (lignes.size === 0) throw new Error('Aucune donnée reçue de data.gouv.fr');\nreturn [...lignes.values()].map((json) => ({ json }));\n"
+        "jsCode": "// Fusion API ouverts + fermés avec l'existant (lignes manuelles et contacts préservés)\nconst UAI_RE = /^\\d{7}[A-Z]$/;\nconst txt = (v) => (v === null || v === undefined ? '' : String(v).trim().slice(0, 300));\nconst num = (v) => (typeof v === 'number' && isFinite(v) ? v : null);\nconst today = $now.toISODate();\n\nconst existant = new Map();\nfor (const { json: r } of $('Lire annuaire existant').all()) {\n  const uai = txt(r.UAI).toUpperCase();\n  if (UAI_RE.test(uai)) existant.set(uai, r);\n}\nconst estManuelle = (uai) => txt(existant.get(uai)?.Source).toLowerCase() === 'manuelle';\nconst verrouillee = (uai) => existant.get(uai)?.Categorie_manuelle === true;\n\nconst classer = (type, code, nature, nom) => {\n  const c = Number(code);\n  const t = (nature + ' ' + nom).toUpperCase();\n  if (type === 'Ecole' || (c >= 100 && c < 200)) return ['1D', 'Ecole'];\n  if (type === 'Collège' || /COLLEGE/.test(t)) return ['2D', 'Collège'];\n  if (type === 'Lycée' || type === 'EREA' || (c >= 300 && c < 400)) return ['2D', 'Lycée'];\n  if (type === 'Médico-social') return ['N/A', 'Médico-social'];\n  if (/PENITENTI|DETENTION|MAISON D.ARRET/.test(t)) return ['N/A', 'Pénitentiaire'];\n  if (/SOCIAL|PROTECTION.*ENFANCE|MECS/.test(t)) return ['N/A', 'Social'];\n  if (/ADMINISTRATI|ORIENTATION|CIRCONSCRIPTION|DIRECTION|SERVICES? D[EÉ]PARTEMENTA/i.test(type + ' ' + t)) return ['N/A', 'Administratif'];\n  return ['N/A', 'À classer'];\n};\n\nconst lignes = new Map();\n\nfor (const page of $('Récupérer ouverts').all()) {\n  for (const r of page.json.data || []) {\n    const uai = txt(r.Identifiant_de_l_etablissement).toUpperCase();\n    if (!UAI_RE.test(uai) || estManuelle(uai)) continue;\n    const [degre, type] = classer(txt(r.Type_etablissement), r.code_nature, txt(r.libelle_nature), txt(r.Nom_etablissement));\n    const ligne = {\n      UAI: uai,\n      Nom: txt(r.Nom_etablissement),\n      Degre: degre,\n      Type_etab: type,\n      Nature: txt(r.libelle_nature),\n      Secteur: txt(r.Statut_public_prive),\n      Contrat_prive: txt(r.Type_contrat_prive) === 'SANS OBJET' ? '' : txt(r.Type_contrat_prive),\n      Adresse: [r.Adresse_1, r.Adresse_2].map(txt).filter(Boolean).join(', '),\n      Code_postal: txt(r.Code_postal),\n      Commune: txt(r.Nom_commune),\n      Code_INSEE: txt(r.Code_commune),\n      Circonscription_UAI: txt(r.code_circonscription),\n      Circonscription: txt(r.nom_circonscription),\n      Education_prioritaire: txt(r.Appartenance_Education_Prioritaire),\n      Latitude: num(r.latitude),\n      Longitude: num(r.longitude),\n      Tel_API: txt(r.Telephone),\n      Mail_API: txt(r.Mail),\n      Etat: 'Ouvert',\n      Date_ouverture: txt(r.date_ouverture),\n      Date_fermeture: '',\n      Source: 'API',\n      Date_maj: today,\n    };\n    if (verrouillee(uai)) { delete ligne.Degre; delete ligne.Type_etab; }\n    lignes.set(uai, ligne);\n  }\n}\n\n// Fermés : mise à jour de l'état des établissements déjà présents uniquement\nfor (const page of $('Récupérer fermés').all()) {\n  for (const r of page.json.data || []) {\n    const uai = txt(r.numero_uai).toUpperCase();\n    if (!UAI_RE.test(uai) || !existant.has(uai) || estManuelle(uai) || lignes.has(uai)) continue;\n    lignes.set(uai, { UAI: uai, Etat: 'Fermé', Date_fermeture: txt(r.date_fermeture), Date_maj: today });\n  }\n}\n\nif (lignes.size === 0) throw new Error('Aucune donnée reçue de data.gouv.fr');\nreturn [...lignes.values()].map((json) => ({ json }));\n"
       }
     },
     {
@@ -179,7 +169,7 @@
       ],
       "parameters": {
         "operation": "upsert",
-        "docId": "n7qZV43mNSduhHQRrY4RYN",
+        "docId": "ID_DOCUMENT_CENTRAL",
         "tableId": "Annuaire",
         "upsertCriteria": {
           "properties": [
@@ -248,14 +238,14 @@
       "main": [
         [
           {
-            "node": "Lire lignes manuelles",
+            "node": "Lire annuaire existant",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Lire lignes manuelles": {
+    "Lire annuaire existant": {
       "main": [
         [
           {
