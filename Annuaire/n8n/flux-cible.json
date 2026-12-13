@@ -1,0 +1,386 @@
+{
+  "name": "Annuaire - Flux cible",
+  "settings": {
+    "timezone": "Europe/Paris",
+    "executionTimeout": 60,
+    "saveDataSuccessExecution": "none",
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "name": "Appel du widget",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "A_REMPLACER_PAR_UN_UUID",
+        "responseMode": "responseNode",
+        "options": {
+          "ignoreBots": true,
+          "allowedOrigins": "https://dsden-82-dosco-test.github.io"
+        }
+      }
+    },
+    {
+      "name": "Valider jeton",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Jeton UUID attendu dans le corps (JSON envoyé en text/plain)\nlet b = $input.first().json.body;\nif (typeof b === 'string') {\n  try { b = b.length < 500 ? JSON.parse(b) : {}; } catch (e) { b = {}; }\n}\nconst t = String(b?.t ?? '').trim().toLowerCase();\nconst ok = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(t);\nreturn [{ json: { ok, t: ok ? t : '' } }];\n"
+      }
+    },
+    {
+      "name": "Jeton valide ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "name": "Lire cible",
+      "type": "n8n-nodes-base.grist",
+      "typeVersion": 1,
+      "position": [
+        672,
+        -96
+      ],
+      "parameters": {
+        "operation": "getAll",
+        "docId": "ID_DOCUMENT_CENTRAL",
+        "tableId": "Cibles",
+        "returnAll": false,
+        "limit": 5,
+        "additionalOptions": {
+          "filter": {
+            "filterProperties": [
+              {
+                "field": "Jeton",
+                "values": "={{ $json.t }}"
+              }
+            ]
+          }
+        }
+      },
+      "alwaysOutputData": true,
+      "credentials": {
+        "gristApi": {
+          "name": "Compte de service Grist (Read)"
+        }
+      }
+    },
+    {
+      "name": "Vérifier cible",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        -96
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Cible active correspondant exactement au jeton\nconst t = $('Valider jeton').first().json.t;\nconst c = $input.all().map((i) => i.json).find((r) => String(r.Jeton ?? '').toLowerCase() === t);\nreturn [{ json: { ok: !!c && c.Actif === true, rowId: c ? c.id : 0 } }];\n"
+      }
+    },
+    {
+      "name": "Cible active ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        -96
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "name": "Noter le dernier appel",
+      "type": "n8n-nodes-base.grist",
+      "typeVersion": 1,
+      "position": [
+        1344,
+        -192
+      ],
+      "parameters": {
+        "operation": "update",
+        "docId": "ID_DOCUMENT_CENTRAL",
+        "tableId": "Cibles",
+        "rowId": "={{ $('Vérifier cible').first().json.rowId }}",
+        "dataToSend": "defineInNode",
+        "fieldsToSend": {
+          "properties": [
+            {
+              "fieldId": "Dernier_appel",
+              "fieldValue": "={{ $now.toISODate() }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "gristApi": {
+          "name": "Compte de service (Editeur)"
+        }
+      }
+    },
+    {
+      "name": "Lire Annuaire",
+      "type": "n8n-nodes-base.grist",
+      "typeVersion": 1,
+      "position": [
+        1568,
+        -192
+      ],
+      "parameters": {
+        "operation": "getAll",
+        "docId": "ID_DOCUMENT_CENTRAL",
+        "tableId": "Annuaire",
+        "returnAll": true
+      },
+      "executeOnce": true,
+      "credentials": {
+        "gristApi": {
+          "name": "Compte de service Grist (Read)"
+        }
+      }
+    },
+    {
+      "name": "Format commun",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        -192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Annuaire au format commun (seules les colonnes prévues sont transmises)\nconst COLS = ['UAI','Nom','Degre','Type_etab','Nature','Secteur','Contrat_prive','Adresse','Code_postal','Commune','Code_INSEE','Circonscription_UAI','Circonscription','Education_prioritaire','Latitude','Longitude','Tel_API','Mail_API','Contact_mail_etab','Contact_mail_gest','Contact_tel','Etat','Date_ouverture','Date_fermeture','Date_maj'];\nconst lignes = $input.all()\n  .map((i) => i.json)\n  .filter((r) => /^\\d{7}[A-Z]$/.test(String(r.UAI ?? '')))\n  .map((r) => Object.fromEntries(COLS.map((k) => [k, r[k] ?? null])));\nreturn [{ json: { lignes } }];\n"
+      }
+    },
+    {
+      "name": "Envoyer annuaire",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2016,
+        -192
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              },
+              {
+                "name": "X-Robots-Tag",
+                "value": "noindex"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Jeton refusé",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1344,
+        96
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"erreur\":\"Lien invalide ou désactivé.\"}",
+        "options": {
+          "responseCode": 404,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              },
+              {
+                "name": "X-Robots-Tag",
+                "value": "noindex"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Appel du widget": {
+      "main": [
+        [
+          {
+            "node": "Valider jeton",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valider jeton": {
+      "main": [
+        [
+          {
+            "node": "Jeton valide ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire cible": {
+      "main": [
+        [
+          {
+            "node": "Vérifier cible",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vérifier cible": {
+      "main": [
+        [
+          {
+            "node": "Cible active ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Noter le dernier appel": {
+      "main": [
+        [
+          {
+            "node": "Lire Annuaire",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire Annuaire": {
+      "main": [
+        [
+          {
+            "node": "Format commun",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format commun": {
+      "main": [
+        [
+          {
+            "node": "Envoyer annuaire",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jeton valide ?": {
+      "main": [
+        [
+          {
+            "node": "Lire cible",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Jeton refusé",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cible active ?": {
+      "main": [
+        [
+          {
+            "node": "Noter le dernier appel",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Jeton refusé",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
