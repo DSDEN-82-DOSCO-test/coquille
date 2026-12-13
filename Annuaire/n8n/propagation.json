@@ -26,7 +26,7 @@
       ],
       "parameters": {
         "operation": "getAll",
-        "docId": "n7qZV43mNSduhHQRrY4RYN",
+        "docId": "ID_DOCUMENT_CENTRAL",
         "tableId": "Annuaire",
         "returnAll": true
       },
@@ -46,7 +46,7 @@
       ],
       "parameters": {
         "operation": "getAll",
-        "docId": "n7qZV43mNSduhHQRrY4RYN",
+        "docId": "ID_DOCUMENT_CENTRAL",
         "tableId": "Cibles",
         "returnAll": true
       },
@@ -67,7 +67,7 @@
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// Cibles actives et valides uniquement\nconst COLS = ['UAI','Categorie','Type','Nature','Nom','Secteur','Contrat_prive','Adresse','Code_postal','Commune','Code_INSEE','Telephone','Mail','Circonscription_UAI','Circonscription','Education_prioritaire','Latitude','Longitude','Etat','Date_ouverture','Date_fermeture','Date_maj'];\nconst out = [];\nfor (const { json: c } of $input.all()) {\n  if (c.Actif !== true) continue;\n  const docId = String(c.Doc_id ?? '').trim();\n  const tableId = String(c.Table_id ?? '').trim();\n  if (!/^[A-Za-z0-9]{10,40}$/.test(docId) || !/^[A-Z][A-Za-z0-9_]{0,60}$/.test(tableId)) continue;\n  if (docId === 'n7qZV43mNSduhHQRrY4RYN') continue;\n  const demandees = String(c.Colonnes ?? '').split(',').map((s) => s.trim()).filter(Boolean);\n  const colonnes = demandees.length ? demandees.filter((s) => COLS.includes(s)) : COLS;\n  if (!colonnes.includes('UAI')) colonnes.unshift('UAI');\n  out.push({ json: { docId, tableId, colonnes, inclureFermes: c.Inclure_fermes === true } });\n}\nreturn out;\n"
+        "jsCode": "// Cibles actives et valides uniquement\nconst COLS = ['UAI','Nom','Degre','Type_etab','Nature','Secteur','Contrat_prive','Adresse','Code_postal','Commune','Code_INSEE','Circonscription_UAI','Circonscription','Education_prioritaire','Latitude','Longitude','Tel_API','Mail_API','Contact_mail_etab','Contact_mail_gest','Contact_tel','Etat','Date_ouverture','Date_fermeture','Date_maj'];\nconst out = [];\nfor (const { json: c } of $input.all()) {\n  if (c.Actif !== true) continue;\n  const docId = String(c.Doc_id ?? '').trim();\n  const tableId = String(c.Table_id ?? '').trim();\n  if (!/^[A-Za-z0-9]{10,40}$/.test(docId) || !/^[A-Z][A-Za-z0-9_]{0,60}$/.test(tableId)) continue;\n  if (docId === 'ID_DOCUMENT_CENTRAL') continue;\n  const demandees = String(c.Colonnes ?? '').split(',').map((s) => s.trim()).filter(Boolean);\n  const colonnes = demandees.length ? demandees.filter((s) => COLS.includes(s)) : COLS;\n  if (!colonnes.includes('UAI')) colonnes.unshift('UAI');\n  out.push({ json: { docId, tableId, colonnes, inclureFermes: c.Inclure_fermes === true } });\n}\nreturn out;\n"
       }
     },
     {
