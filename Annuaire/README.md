@@ -32,7 +32,7 @@ API tabulaire data.gouv.fr, sans clé :
 | Annuaire | `Categorie_manuelle` | Booléen |
 | Annuaire | `Latitude`, `Longitude` | Numérique |
 | Annuaire | `UAI_valide` (à ajouter) | Formule : `len($UAI or "") == 8 and $UAI[:7].isdigit() and $UAI[7].isupper()` |
-| Relations | `UAI_1`, `UAI_2` | Référence → Annuaire (afficher `UAI`) |
+| Relations | `UAI_mere`, `UAI_fille` | Référence → Annuaire (afficher `UAI`) |
 | Relations | `Type_relation` | Choix : RPI, RPC, RASED, Rattachement collège, Rattachement lycée |
 | Exports | `Actif`, `Avec_contacts`, `D1`, `D2`, `Medico_social`, `Social`, `Penitentiaire`, `Administratif`, `Public`, `Prive`, `Inclure_fermes` | Booléen |
 | Exports | `Expire_le` | Date |
@@ -61,7 +61,7 @@ Une ligne par UAI (format `0000000A` ; les lignes sans UAI valide sont ignorées
 
 ## Relations
 
-Une ligne par lien entre deux établissements (`UAI_1` → `UAI_2`) : écoles en RPI / RPC, RASED, rattachement collège ou lycée.
+Une ligne par lien entre deux établissements, de l'établissement de rattachement (`UAI_mere` : collège, lycée, école support du RPI ou du RASED) vers l'établissement rattaché (`UAI_fille`) : écoles en RPI / RPC, RASED, rattachement collège ou lycée.
 
 ## Export .xlsx
 
