@@ -1,0 +1,92 @@
+/* Feuille commune à tous les sujets : police, jetons, base, composants partagés.
+   Référence : Marque de l'État (DSFR 1.13). Les feuilles des sous-dossiers ne gardent que le spécifique. */
+
+/* Police */
+@font-face { font-family: Marianne; src: url(vendor/marianne/Marianne-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: Marianne; src: url(vendor/marianne/Marianne-Regular_Italic.woff2) format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: Marianne; src: url(vendor/marianne/Marianne-Medium.woff2) format("woff2"); font-weight: 500 600; font-display: swap; }
+@font-face { font-family: Marianne; src: url(vendor/marianne/Marianne-Bold.woff2) format("woff2"); font-weight: 700 900; font-display: swap; }
+
+/* Jetons */
+:root {
+  --police: Marianne, Arial, sans-serif;
+  --blue-france-sun-113-625: #000091;
+  --blue-france-sun-113-625-hover: #1212ff;
+  --blue-france-main-525: #6a6af4;
+  --blue-france-975-75: #f5f5fe;
+  --blue-france-950-100: #ececfe;
+  --blue-france-925-125: #e3e3fd;
+  --blue-france-850-200: #cacafb;
+  --red-marianne-main-472: #e1000f;
+  --grey-1000-50: #fff;
+  --grey-975-75: #f6f6f6;
+  --grey-950-100: #eee;
+  --grey-925-125: #e5e5e5;
+  --grey-900-175: #ddd;
+  --grey-425-625: #666;
+  --grey-200-850: #3a3a3a;
+  --grey-50-1000: #161616;
+  --info-425-625: #0063cb;
+  --info-950-100: #e8edff;
+  --success-425-625: #18753c;
+  --success-950-100: #b8fec9;
+  --warning-425-625: #b34000;
+  --warning-950-100: #ffe9e6;
+  --error-425-625: #ce0500;
+  --error-950-100: #ffe9e9;
+  --focus: #0a76f6;
+  --background-default-grey: var(--grey-1000-50);
+  --background-alt-grey: var(--grey-975-75);
+  --background-contrast-grey: var(--grey-950-100);
+  --background-alt-blue-france: var(--blue-france-975-75);
+  --background-contrast-blue-france: var(--blue-france-950-100);
+  --background-action-high-blue-france: var(--blue-france-sun-113-625);
+  --text-title-grey: var(--grey-50-1000);
+  --text-default-grey: var(--grey-200-850);
+  --text-mention-grey: var(--grey-425-625);
+  --text-action-high-blue-france: var(--blue-france-sun-113-625);
+  --text-inverted-blue-france: var(--blue-france-975-75);
+  --border-default-grey: var(--grey-900-175);
+  --border-plain-blue-france: var(--blue-france-sun-113-625);
+  --radius-sm: 4px;
+  --radius-pill: 16px;
+}
+
+/* Base */
+*, ::before, ::after { box-sizing: border-box; }
+body { margin: 0; font-family: var(--police); line-height: 1.5; color: var(--text-default-grey); background: var(--background-default-grey); }
+h1, h2, h3, h4, h5, h6 { color: var(--text-title-grey); font-weight: 700; }
+a { color: var(--text-action-high-blue-france); }
+button, input, select, textarea { font-family: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Boutons */
+.bouton { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.5rem; padding: .5rem 1rem; border: 1px solid var(--border-plain-blue-france); border-radius: 0; background: var(--background-action-high-blue-france); color: var(--text-inverted-blue-france); font: 500 1rem/1.5 var(--police); text-decoration: none; cursor: pointer; }
+.bouton:hover { background: var(--blue-france-sun-113-625-hover); }
+.bouton-secondaire { background: transparent; color: var(--text-action-high-blue-france); }
+.bouton-secondaire:hover { background: var(--background-alt-blue-france); }
+.bouton:disabled { border-color: var(--background-contrast-grey); background: var(--background-contrast-grey); color: #929292; cursor: default; }
+
+/* Messages */
+.mention { color: var(--text-mention-grey); font-size: .875rem; }
+.ok { color: var(--success-425-625); }
+.erreur { color: var(--error-425-625); }
+.alerte { padding: 1rem; border-left: 4px solid var(--info-425-625); background: var(--info-950-100); color: var(--text-default-grey); }
+.alerte-succes { border-left-color: var(--success-425-625); background: var(--success-950-100); }
+.alerte-erreur { border-left-color: var(--error-425-625); background: var(--error-950-100); }
+
+/* Icônes (Remix Icon, couleur du texte) */
+.ico { display: inline-block; flex-shrink: 0; width: 1em; height: 1em; vertical-align: -.125em; background-color: currentColor; -webkit-mask: no-repeat center / contain; mask: no-repeat center / contain; }
+.ico-actualiser { -webkit-mask-image: url(vendor/icones/refresh-line.svg); mask-image: url(vendor/icones/refresh-line.svg); }
+.ico-alerte { -webkit-mask-image: url(vendor/icones/alert-line.svg); mask-image: url(vendor/icones/alert-line.svg); }
+.ico-ecole { -webkit-mask-image: url(vendor/icones/school-line.svg); mask-image: url(vendor/icones/school-line.svg); }
+.ico-envoyer { -webkit-mask-image: url(vendor/icones/send-plane-line.svg); mask-image: url(vendor/icones/send-plane-line.svg); }
+.ico-groupe { -webkit-mask-image: url(vendor/icones/team-line.svg); mask-image: url(vendor/icones/team-line.svg); }
+.ico-horloge { -webkit-mask-image: url(vendor/icones/time-line.svg); mask-image: url(vendor/icones/time-line.svg); }
+.ico-masquer { -webkit-mask-image: url(vendor/icones/eye-off-line.svg); mask-image: url(vendor/icones/eye-off-line.svg); }
+.ico-pdf { -webkit-mask-image: url(vendor/icones/file-pdf-line.svg); mask-image: url(vendor/icones/file-pdf-line.svg); }
+.ico-plein-ecran { -webkit-mask-image: url(vendor/icones/fullscreen-line.svg); mask-image: url(vendor/icones/fullscreen-line.svg); }
+.ico-quitter-plein-ecran { -webkit-mask-image: url(vendor/icones/fullscreen-exit-line.svg); mask-image: url(vendor/icones/fullscreen-exit-line.svg); }
+.ico-valide { -webkit-mask-image: url(vendor/icones/checkbox-circle-line.svg); mask-image: url(vendor/icones/checkbox-circle-line.svg); }
+.ico-voir { -webkit-mask-image: url(vendor/icones/eye-line.svg); mask-image: url(vendor/icones/eye-line.svg); }

@@ -7,547 +7,9 @@
     <title>Constat rapide de rentrée</title>
     <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 
-    <!-- Bootstrap Grid + DSFR -->
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@gouvfr/dsfr@1.12.1/dist/dsfr/dsfr.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@gouvfr/dsfr@1.12.1/dist/utility/icons/icons.min.css">
-
-    <!-- Font Awesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
-    
-<style>
-:root {
-    --background-default-grey: #f6f6f6;
-    --background-alt-blue-france: #ececfe;
-    --border-default-grey: #dddddd;
-    --text-default-grey: #161616;
-    --text-mention-grey: #666666;
-    --blue-france-main-525: #000091;
-    --blue-france-sun-113: #1212ff;
-    --error-425: #ce0500;
-    --success-425: #18753c;
-    --focus-outline: #0a76f6;
-    --radius: 0.5rem;
-}
-
-html {
-    font-size: 16px;
-}
-
-body {
-    background-color: var(--background-default-grey);
-    color: var(--text-default-grey);
-    font-family: Marianne, Arial, sans-serif;
-    line-height: 1.5;
-    margin: 0;
-}
-
-.container {
-    max-width: 860px;
-}
-
-h1, h2, h3 {
-    color: var(--blue-france-main-525);
-    font-weight: 700;
-}
-
-.lead,
-.text-muted,
-small {
-    color: var(--text-mention-grey) !important;
-}
-
-.card {
-    background: #fff;
-    border: 1px solid var(--border-default-grey);
-    border-radius: var(--radius);
-    overflow: hidden;
-    box-shadow: none;
-}
-
-.card-header {
-    background: var(--blue-france-main-525) !important;
-    color: #fff !important;
-    border-bottom: none;
-    padding: 1rem 1.25rem;
-}
-
-.card-header h2 {
-    color: #fff;
-}
-
-.card-body {
-    padding: 1.5rem;
-}
-
-.loading-spinner {
-    display: inline-block;
-    width: 1.2rem;
-    height: 1.2rem;
-    border: 0.25em solid currentColor;
-    border-right-color: transparent;
-    border-radius: 50%;
-    animation: spinner-border .75s linear infinite;
-}
-
-@keyframes spinner-border {
-    to {
-        transform: rotate(360deg);
-    }
-}
-
-.effectif-cell {
-    --cell-bg: #fff;
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding-top: .6rem;
-}
-
-.ulis-section .effectif-cell {
-    --cell-bg: #f9f8f6;
-}
-
-.effectif-cell label {
-    position: absolute;
-    top: .6rem;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    background: var(--cell-bg);
-    margin: 0;
-    padding: 0 .4rem;
-    font-size: .9rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: .04em;
-    color: var(--text-mention-grey);
-    white-space: nowrap;
-    z-index: 1;
-}
-
-.effectif-cell input[type="number"] {
-    width: 100%;
-    min-width: 0;
-    text-align: center;
-    font-size: 1rem;
-    font-weight: 600;
-    line-height: 1.25;
-    padding: .75rem .5rem;
-    border: 2px solid #6a6a6a;
-    border-radius: .25rem;
-    background: #fff;
-    color: var(--text-default-grey);
-    appearance: textfield;
-    transition: border-color .2s ease, outline .2s ease;
-}
-
-.effectif-cell input[type="number"]::-webkit-inner-spin-button,
-.effectif-cell input[type="number"]::-webkit-outer-spin-button {
-    -webkit-appearance: none;
-}
-
-.effectif-cell input[type="number"]:focus-visible,
-button:focus-visible {
-    outline: 3px solid var(--focus-outline);
-    outline-offset: 2px;
-}
-
-.effectif-cell input[type="number"].is-invalid {
-    border-color: var(--error-425);
-    background-color: #fff5f5;
-}
-
-.section-title {
-  display: block;
-  margin-top: 1.25rem;
-  font-size: 1rem;
-  letter-spacing: .06em;
-  color: var(--blue-france-main-525);
-  font-weight: 700;
-}
-
-.section-title:first-child {
-    margin-top: 0;
-}
-
-.section-title + .row {
-    margin-top: .5rem;
-}
-
-.ulis-section {
-    background: #f9f8f6;
-    border: 1px solid var(--border-default-grey);
-    border-radius: var(--radius);
-    padding: 1rem;
-    margin-top: 1.25rem;
-}
-
-.alert {
-    border: none;
-    border-left: 4px solid var(--error-425);
-    border-radius: .25rem;
-    background: #fff4f3;
-    color: var(--text-default-grey);
-    padding: 1rem;
-}
-
-.alert-danger {
-    border-left-color: var(--error-425);
-}
-
-.alert-success {
-    border-left-color: var(--success-425);
-    background: #e6f7ea;
-    color: var(--text-default-grey);
-}
-
-.btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 700;
-    min-height: 3rem;
-}
-
-.btn-primary {
-    background: var(--blue-france-main-525);
-    border-color: var(--blue-france-main-525);
-    color: #fff;
-}
-
-.btn-primary:hover,
-.btn-primary:focus {
-    background: #fff !important;
-    border-color: var(--blue-france-main-525) !important;
-    color: var(--blue-france-main-525) !important;
-}
-
-.btn-primary:disabled {
-    opacity: .7;
-}
-
-/* #btnDownloadPdf explicite : le survol par défaut de .btn-outline-primary
-   (inversion de couleurs) est cassé par le CSS du DSFR chargé sur la page
-   (le texte passe en blanc mais le fond reste transparent, texte invisible) */
-#btnDownloadPdf {
-    color: var(--blue-france-main-525);
-    background: transparent;
-    border-color: var(--blue-france-main-525);
-}
-
-#btnDownloadPdf:hover,
-#btnDownloadPdf:focus {
-    color: var(--text-mention-grey);
-    background: transparent;
-    border-color: var(--text-mention-grey);
-}
-
-#successBlock {
-    border: 1px solid #b8fec9;
-    background: #f3fdeb;
-    border-radius: var(--radius);
-}
-
-#successBlock h3 {
-    color: var(--success-425);
-}
-
-#liveRegion {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0,0,0,0);
-    white-space: nowrap;
-}
-
-#pdfTemplate {
-    display: none;
-    color: #161616;
-    font-family: Marianne, Arial, sans-serif;
-}
-
-#pdfTemplate h1 {
-    font-size: 18px;
-    color: var(--blue-france-main-525);
-    margin: 0 0 8px;
-}
-
-#pdfTemplate h2 {
-    font-size: 14px;
-    color: var(--blue-france-main-525);
-    margin: 14px 0 2px;
-}
-
-#pdfTemplate h2 + table {
-    margin-top: 6px;
-}
-
-#pdfTemplate p {
-    margin: 2px 0;
-    font-size: 13px;
-}
-
-#pdfTemplate .pdf-infos {
-    border: 1px solid var(--border-default-grey);
-    border-radius: 4px;
-    padding: 8px 12px;
-    margin: 8px 0 14px;
-}
-
-#pdfTemplate .pdf-infos p {
-    margin: 2px 0;
-}
-
-#pdfTemplate .pdf-ecole {
-    font-weight: 700;
-    margin-bottom: 0;
-}
-
-#pdfTemplate .pdf-circo {
-    margin-top: 0;
-}
-
-#pdfTemplate .pdf-date {
-    font-style: italic;
-}
-
-#pdfTemplate table {
-    border-collapse: collapse;
-    table-layout: fixed;
-    width: 100%;
-    margin: 16px 0;
-}
-
-#pdfTemplate th,
-#pdfTemplate td {
-    border: 1px solid #333;
-    padding: 6px 10px;
-    text-align: center;
-    font-size: 13px;
-    overflow: hidden;
-}
-
-#pdfTemplate th {
-    background: var(--background-alt-blue-france);
-}
-
-#pdfTemplate thead th:first-child {
-    border: none;
-    background: transparent;
-}
-
-#pdfTemplate td:last-child {
-    font-weight: 700;
-}
-
-#pdfTemplate tr.pdf-ulis td {
-    font-style: italic;
-    color: var(--text-mention-grey);
-}
-
-#pdfTemplate tr.pdf-ulis td:last-child {
-    font-weight: 400;
-}
-
-#pdfTemplate .pdf-total {
-    text-align: right;
-    font-weight: 700;
-    margin-top: 8px;
-}
-
-/* Impression : seul #pdfTemplate est visible, mis en page pour l'export PDF */
-@page {
-    size: A4 portrait;
-}
-
-@media print {
-    body > *:not(#pdfTemplate) {
-        display: none !important;
-    }
-
-    #pdfTemplate {
-        display: block !important;
-    }
-}
-
-/* Responsive fidelity preserved from original */
-/* ─────────────────────────────────────
-   Layout responsive avec sidebar fixe
-───────────────────────────────────── */
-
-.sidebar-fixed {
-    background: #ffffff;
-    border-right: 1px solid var(--border-default-grey);
-}
-
-.sidebar-content {
-    padding: 2rem 1.5rem;
-}
-
-.sidebar-logo {
-    background: #ffffff;
-    padding: 1.5rem;
-}
-
-.sidebar-logo svg {
-    display: block;
-    width: 150px;
-    height: auto;
-}
-
-.main-content {
-    background: var(--background-default-grey);
-}
-
-.content-container {
-    max-width: 860px;
-}
-
-/* Desktop */
-@media (min-width: 992px) {
-
-    .sidebar-fixed {
-        position: fixed;
-        top: 0;
-        left: 0;
-        height: 100vh;
-        overflow-y: auto;
-        width: 25%;
-        max-width: 390px;
-    }
-
-    .sidebar-logo {
-        position: fixed;
-        bottom: 0;
-        left: 0;
-        width: 25%;
-        max-width: 390px;
-        z-index: 10;
-    }
-
-    /* Réserve la place du logo (position fixed) pour qu'il ne recouvre pas
-       le bas du contenu de la sidebar sur les écrans à faible hauteur. */
-    .sidebar-content {
-        padding-bottom: 11rem;
-    }
-
-    .main-content {
-        margin-left: 25%;
-    }
-
-    .content-container {
-        padding-left: 2rem;
-        padding-right: 2rem;
-        margin-left: auto;
-        margin-right: auto;
-    }
-}
-
-/* Écrans à faible hauteur (ex. 1366×768) : resserrer les espacements et
-   tailles de texte pour limiter le défilement nécessaire. */
-@media (max-height: 800px) {
-    .content-container.py-5 {
-        padding-top: 1.5rem;
-        padding-bottom: 1.5rem;
-    }
-
-    .sidebar-content {
-        padding-top: 1.25rem;
-    }
-
-    .card-body {
-        padding: 1rem 1.5rem;
-    }
-
-    h1 {
-        font-size: 2rem;
-        line-height: 1.15;
-        font-weight: 800;
-    }
-
-    .lead {
-        font-size: .95rem;
-    }
-
-    .mb-5 {
-        margin-bottom: 1.5rem !important;
-    }
-
-    .card-header h2 {
-        font-size: 1.1rem;
-    }
-
-    .section-title {
-        margin-top: .75rem;
-        font-size: .9rem;
-    }
-
-    .effectif-cell label {
-        font-size: .8rem;
-    }
-
-    .ulis-section {
-        margin-top: .75rem;
-        padding: .75rem;
-        font-size: .9rem;
-    }
-
-    #totauxRecap {
-        margin-top: .75rem !important;
-        font-size: .9rem;
-    }
-
-    .btn {
-        min-height: 2.5rem;
-        font-size: 1rem;
-    }
-}
-
-/* Mobile / tablette */
-@media (max-width: 991.98px) {
-
-    .sidebar-fixed {
-        position: relative;
-        height: auto;
-        border-right: none;
-        border-bottom: 1px solid var(--border-default-grey);
-    }
-
-    .sidebar-content {
-        padding: 1.5rem 1rem;
-    }
-
-    .main-content {
-        margin-left: 0;
-    }
-}
-@media (max-width: 576px) {
-    .container {
-        padding-left: 1rem;
-        padding-right: 1rem;
-    }
-
-    .card-body {
-        padding: 1rem;
-    }
-
-    .effectif-cell input[type="number"] {
-        font-size: .95rem;
-        padding: .65rem .35rem;
-    }
-
-    h1 {
-        font-size: 1.7rem;
-    }
-
-    .lead {
-        font-size: 1rem;
-    }
-}
-</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
+<link rel="stylesheet" href="../commun.css">
+<link rel="stylesheet" href="formulaire.css">
 
 </head>
 <body>
@@ -570,7 +32,7 @@ button:focus-visible {
                 <div class="card shadow-sm d-none" id="ecoleCard">
                     <div class="card-header bg-secondary text-white">
                         <h2 class="h5 mb-0">
-                            <i class="fas fa-school me-2" aria-hidden="true"></i>
+                            <i class="ico ico-ecole me-2" aria-hidden="true"></i>
                             Votre école
                         </h2>
                     </div>
@@ -594,7 +56,7 @@ button:focus-visible {
 
     <!-- Alerte erreur chargement école -->
     <div id="error-alert" class="alert alert-danger d-none mb-4" role="alert">
-        <i id="error-icon" class="fas fa-exclamation-triangle me-2" aria-hidden="true"></i>
+        <i id="error-icon" class="ico ico-alerte me-2" aria-hidden="true"></i>
         <span id="error-message">Une erreur est survenue.</span>
     </div>
 
@@ -602,7 +64,7 @@ button:focus-visible {
     <div class="card shadow-sm d-none" id="formCard">
         <div class="card-header bg-primary text-white">
             <h2 class="h5 mb-0">
-                <i class="fas fa-users me-2" aria-hidden="true"></i>Nombre d'élèves par niveau
+                <i class="ico ico-groupe me-2" aria-hidden="true"></i>Nombre d'élèves par niveau
             </h2>
         </div>
         <div class="card-body">
@@ -767,13 +229,13 @@ button:focus-visible {
 
                 <!-- Erreur validation -->
                 <div id="formErrorBlock" class="alert alert-danger d-none mt-3 mb-0" role="alert" tabindex="-1">
-                    <i class="fas fa-exclamation-triangle me-2" aria-hidden="true"></i>
+                    <i class="ico ico-alerte me-2" aria-hidden="true"></i>
                     <span id="formErrorMsg"></span>
                 </div>
 
                 <!-- Erreur soumission -->
                 <div id="submitErrorBlock" class="alert alert-danger d-none mt-3 mb-0" role="alert" tabindex="-1">
-                    <i class="fas fa-exclamation-triangle me-2" aria-hidden="true"></i>
+                    <i class="ico ico-alerte me-2" aria-hidden="true"></i>
                     <span id="submitErrorMsg"></span>
                 </div>
 
@@ -782,7 +244,7 @@ button:focus-visible {
                     <button type="submit" class="btn btn-primary btn-lg" id="btnSubmit" disabled>
                         <span id="btnSpinner" class="spinner-border spinner-border-sm me-2 d-none"
                               role="status" aria-hidden="true"></span>
-                        <i class="fas fa-paper-plane me-2" id="btnIcon" aria-hidden="true"></i>
+                        <i class="ico ico-envoyer me-2" id="btnIcon" aria-hidden="true"></i>
                         <span id="btnLabel">Envoyer les effectifs</span>
                     </button>
                 </div>
@@ -792,8 +254,7 @@ button:focus-visible {
             <!-- Succès -->
             <div id="successBlock" class="d-none text-center py-3 mt-2 mb-2"
                  role="alert" aria-live="assertive" tabindex="-1">
-                <i class="fas fa-check-circle text-success mb-3 d-block"
-                   style="font-size: 2.5rem;" aria-hidden="true"></i>
+                <i class="ico ico-valide ico-grand text-success mb-3 mx-auto d-block" aria-hidden="true"></i>
                 <h3 class="h5 fw-semibold">Effectifs enregistrés</h3>
                 <p class="text-muted mb-3"><strong>Les données ont bien été transmises.</strong></p>
             </div>
@@ -801,7 +262,7 @@ button:focus-visible {
             <div id="successDownload" class="d-none text-center pt-4">
                 <p class="text-muted mb-0">Vous pouvez récupérer les effectifs saisis :</p>
                 <a href="#" id="btnDownloadPdf" class="btn btn-outline-primary mt-3">
-                    <i class="fas fa-file-pdf me-2" aria-hidden="true"></i>Imprimer / Enregistrer en PDF
+                    <i class="ico ico-pdf me-2" aria-hidden="true"></i>Imprimer / Enregistrer en PDF
                 </a>
                 <p class="small fst-italic text-muted mt-4 pt-1 mb-0">Si vous souhaitez recommencer votre saisie, <a href="#" id="restartLink">cliquez ici</a>.</p>
             </div>
@@ -821,16 +282,10 @@ button:focus-visible {
 </div><!-- /.container -->
 
 <!-- Zone lecteurs d'écran -->
-<div id="liveRegion" role="status" aria-live="polite" aria-atomic="true"
-     style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;"></div>
+<div id="liveRegion" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <!-- Gabarit imprimé pour générer le PDF (masqué à l'écran, affiché uniquement via @media print) -->
 <div id="pdfTemplate" aria-hidden="true"></div>
-
-<!-- Bootstrap JS -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"
-        integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL"
-        crossorigin="anonymous"></script>
 
 <script>
 // ══════════════════════════════════════════════════════════════
@@ -879,9 +334,7 @@ async function fetchPdfData(uuid) {
 
 const PDF_COLGROUP = `
     <colgroup>
-        <col style="width:14%"><col style="width:12%"><col style="width:12%">
-        <col style="width:12%"><col style="width:12%"><col style="width:12%">
-        <col style="width:26%">
+        <col><col><col><col><col><col><col>
     </colgroup>
 `;
 
@@ -1059,8 +512,8 @@ function showLoadError(msg, variant = 'danger') {
     $('error-alert').classList.toggle('alert-danger', variant !== 'success');
     $('error-alert').classList.toggle('alert-success', variant === 'success');
     $('error-icon').className = variant === 'success'
-        ? 'fas fa-clock me-2'
-        : 'fas fa-exclamation-triangle me-2';
+        ? 'ico ico-horloge me-2'
+        : 'ico ico-alerte me-2';
     $('error-alert').classList.remove('d-none');
     $('ecoleCard').classList.add('d-none');
     $('formCard').classList.add('d-none');
@@ -1299,8 +752,6 @@ window.addEventListener('DOMContentLoaded', async () => {
 });
 </script>
 
-<script type="module" src="https://cdn.jsdelivr.net/npm/@gouvfr/dsfr@1.12.1/dist/dsfr/dsfr.module.min.js"></script>
-<script nomodule src="https://cdn.jsdelivr.net/npm/@gouvfr/dsfr@1.12.1/dist/dsfr/dsfr.nomodule.min.js"></script>
 </body>
 
 </html>

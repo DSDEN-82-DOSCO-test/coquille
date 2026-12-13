@@ -11,7 +11,7 @@ grist.onRecord((r, mappings) => {
   lien = v && /^https:\/\/\S+$/.test(String(v.Lien || '')) ? String(v.Lien) : '';
   bouton.disabled = !lien;
   etat.textContent = lien ? '' : 'Aucun lien valide sur cette ligne.';
-  etat.className = 'note';
+  etat.className = 'mention';
 });
 bouton.addEventListener('click', async () => {
   try {
