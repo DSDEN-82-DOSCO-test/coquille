@@ -196,12 +196,12 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1792,
+        2016,
         -192
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// Annuaire au format commun (seules les colonnes prévues sont transmises)\nconst COLS = ['UAI','Nom','Degre','Type_etab','Nature','Secteur','Contrat_prive','Adresse','Code_postal','Commune','Code_INSEE','Circonscription_UAI','Circonscription','Education_prioritaire','Latitude','Longitude','Tel_API','Mail_API','Contact_mail_etab','Contact_mail_gest','Contact_tel','Etat','Date_ouverture','Date_fermeture','Date_maj'];\nconst lignes = $input.all()\n  .map((i) => i.json)\n  .filter((r) => /^\\d{7}[A-Z]$/.test(String(r.UAI ?? '')))\n  .map((r) => Object.fromEntries(COLS.map((k) => [k, r[k] ?? null])));\nreturn [{ json: { lignes } }];\n"
+        "jsCode": "// Annuaire au format commun (seules les colonnes prévues sont transmises)\nconst COLS = ['UAI','Nom','Degre','Type_etab','Nature','Secteur','Contrat_prive','Adresse','Code_postal','Commune','Code_INSEE','Circonscription_UAI','Circonscription','Education_prioritaire','Dispositifs','Latitude','Longitude','Tel_API','Mail_API','Contact_mail_etab','Contact_mail_gest','Contact_tel','Etat','Date_ouverture','Date_fermeture','Date_maj'];\n// Dispositifs : références remplacées par leurs codes\nconst codes = new Map($input.all().map((i) => [i.json.id, String(i.json.Code ?? '')]));\nconst dispositifs = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'number').map((x) => codes.get(x)).filter(Boolean).join(', ') : '');\nconst lignes = $('Lire Annuaire').all()\n  .map((i) => i.json)\n  .filter((r) => /^\\d{7}[A-Z]$/.test(String(r.UAI ?? '')))\n  .map((r) => Object.fromEntries(COLS.map((k) => [k, k === 'Dispositifs' ? dispositifs(r[k]) : r[k] ?? null])));\nreturn [{ json: { lignes } }];\n"
       }
     },
     {
@@ -209,7 +209,7 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        2016,
+        2240,
         -192
       ],
       "parameters": {
@@ -264,6 +264,28 @@
               }
             ]
           }
+        }
+      }
+    },
+    {
+      "name": "Lire dispositifs",
+      "type": "n8n-nodes-base.grist",
+      "typeVersion": 1,
+      "position": [
+        1792,
+        -192
+      ],
+      "parameters": {
+        "operation": "getAll",
+        "docId": "ID_DOCUMENT_CENTRAL",
+        "tableId": "Dispositifs",
+        "returnAll": true
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "gristApi": {
+          "name": "Compte de service Grist (Read)"
         }
       }
     }
@@ -328,7 +350,7 @@
       "main": [
         [
           {
-            "node": "Format commun",
+            "node": "Lire dispositifs",
             "type": "main",
             "index": 0
           }
@@ -376,6 +398,17 @@
         [
           {
             "node": "Jeton refusé",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire dispositifs": {
+      "main": [
+        [
+          {
+            "node": "Format commun",
             "type": "main",
             "index": 0
           }

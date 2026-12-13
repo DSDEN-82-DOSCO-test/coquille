@@ -4,7 +4,7 @@ Annuaire des établissements du département, centralisé dans un document Grist
 
 ## Contenu
 
-- `grist/` : modèles des tables du document central (`Parametres`, `Annuaire`, `Relations`, `Exports`, `Cibles`).
+- `grist/` : modèles des tables du document central (`Parametres`, `Annuaire`, `Relations`, `Dispositifs`, `Exports`, `Cibles`).
 - `n8n/maj-annuelle.json` : mise à jour annuelle (1er septembre, 3 h) de `Annuaire`.
 - `widget/` : widget personnalisé Grist installé dans chaque document cible (publié par GitHub Pages).
 - `copier-lien/` : widget du document central qui copie le lien d'export de la ligne sélectionnée.
@@ -35,6 +35,8 @@ API tabulaire data.gouv.fr, sans clé :
 | Annuaire | `UAI_valide` (à ajouter) | Formule : `len($UAI or "") == 8 and $UAI[:7].isdigit() and $UAI[7].isupper()` |
 | Relations | `UAI_mere`, `UAI_fille` | Référence → Annuaire (afficher `UAI`) |
 | Relations | `Type_relation` | Choix : RPI, RPC, RASED, Rattachement collège, Rattachement lycée |
+| Dispositifs | `Code`, `Libelle` / `Actif` | Texte / Booléen |
+| Annuaire | `Dispositifs` | Référence multiple → Dispositifs (afficher `Code`) |
 | Exports | `Actif`, `Avec_contacts`, `D1`, `D2`, `Medico_social`, `Social`, `Penitentiaire`, `Administratif`, `Public`, `Prive` | Booléen |
 | Exports | `Expire_le` | Date |
 | Exports | `Jeton` | Formule à l'ajout d'une ligne : `UUID()` |
@@ -57,6 +59,7 @@ Une ligne par UAI (format `0000000A` ; les lignes sans UAI valide sont ignorées
 - `Source = API` : ligne mise à jour automatiquement.
 - `Source = manuelle` : établissement absent de l'API (circonscriptions du 2d degré, services de la DSDEN, SESSAD, CMPP…), jamais modifié par les workflows.
 - `Contact_mail_etab`, `Contact_mail_gest`, `Contact_tel` : saisis à la main, jamais écrasés. Adresses fonctionnelles uniquement.
+- `Dispositifs` : saisis à la main (REP, REP+, UPE2A, DAR, UEEA, UEMA, moins de 3 ans…), choisis parmi la table `Dispositifs` que l'on complète librement ; jamais écrasés et transmis aux cibles sous forme de codes séparés par des virgules.
 - `Commentaire` : note libre interne (Texte), jamais écrasée et non transmise aux cibles ni dans les exports.
 - `Degre` et `Type_etab` sont calculés automatiquement ; cocher `Categorie_manuelle` pour conserver une correction.
 - Fermetures : un établissement déjà présent qui figure dans la liste des fermés passe à `Etat = Fermé` avec sa `Date_fermeture`. Aucune ligne n'est supprimée.
