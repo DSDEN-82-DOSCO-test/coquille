@@ -38,6 +38,7 @@ API tabulaire data.gouv.fr, sans clé :
 | Exports | `X` | Formule : `$Medico_social or $Social or $Penitentiaire or $Administratif` |
 | Cibles | `Actif`, `Envoyer_modele` | Booléen |
 | Cibles | `Modele_envoye_le` | Date |
+| Cibles | `Bouton_envoi` (à ajouter) | Formule : `{"button": "Envoyer le modèle", "description": "Envoie le modèle .csv au contact", "actions": [["UpdateRecord", "Cibles", $id, {"Envoyer_modele": True}]]}` |
 
    Ajouter dans `Exports` une colonne formule `Lien` : `"<URL du webhook>?t=" + $Jeton`. Valeurs par défaut conseillées : `D1`, `D2`, `Public`, `Prive` cochés. Supprimer les lignes d'exemple.
 2. Renseigner `Parametres` : `Code_departement` sur 3 caractères (ex. `082`, `02A`) ; adresse d'expédition et de réponse (fonctionnelles) ; adresse du compte de service Grist utilisé par n8n ; domaines de messagerie autorisés pour l'envoi du modèle, séparés par des virgules.
@@ -75,10 +76,10 @@ Une ligne de `Exports` par destinataire ; communiquer la valeur de `Lien`.
 | `Nom` | libellé libre |
 | `Doc_id` / `Table_id` | document et table à alimenter |
 | `Mail_contact` | adresse (fonctionnelle de préférence) qui reçoit le modèle |
-| `Envoyer_modele` | cocher pour envoyer le modèle ; décoché automatiquement après envoi |
+| `Envoyer_modele` | mis à vrai par le bouton d'action ; remis à faux après envoi |
 | `Modele_envoye_le` | date du dernier envoi |
 
-Liaison d'un nouveau document : créer la ligne avec `Nom` et `Mail_contact`, cocher `Envoyer_modele`. Le contact reçoit un .csv (en-têtes + une ligne d'exemple) et les étapes : importer le fichier comme nouvelle table, partager le document en Éditeur avec le compte de service, renvoyer l'identifiant du document et le nom de la table. Renseigner alors `Doc_id`, `Table_id`, cocher `Actif` et lancer la propagation.
+Liaison d'un nouveau document : créer la ligne avec `Nom` et `Mail_contact`, puis cliquer sur le bouton d'action « Envoyer le modèle » (widget personnalisé Bouton d'action lié à `Cibles`, colonne `Bouton_envoi` ; `Envoyer_modele` peut rester masquée). Le contact reçoit un .csv (en-têtes + une ligne d'exemple) et les étapes : importer le fichier comme nouvelle table, partager le document en Éditeur avec le compte de service, renvoyer l'identifiant du document et le nom de la table. Renseigner alors `Doc_id`, `Table_id`, cocher `Actif` et lancer la propagation.
 
 Toutes les cibles reçoivent le même format : toutes les colonnes de `Annuaire` sauf `Source`, `Categorie_manuelle` et `UAI_valide`, établissements fermés compris (filtrables par `Etat`). La table cible doit contenir ces colonnes, sans les renommer ; elle peut en avoir d'autres. Les profils sur mesure sont réservés à l'export .xlsx. L'identifiant éditeur n8n doit avoir accès au document cible.
 
