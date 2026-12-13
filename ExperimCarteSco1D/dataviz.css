@@ -420,8 +420,17 @@ body.session-expired #header, body.session-expired #sidebar { display: none; }
 #map-legend:empty { display: none; }
 
 #session-error {
-  display: none; align-items: center; justify-content: center; height: 100%;
+  display: none; align-items: center; justify-content: center;
   text-align: center; padding: 2rem; font-size: 1.15rem;
+}
+
+.centered-block {
+  margin: 0;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  -ms-transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%);
 }
 
 /* ── Vue Courbes ──────────────────────────────────────────────── */
