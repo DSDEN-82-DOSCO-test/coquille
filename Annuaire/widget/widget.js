@@ -6,7 +6,7 @@ const TABLE = 'Annuaire_etablissements';
 const COLS = {
   UAI: 'Text', Nom: 'Text', Degre: 'Text', Type_etab: 'Text', Nature: 'Text', Secteur: 'Text',
   Contrat_prive: 'Text', Adresse: 'Text', Code_postal: 'Text', Commune: 'Text', Code_INSEE: 'Text',
-  Circonscription_UAI: 'Text', Circonscription: 'Text', Education_prioritaire: 'Text',
+  Circonscription_UAI: 'Text', Circonscription: 'Text', Education_prioritaire: 'Text', Dispositifs: 'Text',
   Latitude: 'Numeric', Longitude: 'Numeric', Tel_API: 'Text', Mail_API: 'Text',
   Contact_mail_etab: 'Text', Contact_mail_gest: 'Text', Contact_tel: 'Text', Etat: 'Text',
   Date_ouverture: 'Date', Date_fermeture: 'Date', Date_maj: 'Date',
