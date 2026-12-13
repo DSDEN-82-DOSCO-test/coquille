@@ -36,7 +36,7 @@ API tabulaire data.gouv.fr, sans clé :
 | Exports | `Expire_le` | Date |
 | Exports | `Jeton` | Formule à l'ajout d'une ligne : `UUID()` |
 | Exports | `X` | Formule : `$Medico_social or $Social or $Penitentiaire or $Administratif` |
-| Cibles | `Actif`, `Envoyer_modele`, `Inclure_fermes` | Booléen |
+| Cibles | `Actif`, `Envoyer_modele` | Booléen |
 | Cibles | `Modele_envoye_le` | Date |
 
    Ajouter dans `Exports` une colonne formule `Lien` : `"<URL du webhook>?t=" + $Jeton`. Valeurs par défaut conseillées : `D1`, `D2`, `Public`, `Prive` cochés. Supprimer les lignes d'exemple.
@@ -73,16 +73,14 @@ Une ligne de `Exports` par destinataire ; communiquer la valeur de `Lien`.
 |---|---|
 | `Actif` | la cible est traitée si coché |
 | `Nom` | libellé libre |
-| `Doc_id` / `Table_id` | document et table à alimenter (la table doit avoir une colonne `UAI`) |
-| `Colonnes` | colonnes de l'annuaire à copier, séparées par des virgules (vide = toutes sauf `Source` et `Categorie_manuelle`) |
-| `Inclure_fermes` | copier aussi les établissements fermés |
+| `Doc_id` / `Table_id` | document et table à alimenter |
 | `Mail_contact` | adresse (fonctionnelle de préférence) qui reçoit le modèle |
 | `Envoyer_modele` | cocher pour envoyer le modèle ; décoché automatiquement après envoi |
 | `Modele_envoye_le` | date du dernier envoi |
 
-Liaison d'un nouveau document : créer la ligne avec `Nom`, `Mail_contact` et `Colonnes`, cocher `Envoyer_modele`. Le contact reçoit un .csv (en-têtes + une ligne d'exemple) et les étapes : importer le fichier comme nouvelle table, partager le document en Éditeur avec le compte de service, renvoyer l'identifiant du document et le nom de la table. Renseigner alors `Doc_id`, `Table_id`, cocher `Actif` et lancer la propagation.
+Liaison d'un nouveau document : créer la ligne avec `Nom` et `Mail_contact`, cocher `Envoyer_modele`. Le contact reçoit un .csv (en-têtes + une ligne d'exemple) et les étapes : importer le fichier comme nouvelle table, partager le document en Éditeur avec le compte de service, renvoyer l'identifiant du document et le nom de la table. Renseigner alors `Doc_id`, `Table_id`, cocher `Actif` et lancer la propagation.
 
-La table cible doit contenir toutes les colonnes demandées. L'identifiant éditeur n8n doit avoir accès au document cible.
+Toutes les cibles reçoivent le même format : toutes les colonnes de `Annuaire` sauf `Source`, `Categorie_manuelle` et `UAI_valide`, établissements fermés compris (filtrables par `Etat`). La table cible doit contenir ces colonnes, sans les renommer ; elle peut en avoir d'autres. Les profils sur mesure sont réservés à l'export .xlsx. L'identifiant éditeur n8n doit avoir accès au document cible.
 
 ## Sécurité
 

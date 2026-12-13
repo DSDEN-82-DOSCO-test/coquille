@@ -67,7 +67,7 @@
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// Cibles actives et valides uniquement\nconst COLS = ['UAI','Nom','Degre','Type_etab','Nature','Secteur','Contrat_prive','Adresse','Code_postal','Commune','Code_INSEE','Circonscription_UAI','Circonscription','Education_prioritaire','Latitude','Longitude','Tel_API','Mail_API','Contact_mail_etab','Contact_mail_gest','Contact_tel','Etat','Date_ouverture','Date_fermeture','Date_maj'];\nconst out = [];\nfor (const { json: c } of $input.all()) {\n  if (c.Actif !== true) continue;\n  const docId = String(c.Doc_id ?? '').trim();\n  const tableId = String(c.Table_id ?? '').trim();\n  if (!/^[A-Za-z0-9]{10,40}$/.test(docId) || !/^[A-Z][A-Za-z0-9_]{0,60}$/.test(tableId)) continue;\n  if (docId === 'ID_DOCUMENT_CENTRAL') continue;\n  const demandees = String(c.Colonnes ?? '').split(',').map((s) => s.trim()).filter(Boolean);\n  const colonnes = demandees.length ? demandees.filter((s) => COLS.includes(s)) : COLS;\n  if (!colonnes.includes('UAI')) colonnes.unshift('UAI');\n  out.push({ json: { docId, tableId, colonnes, inclureFermes: c.Inclure_fermes === true } });\n}\nreturn out;\n"
+        "jsCode": "// Cibles actives et valides, format d'annuaire identique pour toutes\nconst COLS = ['UAI','Nom','Degre','Type_etab','Nature','Secteur','Contrat_prive','Adresse','Code_postal','Commune','Code_INSEE','Circonscription_UAI','Circonscription','Education_prioritaire','Latitude','Longitude','Tel_API','Mail_API','Contact_mail_etab','Contact_mail_gest','Contact_tel','Etat','Date_ouverture','Date_fermeture','Date_maj'];\nconst out = [];\nfor (const { json: c } of $input.all()) {\n  if (c.Actif !== true) continue;\n  const docId = String(c.Doc_id ?? '').trim();\n  const tableId = String(c.Table_id ?? '').trim();\n  if (!/^[A-Za-z0-9]{10,40}$/.test(docId) || !/^[A-Z][A-Za-z0-9_]{0,60}$/.test(tableId)) continue;\n  if (docId === 'ID_DOCUMENT_CENTRAL') continue;\n  out.push({ json: { docId, tableId, colonnes: COLS } });\n}\nreturn out;\n"
       }
     },
     {
@@ -92,7 +92,7 @@
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// Lignes de l'annuaire limitées aux colonnes de la cible\nconst cible = $('Boucle cibles').first().json;\nreturn $('Lire Annuaire').all()\n  .map((i) => i.json)\n  .filter((r) => /^\\d{7}[A-Z]$/.test(String(r.UAI ?? '')) && (cible.inclureFermes || r.Etat !== 'Fermé'))\n  .map((r) => ({ json: Object.fromEntries(cible.colonnes.map((k) => [k, r[k] ?? null])) }));\n"
+        "jsCode": "// Lignes de l'annuaire au format commun\nconst cible = $('Boucle cibles').first().json;\nreturn $('Lire Annuaire').all()\n  .map((i) => i.json)\n  .filter((r) => /^\\d{7}[A-Z]$/.test(String(r.UAI ?? '')))\n  .map((r) => ({ json: Object.fromEntries(cible.colonnes.map((k) => [k, r[k] ?? null])) }));\n"
       }
     },
     {
