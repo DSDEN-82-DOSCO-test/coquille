@@ -57,6 +57,7 @@ Une ligne par UAI (format `0000000A` ; les lignes sans UAI valide sont ignorées
 - `Source = API` : ligne mise à jour automatiquement.
 - `Source = manuelle` : établissement absent de l'API (circonscriptions du 2d degré, services de la DSDEN, SESSAD, CMPP…), jamais modifié par les workflows.
 - `Contact_mail_etab`, `Contact_mail_gest`, `Contact_tel` : saisis à la main, jamais écrasés. Adresses fonctionnelles uniquement.
+- `Commentaire` : note libre interne (Texte), jamais écrasée et non transmise aux cibles ni dans les exports.
 - `Degre` et `Type_etab` sont calculés automatiquement ; cocher `Categorie_manuelle` pour conserver une correction.
 - Fermetures : un établissement déjà présent qui figure dans la liste des fermés passe à `Etat = Fermé` avec sa `Date_fermeture`. Aucune ligne n'est supprimée.
 
