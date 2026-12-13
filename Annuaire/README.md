@@ -35,7 +35,7 @@ API tabulaire data.gouv.fr, sans clé :
 | Annuaire | `UAI_valide` (à ajouter) | Formule : `len($UAI or "") == 8 and $UAI[:7].isdigit() and $UAI[7].isupper()` |
 | Annuaire | `Nom_concatene` (à ajouter, libellé « Nom concaténé ») | Formule : voir ci-dessous |
 | Relations | `UAI_mere`, `UAI_fille` | Référence → Annuaire (afficher `UAI`) |
-| Relations | `Type_relation` | Choix : RPI, RPC, RASED, Rattachement collège, Rattachement lycée |
+| Relations | `Type_relation` | Choix : RPI, RPC, RASED, Rattachement collège, Rattachement lycée, SEGPA, SEP |
 | Dispositifs | `Code`, `Libelle` / `Actif` | Texte / Booléen |
 | Annuaire | `Dispositifs` | Référence multiple → Dispositifs (afficher `Code`) |
 | Exports | `Actif`, `Avec_contacts`, `D1`, `D2`, `Medico_social`, `Social`, `Penitentiaire`, `Administratif`, `Public`, `Prive` | Booléen |
