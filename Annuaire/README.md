@@ -4,7 +4,7 @@ Annuaire des établissements du département, centralisé dans un document Grist
 
 ## Contenu
 
-- `grist/` : modèles des tables du document central (`Parametres`, `Annuaire`, `Relations`, `Dispositifs`, `Exports`, `Cibles`).
+- `grist/` : modèles des tables du document central (`Parametres`, `Annuaire`, `Relations`, `Dispositifs`, `Exports`, `Cibles`, `Journal_sauvegardes`).
 - `n8n/maj-annuelle.json` : mise à jour annuelle (1er septembre, 3 h) de `Annuaire`.
 - `widget/` : widget personnalisé Grist installé dans chaque document cible (publié par GitHub Pages).
 - `copier-lien/` : widget du document central qui copie le lien d'export de la ligne sélectionnée.
@@ -26,6 +26,8 @@ API tabulaire data.gouv.fr, sans clé :
 | Table | Colonnes | Type |
 |---|---|---|
 | Parametres | `Code_departement`, `Mail_expediteur`, `Mail_reponse`, `Domaines_mail`, `Url_widget` | Texte |
+| Parametres | `Seuil_sauvegarde_jours` | Entier |
+| Parametres | `Temoin_sauvegarde` (à ajouter) | Formule : voir « Sauvegardes » |
 | Annuaire | `UAI`, `Code_postal`, `Code_INSEE`, `Circonscription_UAI`, `Tel_API`, `Contact_tel` | Texte |
 | Annuaire | `Degre` | Choix : 1D, 2D, N/A |
 | Annuaire | `Type_etab` | Choix : Ecole, Collège, Lycée, Médico-social, Social, Pénitentiaire, Administratif, À classer |
@@ -47,6 +49,8 @@ API tabulaire data.gouv.fr, sans clé :
 | Cibles | `Jeton` | Formule à l'ajout d'une ligne : `UUID()` |
 | Cibles | `Statut` (à ajouter) | Formule : voir « Table Cibles » |
 | Cibles | `Bouton_envoi` (à ajouter) | Formule : `{"button": "Envoyer le lien", "description": "Envoie au contact le lien du widget", "actions": [["UpdateRecord", "Cibles", $id, {"Envoyer_modele": True}]]}` |
+| Journal_sauvegardes | `Date` / `Statut` | Date / Choix : Réussie, Échec |
+| Journal_sauvegardes | `Fichiers`, `Detail` | Texte |
 
    Ajouter dans `Exports` une colonne formule `Lien` : `"<URL du webhook>?t=" + $Jeton`. Mettre en gris le texte des colonnes techniques `Jeton` et `Lien` (Exports) et `Jeton` (Cibles). Pour copier un lien d'un clic, ajouter le widget personnalisé `copier-lien/` lié à `Exports` (accès en lecture, colonne associée `Lien`). Valeurs par défaut conseillées : `D1`, `D2`, `Public`, `Prive` cochés. Supprimer les lignes d'exemple.
 2. Renseigner `Parametres` : `Code_departement` sur 3 caractères (ex. `082`, `02A`) ; adresse d'expédition et adresse de réponse du gestionnaire (fonctionnelles, la seconde reçoit aussi le bilan annuel) ; domaines de messagerie autorisés, séparés par des virgules ; adresse publique du widget.
@@ -140,6 +144,30 @@ Liaison d'un nouveau document : créer la ligne avec `Nom` et `Mail_contact`, co
 
 Suivi annuel : le 1er juillet, les cibles sans appel depuis 12 mois sont relancées par e-mail ; le 31 août, celles restées sans appel sont désactivées. Le gestionnaire reçoit un bilan. La suppression des lignes reste manuelle ; pour réactiver une cible, recocher `Actif`.
 
+## Sauvegardes
+
+Le document central est sauvegardé par le workflow de sauvegarde commun aux documents Grist des différents sujets :
+
+- chaque dimanche à 2 h, document complet (.grist) et export .xlsx déposés sur le Nuage apps.education.fr (compte dédié, dossier non partagé) ;
+- conservation : toutes les sauvegardes de moins d'un mois, puis une par mois jusqu'à 12 mois ;
+- chaque passage ajoute une ligne à `Journal_sauvegardes` ; un échec est signalé par e-mail à l'administrateur ;
+- test de restauration chaque trimestre dans un document de test.
+
+Pas de copie de secours pour les gestionnaires : les données publiques se rechargent depuis data.gouv.fr et chaque cible garde sa table `Annuaire_etablissements`. La sauvegarde protège les saisies manuelles, `Cibles` et `Exports`, qui contiennent des jetons : le dossier du Nuage n'est jamais partagé.
+
+Formule de `Temoin_sauvegarde` (mettre la cellule en rouge quand elle ne commence pas par « Dernière ») :
+
+```python
+ok = [r.Date for r in Journal_sauvegardes.all if r.Statut == "Réussie" and r.Date]
+if not ok:
+  return "Aucune sauvegarde"
+d = max(ok)
+txt = "Dernière sauvegarde réussie le " + d.strftime("%d/%m/%Y")
+return "En retard : " + txt.lower() if (TODAY() - d).days > $Seuil_sauvegarde_jours else txt
+```
+
+Restauration : importer le .grist comme nouveau document, vérifier, puis reporter son identifiant dans les workflows n8n.
+
 ## Sécurité
 
 - Aucun accès aux documents cibles : le widget lit l'annuaire et écrit uniquement dans sa propre table.
@@ -149,3 +177,4 @@ Suivi annuel : le 1er juillet, les cibles sans appel depuis 12 mois sont relanc�
 - Webhook d'export, en lecture seule, accessible uniquement avec un jeton UUID actif et non expiré ; jeton révocable dans Grist ; exécutions réussies non conservées.
 - Clés Grist uniquement dans les identifiants n8n.
 - Valeurs vérifiées avant écriture (format UAI, code département, liste fermée de colonnes) ; cellules commençant par `= + - @` neutralisées dans l'export.
+- Sauvegarde : identifiant n8n dédié, en lecture sur le document et en écriture sur `Journal_sauvegardes` seulement (règle d'accès Grist).
