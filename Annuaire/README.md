@@ -4,7 +4,7 @@ Annuaire des établissements du département, centralisé dans un document Grist
 
 ## Contenu
 
-- `grist/` : modèles des tables du document central (`Parametres`, `Annuaire`, `Relations`, `Dispositifs`, `Exports`, `Cibles`, `Journal_sauvegardes`).
+- `grist/` : modèles des tables du document central (`Parametres`, `Annuaire`, `Regroupements`, `Relations`, `Dispositifs`, `Exports`, `Cibles`, `Journal_sauvegardes`).
 - `n8n/maj-annuelle.json` : mise à jour annuelle (1er septembre, 3 h) de `Annuaire`.
 - `widget/` : widget personnalisé Grist installé dans chaque document cible (publié par GitHub Pages).
 - `copier-lien/` : widget du document central qui copie le lien d'export de la ligne sélectionnée.
@@ -25,7 +25,7 @@ API tabulaire data.gouv.fr, sans clé :
 
 | Table | Colonnes | Type |
 |---|---|---|
-| Parametres | `Code_departement`, `Mail_expediteur`, `Mail_reponse`, `Domaines_mail`, `Url_widget` | Texte |
+| Parametres | `Code_departement`, `Prefixe_UAI`, `Mail_expediteur`, `Mail_reponse`, `Domaines_mail`, `Url_widget` | Texte |
 | Parametres | `Seuil_sauvegarde_jours` | Entier |
 | Parametres | `Temoin_sauvegarde` (à ajouter) | Formule : voir « Sauvegardes » |
 | Annuaire | `UAI`, `Code_postal`, `Code_INSEE`, `Circonscription_UAI`, `Tel_API`, `Contact_tel` | Texte |
@@ -36,8 +36,17 @@ API tabulaire data.gouv.fr, sans clé :
 | Annuaire | `Latitude`, `Longitude` | Numérique |
 | Annuaire | `UAI_valide` (à ajouter) | Formule : `len($UAI or "") == 8 and $UAI[:7].isdigit() and $UAI[7].isupper()` |
 | Annuaire | `Nom_concatene` (à ajouter, libellé « Nom concaténé ») | Formule : voir ci-dessous |
+| Regroupements | `Code`, `Nom`, `MCS_origine` | Texte |
+| Regroupements | `Type_regroupement` | Choix : RPI, RPC, RASED |
+| Regroupements | `UAI_support` | Référence → Annuaire (afficher `UAI`) |
+| Regroupements | `Date_debut`, `Date_fin` | Date |
+| Regroupements | `Code_valide` (à ajouter) | Formule : voir « Regroupements » |
 | Relations | `UAI_mere`, `UAI_fille` | Référence → Annuaire (afficher `UAI`) |
+| Relations | `Regroupement` | Référence → Regroupements (afficher `Code`) |
 | Relations | `Type_relation` | Choix : RPI, RPC, RASED, Rattachement collège, Rattachement lycée, SEGPA, SEP |
+| Relations | `Date_debut`, `Date_fin` | Date |
+| Relations | `MCS_origine` | Texte |
+| Relations | `Relation_valide` (à ajouter) | Formule : voir « Relations » |
 | Dispositifs | `Code`, `Libelle` / `Actif` | Texte / Booléen |
 | Annuaire | `Dispositifs` | Référence multiple → Dispositifs (afficher `Code`) |
 | Exports | `Actif`, `Avec_contacts`, `D1`, `D2`, `Medico_social`, `Social`, `Penitentiaire`, `Administratif`, `Public`, `Prive` | Booléen |
@@ -52,8 +61,8 @@ API tabulaire data.gouv.fr, sans clé :
 | Journal_sauvegardes | `Date` / `Statut` | Date / Choix : Réussie, Échec |
 | Journal_sauvegardes | `Fichiers`, `Detail` | Texte |
 
-   Ajouter dans `Exports` une colonne formule `Lien` : `"<URL du webhook>?t=" + $Jeton`. Mettre en gris le texte des colonnes techniques `Jeton` et `Lien` (Exports) et `Jeton` (Cibles). Pour copier un lien d'un clic, ajouter le widget personnalisé `copier-lien/` lié à `Exports` (accès en lecture, colonne associée `Lien`). Valeurs par défaut conseillées : `D1`, `D2`, `Public`, `Prive` cochés. Supprimer les lignes d'exemple.
-2. Renseigner `Parametres` : `Code_departement` sur 3 caractères (ex. `082`, `02A`) ; adresse d'expédition et adresse de réponse du gestionnaire (fonctionnelles, la seconde reçoit aussi le bilan annuel) ; domaines de messagerie autorisés, séparés par des virgules ; adresse publique du widget ; seuil d'alerte du témoin de sauvegarde, en jours (8 conseillé).
+   Ajouter dans `Exports` une colonne formule `Lien` : `"<URL du webhook>?t=" + $Jeton`. Mettre en gris le texte des colonnes techniques `Jeton` et `Lien` (Exports) et `Jeton` (Cibles). Pour copier un lien d'un clic, ajouter le widget personnalisé `copier-lien/` lié à `Exports` (accès en lecture, colonne associée `Lien`). Valeurs par défaut conseillées : `D1`, `D2`, `Public`, `Prive` cochés. Importer `Regroupements` avant `Relations`, avec `Code` en Texte (sinon le 0 initial disparaît). Supprimer les lignes d'exemple.
+2. Renseigner `Parametres` : `Code_departement` sur 3 caractères (ex. `082`, `02A`) ; `Prefixe_UAI`, 3 premiers chiffres des UAI du département (ex. `082`, `620` pour la Corse-du-Sud, `720` pour la Haute-Corse) ; adresse d'expédition et adresse de réponse du gestionnaire (fonctionnelles, la seconde reçoit aussi le bilan annuel) ; domaines de messagerie autorisés, séparés par des virgules ; adresse publique du widget ; seuil d'alerte du témoin de sauvegarde, en jours (8 conseillé).
 3. Dans les paramètres du document, créer un webhook Grist : table `Cibles`, événements ajout et mise à jour, colonne « prêt » `Envoyer_modele`, URL du webhook du workflow `envoi-lien`.
 4. Importer les workflows dans n8n, choisir les identifiants Grist (lecture pour les lectures, éditeur pour les écritures), remplacer `ID_DOCUMENT_CENTRAL` par l'identifiant du document central et les chemins des webhooks par des UUID. Reporter le chemin du webhook `flux-cible` dans `widget/widget.js` et l'origine de publication du widget dans l'option CORS de ce webhook.
 
@@ -100,9 +109,49 @@ Une ligne par UAI (format `0000000A` ; les lignes sans UAI valide sont ignorées
 - `Degre` et `Type_etab` sont calculés automatiquement ; cocher `Categorie_manuelle` pour conserver une correction.
 - Fermetures : un établissement déjà présent qui figure dans la liste des fermés passe à `Etat = Fermé` avec sa `Date_fermeture`. Aucune ligne n'est supprimée.
 
+## Regroupements
+
+Une ligne par RPI, RPC ou RASED, identifié par son code RAMSESE (`Code`), distinct de l'UAI. Le code commence par `Prefixe_UAI` :
+
+| Type | Format | Exemple (082) |
+|---|---|---|
+| RASED | préfixe + 2 chiffres (5 caractères) | `08206` |
+| RPI, RPC | préfixe + 3 chiffres (6 caractères) | `082001` |
+
+Les secteurs et districts scolaires de RAMSESE ne sont pas repris. Un code n'est jamais saisi dans une colonne `UAI` : l'annuaire reste limité aux UAI à 8 caractères. `UAI_support` : école siège, facultative. `Date_debut` et `Date_fin` bornent l'existence du regroupement (fin vide : en cours). `MCS_origine` : référence de la mesure de carte scolaire qui a créé la ligne (vide si saisie manuelle).
+
+Formule de `Code_valide` :
+
+```python
+dep = Parametres.lookupOne().Prefixe_UAI or ""
+n = {"RASED": 2, "RPI": 3, "RPC": 3}.get($Type_regroupement)
+c = $Code or ""
+fin_ok = not ($Date_debut and $Date_fin and $Date_fin < $Date_debut)
+doublon = len(Regroupements.lookupRecords(Code=$Code)) > 1
+return bool(n and len(dep) == 3 and dep.isdigit() and len(c) == 3 + n and c.startswith(dep) and c[3:].isdigit() and fin_ok and not doublon)
+```
+
+Contrôle équivalent pour les workflows et pages (JavaScript) : `new RegExp('^' + dep + (type === 'RASED' ? '\\d{2}' : '\\d{3}') + '$')`, où `dep` est `Prefixe_UAI`, après vérification qu'il fait 3 chiffres. Une ligne dont `Code_valide` est faux est ignorée par les workflows.
+
 ## Relations
 
-Une ligne par lien entre deux établissements, de l'établissement de rattachement (`UAI_mere` : collège, lycée, école support du RPI ou du RASED) vers l'établissement rattaché (`UAI_fille`) : écoles en RPI / RPC, RASED, rattachement collège ou lycée.
+Une ligne par lien, rattachée à l'établissement concerné (`UAI_fille`) :
+
+- RPI, RPC, RASED : `Regroupement` renseigné, `UAI_mere` vide. Le type doit être celui du regroupement.
+- Rattachement collège ou lycée, SEGPA, SEP : `UAI_mere` renseigné (collège ou lycée), `Regroupement` vide.
+
+`Date_debut` et `Date_fin` bornent le lien (lecture à une date d'observation) ; `MCS_origine` comme dans `Regroupements`. Avant toute écriture automatique, n8n cherche une ligne de même clé (`UAI_fille`, `Type_relation`, `Regroupement` ou `UAI_mere`, `Date_debut`) : si elle existe, il s'y rattache sans créer de doublon ; si seule la date diffère, il alerte le gestionnaire sans rien écraser.
+
+Formule de `Relation_valide` :
+
+```python
+dates_ok = not ($Date_debut and $Date_fin and $Date_fin < $Date_debut)
+if $Type_relation in ("RPI", "RPC", "RASED"):
+  lien_ok = bool($Regroupement) and not $UAI_mere and $Regroupement.Type_regroupement == $Type_relation and $Regroupement.Code_valide
+else:
+  lien_ok = bool($UAI_mere) and not $Regroupement
+return bool($UAI_fille and $UAI_fille.UAI_valide and lien_ok and dates_ok)
+```
 
 ## Export .xlsx
 
