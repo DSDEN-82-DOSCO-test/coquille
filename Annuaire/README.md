@@ -8,6 +8,7 @@ Annuaire des établissements du département, centralisé dans un document Grist
 - `n8n/maj-annuelle.json` : mise à jour annuelle (1er septembre, 3 h) de `Annuaire` et du rattachement daté des écoles à leur circonscription (`Relations`).
 - `widget/` : widget personnalisé Grist installé dans chaque document cible (publié par GitHub Pages).
 - `copier-lien/` : widget du document central qui copie le lien d'export de la ligne sélectionnée.
+- `n8n/cloture-relations.json` : clôture automatique du lien précédent quand une relation commence.
 - `n8n/flux-cible.json` : fournit l'annuaire au widget d'une cible, sur présentation de son jeton.
 - `n8n/envoi-lien.json` : envoi par e-mail du lien personnel du widget et des étapes d'installation.
 - `n8n/suivi-cibles.json` : relance et désactivation annuelles des cibles inactives.
@@ -67,7 +68,7 @@ API tabulaire data.gouv.fr, sans clé :
 
    Ajouter dans `Exports` une colonne formule `Lien` : `"<URL du webhook>?t=" + $Jeton`. Mettre en gris le texte des colonnes techniques `Jeton` et `Lien` (Exports) et `Jeton` (Cibles). Pour copier un lien d'un clic, ajouter le widget personnalisé `copier-lien/` lié à `Exports` (accès en lecture, colonne associée `Lien`). Valeurs par défaut conseillées : `D1`, `D2`, `Public`, `Prive` cochés. Importer `Regroupements` avant `Relations`, avec `Code` en Texte (sinon le 0 initial disparaît). Supprimer les lignes d'exemple.
 2. Renseigner `Parametres` : `Code_departement` sur 3 caractères (ex. `082`, `02A`) ; `Prefixe_UAI`, 3 premiers chiffres des UAI du département (ex. `082`, `620` pour la Corse-du-Sud, `720` pour la Haute-Corse) ; adresse d'expédition et adresse de réponse du gestionnaire (fonctionnelles, la seconde reçoit aussi le bilan annuel) ; domaines de messagerie autorisés, séparés par des virgules ; adresse publique du widget ; seuil d'alerte du témoin de sauvegarde, en jours (8 conseillé) ; `Date_observation` vide, sauf pour consulter le réseau à une autre date.
-3. Dans les paramètres du document, créer un webhook Grist : table `Cibles`, événements ajout et mise à jour, colonne « prêt » `Envoyer_modele`, URL du webhook du workflow `envoi-lien`.
+3. Dans les paramètres du document, créer un webhook Grist : table `Cibles`, événements ajout et mise à jour, colonne « prêt » `Envoyer_modele`, URL du webhook du workflow `envoi-lien`. Créer un second webhook : table `Relations`, événements ajout et mise à jour, sans colonne « prêt », URL du webhook du workflow `cloture-relations`.
 4. Importer les workflows dans n8n, choisir les identifiants Grist (lecture pour les lectures, éditeur pour les écritures), remplacer `ID_DOCUMENT_CENTRAL` par l'identifiant du document central et les chemins des webhooks par des UUID. Reporter le chemin du webhook `flux-cible` dans `widget/widget.js` et l'origine de publication du widget dans l'option CORS de ce webhook.
 
 
@@ -172,9 +173,18 @@ return bool($UAI_fille and $UAI_fille.UAI_valide and lien_ok and dates_ok and se
 - sinon le lien en cours reçoit `Date_fin` = veille du passage et un nouveau lien commence le jour du passage ;
 - première fois : lien sans `Date_debut`, donc valable aussi pour le passé ;
 - école fermée : son lien en cours se termine à `Date_fermeture` ;
-- un lien dont la fin a été saisie à la main n'est jamais modifié.
+- un lien dont la fin a été saisie à la main n'est pas modifié par la mise à jour annuelle.
 
-Historique antérieur (redécoupages passés) : fixer `Date_debut` du lien actuel, puis ajouter les liens anciens avec leurs dates (l'UAI de la circonscription fermée doit exister dans `Annuaire`). Un chevauchement rend les deux lignes invalides.
+### Clôture automatique (toutes relations)
+
+À chaque ajout ou modification d'une ligne de `Relations` ayant une `Date_debut` (saisie manuelle, MCS ou mise à jour annuelle), le workflow `cloture-relations` :
+
+- si c'est le lien le plus récent et qu'il n'a pas de fin : met `Date_fin` = veille de son début sur le lien précédent de même type du même établissement (fin vide ou postérieure) ;
+- si un lien plus récent existe déjà (saisie d'historique) et qu'il n'a pas de fin : lui met `Date_fin` = veille du début du lien suivant.
+
+Il ne relit que les identifiants reçus et n'écrit que `Date_fin`.
+
+Historique antérieur (redécoupages passés) : fixer `Date_debut` du lien actuel, puis ajouter les liens anciens avec leur date de début (la fin est calculée) (l'UAI de la circonscription fermée doit exister dans `Annuaire`). Un chevauchement rend les deux lignes invalides.
 
 ## Lecture à une date
 
