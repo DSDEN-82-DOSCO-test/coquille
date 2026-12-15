@@ -586,6 +586,13 @@
      }
     },
     {
+     "id": "Mail_destinataire",
+     "fields": {
+      "type": "Text",
+      "label": "Mail destinataire"
+     }
+    },
+    {
      "id": "Jeton",
      "fields": {
       "type": "Text",

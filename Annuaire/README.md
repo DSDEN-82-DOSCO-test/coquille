@@ -285,7 +285,7 @@ Une ligne de `Exports` par destinataire ; communiquer la valeur de `Lien`.
 - `Public`, `Prive` : secteurs. Les établissements fermés sont toujours inclus (colonnes `Etat` et `Date_fermeture`), comme pour les cibles Grist.
 - Décocher `Actif` ou dépasser `Expire_le` rend le lien inutilisable (réponse 404).
 
-Page de gestion : widget personnalisé, URL `<racine GitHub Pages>/Annuaire/exports/`, lié à la table `Exports`, accès complet. Elle liste les liens (destinataire, contenu, état), crée un lien avec les valeurs conseillées, modifie le contenu et l'expiration, copie le lien, télécharge le fichier, renouvelle le jeton (l'ancien lien cesse de fonctionner) et supprime un lien, avec confirmation pour ces deux dernières actions. Elle remplace le widget `copier-lien/`.
+Page de gestion : widget personnalisé, URL `<racine GitHub Pages>/Annuaire/exports/`, lié à la table `Exports`, accès complet. `Mail_destinataire` est facultatif : vide, la ligne sert de modèle d'export. Elle liste les liens (libellé, contenu, état), crée un lien avec les valeurs conseillées, modifie le contenu et l'expiration, copie le lien, télécharge le fichier, renouvelle le jeton (l'ancien lien cesse de fonctionner) et supprime un lien, avec confirmation pour ces deux dernières actions. Elle remplace le widget `copier-lien/`.
 
 ## Table Cibles
 
