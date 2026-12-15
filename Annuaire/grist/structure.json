@@ -55,7 +55,7 @@
      "id": "Date_observation",
      "fields": {
       "type": "Date",
-      "widgetOptions": "{\"dateFormat\": \"DD/MM/YYYY\"}"
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
      }
     },
     {
@@ -92,6 +92,23 @@
    ]
   },
   {
+   "id": "Sigles",
+   "columns": [
+    {
+     "id": "Nature",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "Sigle",
+     "fields": {
+      "type": "Text"
+     }
+    }
+   ]
+  },
+  {
    "id": "Annuaire",
    "columns": [
     {
@@ -117,7 +134,7 @@
      "id": "Type_etab",
      "fields": {
       "type": "Choice",
-      "widgetOptions": "{\"choices\": [\"Ecole\", \"Collège\", \"Lycée\", \"Médico-social\", \"Social\", \"Pénitentiaire\", \"Administratif\", \"À classer\"]}"
+      "widgetOptions": "{\"choices\": [\"Ecole\", \"Collège\", \"Lycée\", \"Médico-social\", \"Pénitentiaire\", \"Social\", \"Administratif\", \"À classer\"]}"
      }
     },
     {
@@ -274,13 +291,15 @@
     {
      "id": "Date_ouverture",
      "fields": {
-      "type": "Text"
+      "type": "Date",
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
      }
     },
     {
      "id": "Date_fermeture",
      "fields": {
-      "type": "Text"
+      "type": "Date",
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
      }
     },
     {
@@ -293,7 +312,8 @@
     {
      "id": "Date_maj",
      "fields": {
-      "type": "Text"
+      "type": "Date",
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
      }
     },
     {
@@ -344,6 +364,31 @@
       "isFormula": true,
       "formula": "r = Relations.lookupRecords(UAI_fille=$id)\nreturn \", \".join(sorted(x.Regroupement.Code for x in r if x.Regroupement and x.Active_obs and x.Regroupement.Actif_obs))"
      }
+    },
+    {
+     "id": "Patronyme",
+     "fields": {
+      "type": "Text",
+      "isFormula": true,
+      "formula": "import re, unicodedata\nnom = ($Nom or \"\").strip()\ncle = unicodedata.normalize(\"NFKD\", nom).encode(\"ascii\", \"ignore\").decode().lower()\nif len(cle) != len(nom):\n  return \"\"\nmotifs = [\n  r\"ecole (maternelle|elementaire|primaire)( d'application)?\",\n  r\"lycee( professionnel| polyvalent| general et technologique| general| technologique| agricole)?\",\n  r\"college\",\n  r\"section d'?enseignement professionnel( du lycee( professionnel| polyvalent)?)?\",\n  r\"maison familiale rurale\",\n]\nfor motif in motifs:\n  m = re.match(motif + r\"( publique?| privee?)?\\b\", cle)\n  if m:\n    return nom[m.end():].strip(\" -'\")\nreturn \"\""
+     }
+    },
+    {
+     "id": "Sigle",
+     "fields": {
+      "type": "Text",
+      "isFormula": true,
+      "formula": "s = Sigles.lookupOne(Nature=$Nature)\nreturn s.Sigle if s else \"\""
+     }
+    },
+    {
+     "id": "Cle_tri",
+     "fields": {
+      "type": "Text",
+      "isFormula": true,
+      "formula": "import unicodedata\ndef rang(v, l):\n  return \"%02d\" % (l.index(v) if v in l else len(l))\ncommune = unicodedata.normalize(\"NFKD\", $Commune or \"\").encode(\"ascii\", \"ignore\").decode().upper()\nparts = [rang($Degre, [\"1D\", \"2D\", \"N/A\"]), rang($Secteur, [\"Public\", \"Privé\"]),\n  rang($Type_etab, [\"Ecole\", \"Collège\", \"Lycée\", \"Médico-social\", \"Pénitentiaire\", \"Social\", \"Administratif\"]),\n  commune, ($Patronyme or \"\").upper(), $Sigle or \"\", $UAI or \"\"]\nreturn \" | \".join(parts)",
+      "widgetOptions": "{\"textColor\": \"#8A8A8A\"}"
+     }
     }
    ]
   },
@@ -379,14 +424,14 @@
      "id": "Date_debut",
      "fields": {
       "type": "Date",
-      "widgetOptions": "{\"dateFormat\": \"DD/MM/YYYY\"}"
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
      }
     },
     {
      "id": "Date_fin",
      "fields": {
       "type": "Date",
-      "widgetOptions": "{\"dateFormat\": \"DD/MM/YYYY\"}"
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
      }
     },
     {
@@ -445,14 +490,14 @@
      "id": "Date_debut",
      "fields": {
       "type": "Date",
-      "widgetOptions": "{\"dateFormat\": \"DD/MM/YYYY\"}"
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
      }
     },
     {
      "id": "Date_fin",
      "fields": {
       "type": "Date",
-      "widgetOptions": "{\"dateFormat\": \"DD/MM/YYYY\"}"
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
      }
     },
     {
@@ -514,7 +559,7 @@
      "id": "Expire_le",
      "fields": {
       "type": "Date",
-      "widgetOptions": "{\"dateFormat\": \"DD/MM/YYYY\"}"
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
      }
     },
     {
@@ -631,21 +676,21 @@
      "id": "Modele_envoye_le",
      "fields": {
       "type": "Date",
-      "widgetOptions": "{\"dateFormat\": \"DD/MM/YYYY\"}"
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
      }
     },
     {
      "id": "Dernier_appel",
      "fields": {
       "type": "Date",
-      "widgetOptions": "{\"dateFormat\": \"DD/MM/YYYY\"}"
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
      }
     },
     {
      "id": "Relance_le",
      "fields": {
       "type": "Date",
-      "widgetOptions": "{\"dateFormat\": \"DD/MM/YYYY\"}"
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
      }
     },
     {
@@ -679,7 +724,7 @@
      "id": "Date",
      "fields": {
       "type": "Date",
-      "widgetOptions": "{\"dateFormat\": \"DD/MM/YYYY\"}"
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
      }
     },
     {

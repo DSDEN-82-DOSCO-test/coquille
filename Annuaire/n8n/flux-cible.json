@@ -182,7 +182,17 @@
         "operation": "getAll",
         "docId": "ID_DOCUMENT_CENTRAL",
         "tableId": "Annuaire",
-        "returnAll": true
+        "returnAll": true,
+        "additionalOptions": {
+          "sort": {
+            "sortProperties": [
+              {
+                "field": "Cle_tri",
+                "direction": "asc"
+              }
+            ]
+          }
+        }
       },
       "executeOnce": true,
       "credentials": {
