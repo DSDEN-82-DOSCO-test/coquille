@@ -14,7 +14,7 @@
         "path": "A_REMPLACER_PAR_UN_UUID",
         "responseMode": "onReceived",
         "options": {
-          "ignoreBots": true
+          "ignoreBots": false
         }
       }
     },
