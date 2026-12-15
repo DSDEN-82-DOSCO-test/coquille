@@ -2,7 +2,12 @@
 'use strict';
 
 const WEBHOOK = 'https://n8n.incubateur.education.gouv.fr/webhook/67d3ad6f-e527-4ec7-8e18-9b2bcc18683e';
-const TABLE = 'Annuaire_etablissements';
+// Tables proposées : toutes, ouverts seuls, fermés seuls (ces deux-là ne gardent que leur état)
+const TABLES = [
+  { id: 'Annuaire_etablissements', nom: 'ouverts et fermés', bouton: 'ajout-tous', garder: () => true, retirer: false },
+  { id: 'Annuaire_etablissements_ouverts', nom: 'ouverts', bouton: 'ajout-ouverts', garder: (l) => l.Etat !== 'Fermé', retirer: true },
+  { id: 'Annuaire_etablissements_fermes', nom: 'fermés', bouton: 'ajout-fermes', garder: (l) => l.Etat === 'Fermé', retirer: true },
+];
 // Colonnes de la table locale, dans l'ordre : [id local, colonne source, type, libellé, contact caché]
 const COLONNES = [
   ['Degre', 'Degre', 'Text'], ['Type_etab', 'Type_etab', 'Text'], ['Secteur', 'Secteur', 'Text'],
@@ -64,22 +69,21 @@ async function lireAnnuaire() {
   return { lignes, caches };
 }
 
-// Crée la table ou les colonnes manquantes, sans toucher aux autres
-async function preparerTable(caches) {
+// Crée la table si demandé, puis les colonnes manquantes, sans toucher aux autres
+async function preparerTable(table, caches, tables) {
   const attendues = COLONNES.filter((c) => !c[4] || caches).map(([id, , type, label]) => [id, type, label]);
   const info = ([id, type, label]) => ({
     type, isFormula: false, label: label || id, untieColIdFromLabel: true,
     ...(type === 'Date' ? { widgetOptions: JSON.stringify({ dateFormat: 'DD/MM/YY', isCustomDateFormat: true }) } : {}),
   });
-  const tables = await grist.docApi.listTables();
-  if (!tables.includes(TABLE)) {
-    await grist.docApi.applyUserActions([['AddTable', TABLE, attendues.map((c) => ({ id: c[0], ...info(c) }))]]);
+  if (!tables.includes(table)) {
+    await grist.docApi.applyUserActions([['AddTable', table, attendues.map((c) => ({ id: c[0], ...info(c) }))]]);
     return;
   }
-  const existantes = Object.keys(await grist.docApi.fetchTable(TABLE));
+  const existantes = Object.keys(await grist.docApi.fetchTable(table));
   const manquantes = attendues.filter(([id]) => !existantes.includes(id));
   if (manquantes.length) {
-    await grist.docApi.applyUserActions(manquantes.map((c) => ['AddColumn', TABLE, c[0], info(c)]));
+    await grist.docApi.applyUserActions(manquantes.map((c) => ['AddColumn', table, c[0], info(c)]));
   }
 }
 
@@ -87,42 +91,73 @@ function colonnes(cles, lignes) {
   return Object.fromEntries(cles.map((k) => [k, lignes.map((l) => l[k])]));
 }
 
-async function enLots(action, ids, lignes, cles) {
+async function enLots(table, action, ids, lignes, cles) {
   for (let i = 0; i < lignes.length; i += LOT) {
     const tranche = lignes.slice(i, i + LOT);
     const args = action === 'BulkAddRecord'
-      ? [action, TABLE, tranche.map(() => null), colonnes(cles, tranche)]
-      : [action, TABLE, ids.slice(i, i + LOT), colonnes(cles, tranche)];
+      ? [action, table, tranche.map(() => null), colonnes(cles, tranche)]
+      : [action, table, ids.slice(i, i + LOT), colonnes(cles, tranche)];
     await grist.docApi.applyUserActions([args]);
   }
 }
 
-async function mettreAJour() {
-  bouton.disabled = true;
+// Met une table à jour d'après l'annuaire reçu ; renvoie le nombre de lignes concernées
+async function majTable(t, source, caches, tables) {
+  await preparerTable(t.id, caches, tables);
+  const local = await grist.docApi.fetchTable(t.id);
+  // Contacts cachés déjà présents mais plus autorisés : vidés
+  const cles = COLONNES.map((c) => c[0]).filter((k) => k in local);
+  const index = new Map((local.UAI || []).map((u, i) => [u, i]));
+  const gardes = new Set();
+  const ajouts = [], majIds = [], majs = [];
+  for (const [uai, ligne] of source) {
+    if (!t.garder(ligne)) continue;
+    gardes.add(uai);
+    const i = index.get(uai);
+    if (i === undefined) { ajouts.push(ligne); continue; }
+    if (cles.some((k) => (local[k][i] ?? null) !== ligne[k])) {
+      majIds.push(local.id[i]);
+      majs.push(ligne);
+    }
+  }
+  await enLots(t.id, 'BulkAddRecord', [], ajouts, cles);
+  await enLots(t.id, 'BulkUpdateRecord', majIds, majs, cles);
+  // Tables ouverts / fermés : lignes qui ont changé d'état retirées
+  if (t.retirer) {
+    const retraits = (local.UAI || []).map((u, i) => [u, local.id[i]]).filter(([u]) => !gardes.has(u)).map(([, id]) => id);
+    for (let i = 0; i < retraits.length; i += LOT) {
+      await grist.docApi.applyUserActions([['BulkRemoveRecord', t.id, retraits.slice(i, i + LOT)]]);
+    }
+  }
+  return gardes.size;
+}
+
+function boutons(tables, actif) {
+  for (const t of TABLES) document.getElementById(t.bouton).disabled = !actif || tables.includes(t.id);
+  bouton.disabled = !actif || !TABLES.some((t) => tables.includes(t.id));
+}
+
+// Met à jour les tables présentes, et ajoute celle demandée
+async function mettreAJour(ajout) {
+  let tables = await grist.docApi.listTables();
+  const cibles = TABLES.filter((t) => tables.includes(t.id) || t.id === ajout);
+  if (!cibles.length) {
+    boutons(tables, true);
+    afficher('Choisissez l\'annuaire à ajouter à ce document.');
+    return;
+  }
+  boutons(tables, false);
   afficher('Mise à jour en cours…');
   try {
     const { lignes: source, caches } = await lireAnnuaire();
-    await preparerTable(caches);
-    const local = await grist.docApi.fetchTable(TABLE);
-    // Contacts cachés déjà présents mais plus autorisés : vidés
-    const cles = COLONNES.map((c) => c[0]).filter((k) => k in local);
-    const index = new Map((local.UAI || []).map((u, i) => [u, i]));
-    const ajouts = [], majIds = [], majs = [];
-    for (const [uai, ligne] of source) {
-      const i = index.get(uai);
-      if (i === undefined) { ajouts.push(ligne); continue; }
-      if (cles.some((k) => (local[k][i] ?? null) !== ligne[k])) {
-        majIds.push(local.id[i]);
-        majs.push(ligne);
-      }
-    }
-    await enLots('BulkAddRecord', [], ajouts, cles);
-    await enLots('BulkUpdateRecord', majIds, majs, cles);
-    afficher(`Annuaire à jour : ${source.size} établissements (${ajouts.length} ajoutés, ${majs.length} modifiés).`, 'ok');
+    const bilan = [];
+    for (const t of cibles) bilan.push(`${t.nom} : ${await majTable(t, source, caches, tables)}`);
+    afficher(`Annuaire à jour (${bilan.join(' ; ')} établissements).`, 'ok');
   } catch (e) {
     afficher(e && e.message ? e.message : 'Erreur inattendue.', 'erreur');
   } finally {
-    bouton.disabled = false;
+    tables = await grist.docApi.listTables();
+    boutons(tables, true);
   }
 }
 
@@ -137,10 +172,11 @@ function demarrer() {
     afficher('Lien incomplet : recopiez l\'adresse complète reçue par e-mail.', 'erreur');
     return;
   }
-  bouton.addEventListener('click', mettreAJour);
+  bouton.addEventListener('click', () => mettreAJour());
+  for (const t of TABLES) document.getElementById(t.bouton).addEventListener('click', () => mettreAJour(t.id));
   afficher('Accordez l\'accès complet au widget (panneau de droite) pour activer la mise à jour.');
-  // Mise à jour automatique à l'ouverture, une fois l'accès complet accordé
-  grist.docApi.listTables().then(mettreAJour, () => {});
+  // Mise à jour automatique des tables présentes à l'ouverture, une fois l'accès complet accordé
+  grist.docApi.listTables().then(() => mettreAJour(), () => {});
 }
 
 if (typeof grist === 'undefined') {
