@@ -586,13 +586,6 @@
      }
     },
     {
-     "id": "Mail_destinataire",
-     "fields": {
-      "type": "Text",
-      "label": "Mail destinataire"
-     }
-    },
-    {
      "id": "Jeton",
      "fields": {
       "type": "Text",
@@ -684,6 +677,64 @@
       "isFormula": true,
       "formula": "\"URL_WEBHOOK_EXPORT?t=\" + $Jeton",
       "widgetOptions": "{\"textColor\": \"#8A8A8A\"}"
+     }
+    }
+   ]
+  },
+  {
+   "id": "Destinataires_exports",
+   "columns": [
+    {
+     "id": "Export",
+     "fields": {
+      "type": "Ref:Exports",
+      "label": "Modèle d'export"
+     }
+    },
+    {
+     "id": "Mail",
+     "fields": {
+      "type": "Text",
+      "label": "E-mail"
+     }
+    },
+    {
+     "id": "Actif",
+     "fields": {
+      "type": "Bool"
+     }
+    },
+    {
+     "id": "Jeton",
+     "fields": {
+      "type": "Text",
+      "isFormula": false,
+      "formula": "UUID()",
+      "recalcWhen": 0,
+      "widgetOptions": "{\"textColor\": \"#8A8A8A\"}"
+     }
+    },
+    {
+     "id": "Lien",
+     "fields": {
+      "type": "Text",
+      "isFormula": true,
+      "formula": "base = ($Export.Lien or \"\").split(\"?t=\")[0]\nreturn base + \"?t=\" + $Jeton if base and $Jeton else \"\"",
+      "widgetOptions": "{\"textColor\": \"#8A8A8A\"}"
+     }
+    },
+    {
+     "id": "Envoyer",
+     "fields": {
+      "type": "Bool"
+     }
+    },
+    {
+     "id": "Envoye_le",
+     "fields": {
+      "type": "Date",
+      "label": "Envoyé le",
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
      }
     }
    ]

@@ -9,7 +9,9 @@ Annuaire des établissements du département, centralisé dans un document Grist
 - `n8n/maj-annuelle.json` : mise à jour annuelle (1er septembre, 3 h) de `Annuaire` et du rattachement daté des écoles à leur circonscription (`Relations`).
 - `widget/` : widget personnalisé Grist installé dans chaque document cible (publié par GitHub Pages).
 - `reglages/` : page de réglages du document central (widget lié à `Parametres`) : saisie contrôlée des paramètres et importation manuelle depuis l'API.
-- `exports/` : page de gestion des liens d'export .xlsx du document central (widget lié à `Exports`).
+- `exports/` : page de gestion des modèles d'export .xlsx du document central (widget lié à `Exports`).
+- `destinataires/` : second widget de la même page, lié à `Destinataires_exports` : adresses auxquelles envoyer un modèle.
+- `n8n/envoi-export.json` : envoi par e-mail du lien personnel d'export d'un destinataire.
 - `copier-lien/` : widget du document central qui copie le lien d'export de la ligne sélectionnée.
 - `n8n/cloture-relations.json` : clôture automatique du lien précédent quand une relation commence.
 - `n8n/flux-cible.json` : fournit l'annuaire au widget d'une cible, sur présentation de son jeton.
@@ -285,7 +287,13 @@ Une ligne de `Exports` par destinataire ; communiquer la valeur de `Lien`.
 - `Public`, `Prive` : secteurs. Les établissements fermés sont toujours inclus (colonnes `Etat` et `Date_fermeture`), comme pour les cibles Grist.
 - Décocher `Actif` ou dépasser `Expire_le` rend le lien inutilisable (réponse 404).
 
-Page de gestion : widget personnalisé, URL `<racine GitHub Pages>/Annuaire/exports/`, lié à la table `Exports`, accès complet. `Mail_destinataire` est facultatif : vide, la ligne sert de modèle d'export. Elle liste les liens (libellé, contenu, état), crée un lien avec les valeurs conseillées, modifie le contenu et l'expiration, copie le lien, télécharge le fichier, renouvelle le jeton (l'ancien lien cesse de fonctionner) et supprime un lien, avec confirmation pour ces deux dernières actions. Elle remplace le widget `copier-lien/`.
+Page de gestion : widget personnalisé, URL `<racine GitHub Pages>/Annuaire/exports/`, lié à la table `Exports`, accès complet. Elle liste les liens (libellé, contenu, état), crée un lien avec les valeurs conseillées, modifie le contenu et l'expiration, copie le lien, télécharge le fichier, renouvelle le jeton (l'ancien lien cesse de fonctionner) et supprime un lien, avec confirmation pour ces deux dernières actions. Elle remplace le widget `copier-lien/`.
+
+### Destinataires des exports
+
+Table `Destinataires_exports` : `Export` (Référence vers `Exports`, le modèle), `Mail`, `Actif`, `Jeton` (UUID), `Lien` (formule : adresse du modèle avec le jeton du destinataire), `Envoyer`, `Envoye_le`. Chaque adresse a son propre lien, désactivable ou renouvelable sans toucher aux autres ; le contenu du fichier et l'expiration suivent le modèle. Le workflow d'export accepte le jeton du modèle ou celui d'un destinataire actif.
+
+Widget personnalisé, URL `<racine GitHub Pages>/Annuaire/destinataires/`, à ajouter sur la même page que les exports, lié à `Destinataires_exports`, accès complet : choix du modèle, ajout d'adresses en lot (contrôlées, doublons ignorés), sélection puis Envoyer le lien, Activer / désactiver, Renouveler le lien, Supprimer (confirmation pour l'envoi, le renouvellement et la suppression). Envoyer coche `Envoyer` ; un webhook Grist (table `Destinataires_exports`, événements `add` et `update`, colonne de déclenchement `Envoyer`) déclenche `envoi-export`, qui relit tout dans Grist, envoie le lien (copie à `Mail_reponse`), puis décoche la case et date l'envoi.
 
 ## Table Cibles
 

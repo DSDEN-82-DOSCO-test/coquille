@@ -78,25 +78,15 @@
         "operation": "getAll",
         "docId": "ID_DOCUMENT_CENTRAL",
         "tableId": "Exports",
-        "returnAll": false,
-        "limit": 5,
-        "additionalOptions": {
-          "filter": {
-            "filterProperties": [
-              {
-                "field": "Jeton",
-                "values": "={{ $json.t }}"
-              }
-            ]
-          }
-        }
+        "returnAll": true
       },
       "alwaysOutputData": true,
       "credentials": {
         "gristApi": {
           "name": "Compte de service Grist (Read)"
         }
-      }
+      },
+      "executeOnce": true
     },
     {
       "name": "Vérifier profil",
@@ -108,7 +98,7 @@
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// Profil d'export actif, non expiré, correspondant exactement au jeton\nconst t = $('Valider jeton').first().json.t;\nconst p = $input.all().map((i) => i.json).find((r) => String(r.Jeton ?? '').toLowerCase() === t);\nif (!p || p.Actif !== true) return [{ json: { ok: false } }];\nif (p.Expire_le) {\n  const exp = typeof p.Expire_le === 'number' ? p.Expire_le * 1000 : Date.parse(p.Expire_le);\n  if (!isFinite(exp) || exp < Date.now()) return [{ json: { ok: false } }];\n}\nconst b = (k) => p[k] === true;\nconst types = ['Medico_social', 'Social', 'Penitentiaire', 'Administratif'].filter(b);\nreturn [{ json: {\n  ok: true,\n  contacts: b('Avec_contacts'),\n  d1: b('D1'), d2: b('D2'), x: types.length > 0,\n  types: types.map((k) => ({ Medico_social: 'Médico-social', Penitentiaire: 'Pénitentiaire' }[k] || k)),\n  secteurs: [b('Public') && 'Public', b('Prive') && 'Privé'].filter(Boolean),\n} }];\n"
+        "jsCode": "// Modèle d'export du jeton : jeton du modèle, ou jeton actif d'un destinataire\nconst t = $('Valider jeton').first().json.t;\nconst modeles = $('Lire profil').all().map((i) => i.json);\nconst d = $('Lire destinataire').all().map((i) => i.json).find((r) => String(r.Jeton ?? '').toLowerCase() === t && r.Actif === true);\nconst p = modeles.find((r) => String(r.Jeton ?? '').toLowerCase() === t) || (d && modeles.find((r) => r.id === d.Export));\nif (!p || p.Actif !== true) return [{ json: { ok: false } }];\nif (p.Expire_le) {\n  const exp = typeof p.Expire_le === 'number' ? p.Expire_le * 1000 : Date.parse(p.Expire_le);\n  if (!isFinite(exp) || exp < Date.now()) return [{ json: { ok: false } }];\n}\nconst b = (k) => p[k] === true;\nconst types = ['Medico_social', 'Social', 'Penitentiaire', 'Administratif'].filter(b);\nreturn [{ json: {\n  ok: true,\n  contacts: b('Avec_contacts'),\n  d1: b('D1'), d2: b('D2'), x: types.length > 0,\n  types: types.map((k) => ({ Medico_social: 'Médico-social', Penitentiaire: 'Pénitentiaire' }[k] || k)),\n  secteurs: [b('Public') && 'Public', b('Prive') && 'Privé'].filter(Boolean),\n} }];\n"
       }
     },
     {
@@ -253,6 +243,39 @@
           }
         }
       }
+    },
+    {
+      "name": "Lire destinataire",
+      "type": "n8n-nodes-base.grist",
+      "typeVersion": 1,
+      "position": [
+        784,
+        -96
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "parameters": {
+        "operation": "getAll",
+        "docId": "ID_DOCUMENT_CENTRAL",
+        "tableId": "Destinataires_exports",
+        "returnAll": false,
+        "limit": 5,
+        "additionalOptions": {
+          "filter": {
+            "filterProperties": [
+              {
+                "field": "Jeton",
+                "values": "={{ $('Valider jeton').first().json.t }}"
+              }
+            ]
+          }
+        }
+      },
+      "credentials": {
+        "gristApi": {
+          "name": "Compte de service Grist (Read)"
+        }
+      }
     }
   ],
   "connections": {
@@ -282,7 +305,7 @@
       "main": [
         [
           {
-            "node": "Vérifier profil",
+            "node": "Lire destinataire",
             "type": "main",
             "index": 0
           }
@@ -363,6 +386,17 @@
         [
           {
             "node": "Lien invalide",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire destinataire": {
+      "main": [
+        [
+          {
+            "node": "Vérifier profil",
             "type": "main",
             "index": 0
           }

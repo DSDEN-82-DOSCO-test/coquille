@@ -8,28 +8,27 @@
   <title>Exports de l'annuaire</title>
   <link rel="stylesheet" href="../../commun.css">
   <link rel="stylesheet" href="../reglages/reglages.css?v=2">
-  <link rel="stylesheet" href="exports.css?v=1">
+  <link rel="stylesheet" href="exports.css?v=2">
   <script src="https://grist.numerique.gouv.fr/grist-plugin-api.js"></script>
-  <script src="exports.js?v=2" defer></script>
+  <script src="exports.js?v=3" defer></script>
 </head>
 <body>
   <h1>Exports .xlsx de l'annuaire</h1>
   <p id="etat" role="status">Chargement…</p>
 
   <section>
-    <h2>Liens d'export</h2>
+    <h2>Modèles d'export</h2>
     <table>
-      <thead><tr><th>Libellé</th><th>Contenu</th><th>État</th></tr></thead>
+      <thead><tr><th>Modèle</th><th>Contenu</th><th>État</th></tr></thead>
       <tbody id="liste"></tbody>
     </table>
-    <button id="nouveau" class="bouton bouton-secondaire" type="button" disabled>Nouveau lien d'export</button>
+    <button id="nouveau" class="bouton bouton-secondaire" type="button" disabled>Nouveau modèle d'export</button>
   </section>
 
   <form id="form" novalidate hidden>
     <section>
       <h2 id="titre">Lien d'export</h2>
-      <label>Libellé (usage ou destinataire) <input name="Libelle" maxlength="100" required></label>
-      <label>E-mail du destinataire (facultatif : vide pour un modèle d'export) <input name="Mail_destinataire" type="email" maxlength="254"></label>
+      <label>Nom du modèle (usage, sans nom de personne) <input name="Libelle" maxlength="100" required></label>
       <label class="case"><input name="Actif" type="checkbox"> Lien actif</label>
       <label>Expire le (vide : sans limite) <input name="Expire_le" type="date"></label>
     </section>

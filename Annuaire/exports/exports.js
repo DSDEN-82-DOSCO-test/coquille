@@ -4,7 +4,6 @@
 const TABLE = 'Exports';
 const CASES = ['Actif', 'D1', 'D2', 'Medico_social', 'Social', 'Penitentiaire', 'Administratif', 'Public', 'Prive', 'Avec_contacts'];
 const HORS = { Medico_social: 'médico-social', Social: 'social', Penitentiaire: 'pénitentiaire', Administratif: 'administratif' };
-const MAIL = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const $ = (id) => document.getElementById(id);
@@ -46,7 +45,7 @@ function lister() {
     const tr = document.createElement('tr');
     tr.setAttribute('aria-selected', String(r.id === choisi));
     tr.tabIndex = 0;
-    for (const v of [(r.Libelle || '(sans libellé)') + (r.Mail_destinataire ? '' : ' (modèle)'), contenu(r), statut(r)]) {
+    for (const v of [r.Libelle || '(sans libellé)', contenu(r), statut(r)]) {
       const td = document.createElement('td');
       td.textContent = v;
       tr.appendChild(td);
@@ -69,8 +68,6 @@ function remplir() {
   $('titre').textContent = r.Libelle || 'Nouveau lien d\'export';
   form.elements.Libelle.value = r.Libelle || '';
   form.elements.Libelle.removeAttribute('aria-invalid');
-  form.elements.Mail_destinataire.value = r.Mail_destinataire || '';
-  form.elements.Mail_destinataire.removeAttribute('aria-invalid');
   const e = sec(r.Expire_le);
   form.elements.Expire_le.value = e === null ? '' : enDate(e);
   for (const k of CASES) form.elements[k].checked = r[k] === true;
@@ -110,14 +107,11 @@ async function enregistrer(ev) {
   const libelle = form.elements.Libelle.value.trim().replace(/\s+/g, ' ');
   const ok = libelle.length > 0 && libelle.length <= 100;
   form.elements.Libelle.setAttribute('aria-invalid', String(!ok));
-  if (!ok) { afficher('Indiquez un libellé.', 'erreur'); return; }
-  const mail = form.elements.Mail_destinataire.value.trim();
-  form.elements.Mail_destinataire.setAttribute('aria-invalid', String(mail !== '' && !MAIL.test(mail)));
-  if (mail !== '' && !MAIL.test(mail)) { afficher('Adresse e-mail invalide (ou laisser vide).', 'erreur'); return; }
+  if (!ok) { afficher('Indiquez le nom du modèle.', 'erreur'); return; }
   const v = form.elements.Expire_le.value;
   const exp = v ? Date.parse(v + 'T00:00:00Z') / 1000 : null;
   if (v && !Number.isFinite(exp)) { afficher('Date d\'expiration invalide.', 'erreur'); return; }
-  const valeurs = { Libelle: libelle, Mail_destinataire: mail, Expire_le: exp };
+  const valeurs = { Libelle: libelle, Expire_le: exp };
   for (const k of CASES) valeurs[k] = form.elements[k].checked;
   // Formulaire rafraîchi par onRecords
   modifie = false;
@@ -127,7 +121,7 @@ async function enregistrer(ev) {
 async function nouveau() {
   if (modifie) { afficher('Enregistrez ou annulez les modifications en cours.', 'erreur'); return; }
   // Valeurs par défaut conseillées ; le jeton est créé par la formule UUID() de la colonne
-  const res = await agir([['AddRecord', TABLE, null, { Libelle: '', Actif: true, D1: true, D2: true, Public: true, Prive: true }]], 'Nouveau lien créé : indiquez un libellé puis enregistrez.');
+  const res = await agir([['AddRecord', TABLE, null, { Libelle: '', Actif: true, D1: true, D2: true, Public: true, Prive: true }]], 'Nouveau modèle créé : indiquez son nom puis enregistrez.');
   if (res && res.retValues) { choisi = res.retValues[0]; remplir(); lister(); }
 }
 

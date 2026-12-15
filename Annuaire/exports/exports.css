@@ -8,3 +8,5 @@ legend { font-weight: 500; margin-bottom: 4px; }
 label.case { display: inline-flex; align-items: center; gap: 6px; margin-right: 16px; }
 label.case input { display: inline; width: auto; margin: 0; }
 a.bouton { margin: 0 8px 8px 0; }
+select, textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 6px 8px; border: 1px solid #929292; border-radius: 0; font: inherit; }
+td input[type="checkbox"], th input[type="checkbox"] { display: inline; width: auto; margin: 0; }
