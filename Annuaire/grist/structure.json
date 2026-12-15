@@ -162,6 +162,20 @@
      }
     },
     {
+     "id": "Classes_maternelles",
+     "fields": {
+      "type": "Bool",
+      "label": "Classes maternelles"
+     }
+    },
+    {
+     "id": "Classes_elementaires",
+     "fields": {
+      "type": "Bool",
+      "label": "Classes élémentaires"
+     }
+    },
+    {
      "id": "Adresse",
      "fields": {
       "type": "Text"
@@ -378,7 +392,7 @@
      "fields": {
       "type": "Text",
       "isFormula": true,
-      "formula": "import unicodedata\nr = Sigles.lookupOne(Nature=$Nature)\nsigle = r.Sigle if r else \"\"\nnom = unicodedata.normalize(\"NFKD\", $Nom or \"\").encode(\"ascii\", \"ignore\").decode().lower()\nif sigle == \"E.E.\" and nom.startswith(\"ecole primaire\"):\n  sigle = \"E.P.\"\nif sigle and $Degre in (\"1D\", \"2D\") and ($Secteur or \"\").lower().startswith(\"priv\"):\n  sigle += \"PR\" if sigle.endswith(\".\") else \" PR\"\n  if ($Contrat_prive or \"\").upper() == \"HORS CONTRAT\":\n    sigle += \" HC\"\nreturn sigle"
+      "formula": "import unicodedata\nr = Sigles.lookupOne(Nature=$Nature)\nsigle = r.Sigle if r else \"\"\nnom = unicodedata.normalize(\"NFKD\", $Nom or \"\").encode(\"ascii\", \"ignore\").decode().lower()\n# Primaire : classes maternelles et élémentaires (à défaut, d'après le nom)\nif $Classes_maternelles or $Classes_elementaires:\n  primaire = $Classes_maternelles and $Classes_elementaires\nelse:\n  primaire = nom.startswith(\"ecole primaire\")\nif sigle in (\"E.E.\", \"E.E.A.\") and primaire:\n  sigle = sigle.replace(\"E.E.\", \"E.P.\")\nprive = ($Secteur or \"\").lower().startswith(\"priv\")\nif sigle in (\"E.M.\", \"E.E.\", \"E.P.\"):\n  sigle += \"PR\" if prive else \"PU\"\nelif sigle and prive and $Degre == \"2D\":\n  sigle += \" PR\"\nif sigle.endswith(\"PR\") and ($Contrat_prive or \"\").upper() == \"HORS CONTRAT\":\n  sigle += \" HC\"\nreturn sigle"
      }
     },
     {
