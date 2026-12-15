@@ -208,13 +208,9 @@
     {
      "id": "Circonscription",
      "fields": {
-      "type": "Text"
-     }
-    },
-    {
-     "id": "Education_prioritaire",
-     "fields": {
-      "type": "Text"
+      "type": "Text",
+      "isFormula": true,
+      "formula": "c = Annuaire.lookupOne(UAI=$Circonscription_UAI) if $Circonscription_UAI else None\nreturn c.Nom_court if c else \"\""
      }
     },
     {
@@ -377,7 +373,7 @@
      "fields": {
       "type": "Text",
       "isFormula": true,
-      "formula": "r = [x for x in Relations.lookupRecords(UAI_fille=$id, Type_relation=\"Circonscription\") if x.Active_obs]\nreturn r[0].UAI_mere.Nom_concatene if r else \"\""
+      "formula": "r = [x for x in Relations.lookupRecords(UAI_fille=$id, Type_relation=\"Circonscription\") if x.Active_obs]\nreturn r[0].UAI_mere.Nom_court if r else \"\""
      }
     },
     {
