@@ -85,7 +85,7 @@ API tabulaire data.gouv.fr, sans clé :
 
 ### Formule `Nom_concatene`
 
-Format « COMMUNE - Sigle Nom (UAI) », par exemple « MONTAUBAN - E.M.PU Jules Guesde (0820224Y) » ou « ALBIAS - E.P.PU (0820178Y) » sans nom. Le type d'établissement en tête de `Nom` est remplacé par son sigle ; les autres noms sont repris tels quels.
+Format « COMMUNE - Sigle Patronyme (UAI) », par exemple « MONTAUBAN - E.M.PU Françoise Dolto (0820224Y) », « MONTAUBAN - IEN Montauban (0820037V) » ou « LÉOJAC - E.P.PU (0820157A) » sans patronyme. Sans patronyme reconnu, le sigle est suivi du `Nom` complet.
 
 ```python
 import re, unicodedata
