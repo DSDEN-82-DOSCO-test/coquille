@@ -343,7 +343,7 @@
      "fields": {
       "type": "Text",
       "isFormula": true,
-      "formula": "import re, unicodedata\nnom = ($Nom or \"\").strip()\ncle = unicodedata.normalize(\"NFKD\", nom).encode(\"ascii\", \"ignore\").decode().lower()\n# Sigle + Patronyme ; à défaut Sigle seul (nom réduit au type) ou Sigle + Nom\nif $Patronyme:\n  milieu = \" \".join(x for x in [$Sigle, $Patronyme] if x)\nelif $Sigle and (nom.upper() == ($Nature or \"\").upper() or re.match(r\"(ecole|college|lycee|section|maison familiale|institut medico|itep|institut d.education motrice)\", cle)):\n  milieu = $Sigle\nelse:\n  milieu = \" \".join(x for x in [$Sigle, nom] if x)\nreturn \" - \".join(x for x in [($Commune or \"\").strip().upper(), milieu, $UAI] if x)",
+      "formula": "import re, unicodedata\nnom = ($Nom or \"\").strip()\ncle = unicodedata.normalize(\"NFKD\", nom).encode(\"ascii\", \"ignore\").decode().lower()\n# Sigle + Patronyme ; à défaut Sigle seul (nom réduit au type) ou Sigle + Nom\nif $Patronyme:\n  milieu = \" \".join(x for x in [$Sigle, $Patronyme] if x)\nelif $Sigle and (nom.upper() == ($Nature or \"\").upper() or re.match(r\"(ecole|college|lycee|section|maison familiale|institut medico|itep|institut d.education motrice)\", cle)):\n  milieu = $Sigle\nelse:\n  milieu = \" \".join(x for x in [$Sigle, nom] if x)\n# Commune omise pour les services administratifs\ncommune = \"\" if $Type_etab == \"Administratif\" else ($Commune or \"\").strip().upper()\nreturn \" - \".join(x for x in [commune, milieu, $UAI] if x)",
       "label": "Nom concaténé"
      }
     },
@@ -352,7 +352,7 @@
      "fields": {
       "type": "Text",
       "isFormula": true,
-      "formula": "import re, unicodedata\nnom = ($Nom or \"\").strip()\ncle = unicodedata.normalize(\"NFKD\", nom).encode(\"ascii\", \"ignore\").decode().lower()\n# Sigle + Patronyme + Commune ; à défaut Sigle seul (nom réduit au type) ou Sigle + Nom\nif $Patronyme:\n  milieu = \" \".join(x for x in [$Sigle, $Patronyme] if x)\nelif $Sigle and (nom.upper() == ($Nature or \"\").upper() or re.match(r\"(ecole|college|lycee|section|maison familiale|institut medico|itep|institut d.education motrice)\", cle)):\n  milieu = $Sigle\nelse:\n  milieu = \" \".join(x for x in [$Sigle, nom] if x)\nreturn \" \".join(x for x in [milieu, ($Commune or \"\").strip()] if x)",
+      "formula": "import re, unicodedata\nnom = ($Nom or \"\").strip()\ncle = unicodedata.normalize(\"NFKD\", nom).encode(\"ascii\", \"ignore\").decode().lower()\n# Sigle + Patronyme + Commune ; à défaut Sigle seul (nom réduit au type) ou Sigle + Nom\nif $Patronyme:\n  milieu = \" \".join(x for x in [$Sigle, $Patronyme] if x)\nelif $Sigle and (nom.upper() == ($Nature or \"\").upper() or re.match(r\"(ecole|college|lycee|section|maison familiale|institut medico|itep|institut d.education motrice)\", cle)):\n  milieu = $Sigle\nelse:\n  milieu = \" \".join(x for x in [$Sigle, nom] if x)\n# Commune omise pour les services administratifs\ncommune = \"\" if $Type_etab == \"Administratif\" else ($Commune or \"\").strip()\nreturn \" \".join(x for x in [milieu, commune] if x)",
       "label": "Nom court"
      }
     },
