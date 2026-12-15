@@ -36,7 +36,7 @@ API tabulaire data.gouv.fr, sans clé :
 | Parametres | `Seuil_sauvegarde_jours` | Entier |
 | Parametres | `Date_observation` | Date (vide : aujourd'hui) |
 | Parametres | `Temoin_sauvegarde` (à ajouter) | Formule : voir « Sauvegardes » |
-| Annuaire | `UAI`, `Code_postal`, `Code_INSEE`, `Circonscription_UAI`, `Tel_API`, `Contact_tel` | Texte |
+| Annuaire | `UAI`, `Code_postal`, `Code_INSEE`, `Circonscription_UAI`, `Tel_API` | Texte |
 | Annuaire | `Mail_IEN`, `Mail_CPC_num`, `Mail_secretaire_circo`, `Mail_CPE` | Texte (contacts cachés) |
 | Annuaire | `Contacts_caches_ok` (à ajouter) | Formule : voir « Contacts cachés » |
 | Annuaire | `Degre` | Choix : 1D, 2D, N/A |
@@ -125,7 +125,7 @@ Une ligne par UAI (format `0000000A` ; les lignes sans UAI valide sont ignorées
 
 - `Source = API` : ligne mise à jour automatiquement.
 - `Source = manuelle` : établissement absent de l'API (circonscriptions du 2d degré, services de la DSDEN, SESSAD, CMPP…), jamais modifié par les workflows.
-- `Contact_mail_etab`, `Contact_mail_gest`, `Contact_tel` : saisis à la main, jamais écrasés. Adresses fonctionnelles uniquement.
+- `Contact_mail_gest` : saisi à la main, jamais écrasé. Adresse fonctionnelle uniquement.
 - Contacts cachés, saisis à la main et jamais écrasés : `Mail_IEN`, `Mail_CPC_num`, `Mail_secretaire_circo` (circonscriptions), `Mail_CPE` (établissements du 2d degré). Jamais dans les exports .xlsx ; transmis par le widget aux seules cibles dont `Contacts_caches` est coché. Voir « Contacts cachés ».
 - `Dispositifs` : saisis à la main (REP, REP+, UPE2A, ULIS, DAR, UEEA, UEMA, moins de 3 ans…), choisis parmi la table `Dispositifs` que l'on complète librement ; jamais écrasés et transmis aux cibles sous forme de codes séparés par des virgules.
 - `Commentaire` : note libre interne (Texte), jamais écrasée et non transmise aux cibles ni dans les exports.
@@ -301,7 +301,7 @@ if (TODAY() - $Dernier_appel).days > 365:
 return "Active"
 ```
 
-Liaison d'un nouveau document : créer la ligne avec `Nom` et `Mail_contact`, cocher `Actif`, puis cliquer sur le bouton d'action « Envoyer le lien » (widget personnalisé Bouton d'action lié à `Cibles`, colonne `Bouton_envoi`). Le contact reçoit son lien personnel (`Url_widget#t=Jeton`) et les étapes : ajouter une page avec un widget personnalisé, coller le lien, accorder l'accès complet. Le widget crée la table `Annuaire_etablissements` (toutes les colonnes de `Annuaire` sauf `Source`, `Categorie_manuelle`, `Commentaire`, les colonnes de contrôle et de lecture à une date, et les contacts cachés hors cible autorisée ; établissements fermés compris) et la met à jour à chaque ouverture de la page. Les colonnes ajoutées par l'utilisateur ne sont jamais modifiées.
+Liaison d'un nouveau document : créer la ligne avec `Nom` et `Mail_contact`, cocher `Actif`, puis cliquer sur le bouton d'action « Envoyer le lien » (widget personnalisé Bouton d'action lié à `Cibles`, colonne `Bouton_envoi`). Le contact reçoit son lien personnel (`Url_widget#t=Jeton`) et les étapes : ajouter une page avec un widget personnalisé, coller le lien, accorder l'accès complet. Le widget crée la table `Annuaire_etablissements` (colonnes et libellés définis dans `COLONNES` de `widget.js` : `Tel_API` → Téléphone, `Mail_API` → Email établ, `Contact_mail_gest` → Email gest, contacts cachés → Email IEN, CPC num, Secr. Circo, VieSco, seulement pour une cible autorisée ; établissements fermés compris) et la met à jour à chaque ouverture de la page. Une colonne `Commentaire` est créée pour la cible, jamais modifiée, comme toute colonne ajoutée par l'utilisateur. L'ordre des colonnes est fixé à la création de la table : pour l'appliquer à une table existante, la supprimer puis relancer le widget.
 
 Suivi annuel : le 1er juillet, les cibles sans appel depuis 12 mois sont relancées par e-mail ; le 31 août, celles restées sans appel sont désactivées. Le gestionnaire reçoit un bilan. La suppression des lignes reste manuelle ; pour réactiver une cible, recocher `Actif`.
 

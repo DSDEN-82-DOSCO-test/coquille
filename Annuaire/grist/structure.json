@@ -244,19 +244,7 @@
      }
     },
     {
-     "id": "Contact_mail_etab",
-     "fields": {
-      "type": "Text"
-     }
-    },
-    {
      "id": "Contact_mail_gest",
-     "fields": {
-      "type": "Text"
-     }
-    },
-    {
-     "id": "Contact_tel",
      "fields": {
       "type": "Text"
      }
