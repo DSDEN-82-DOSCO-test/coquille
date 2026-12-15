@@ -65,6 +65,36 @@
       "isFormula": true,
       "formula": "ok = [r.Date for r in Journal_sauvegardes.all if r.Statut == \"Réussie\" and r.Date]\nif not ok:\n  return \"Aucune sauvegarde\"\nd = max(ok)\ntxt = \"Dernière sauvegarde réussie le \" + d.strftime(\"%d/%m/%Y\")\nreturn \"En retard : \" + txt.lower() if (TODAY() - d).days > $Seuil_sauvegarde_jours else txt"
      }
+    },
+    {
+     "id": "Import_demande",
+     "fields": {
+      "type": "Bool",
+      "label": "Import demandé"
+     }
+    },
+    {
+     "id": "Import_etat",
+     "fields": {
+      "type": "Choice",
+      "label": "Import état",
+      "widgetOptions": "{\"choices\": [\"Demandé\", \"En cours\", \"Terminé\", \"Erreur\"]}"
+     }
+    },
+    {
+     "id": "Import_date",
+     "fields": {
+      "type": "DateTime:Europe/Paris",
+      "label": "Import date",
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true, \"timeFormat\": \"HH:mm\", \"isCustomTimeFormat\": true}"
+     }
+    },
+    {
+     "id": "Import_bilan",
+     "fields": {
+      "type": "Text",
+      "label": "Import bilan"
+     }
     }
    ]
   },

@@ -1,0 +1,10 @@
+/* Page de réglages : mise en page seule, le reste vient de commun.css */
+body { margin: 16px; max-width: 48rem; }
+h1 { font-size: 1.1rem; margin: 0 0 12px; }
+h2 { font-size: 1rem; margin: 0 0 8px; }
+section { margin: 0 0 20px; }
+label { display: block; margin: 0 0 10px; }
+input { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 6px 8px; border: 1px solid #929292; border-radius: 0; font: inherit; }
+input[aria-invalid="true"] { border-color: var(--error-425-625); }
+button { margin: 0 8px 8px 0; }
+[hidden] { display: none !important; }
