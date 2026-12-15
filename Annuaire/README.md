@@ -8,6 +8,7 @@ Annuaire des établissements du département, centralisé dans un document Grist
 - `grist/*.csv` : modèles des tables du document central (`Parametres`, `Annuaire`, `Regroupements`, `Relations`, `Dispositifs`, `Exports`, `Cibles`, `Journal_sauvegardes`).
 - `n8n/maj-annuelle.json` : mise à jour annuelle (1er septembre, 3 h) de `Annuaire` et du rattachement daté des écoles à leur circonscription (`Relations`).
 - `widget/` : widget personnalisé Grist installé dans chaque document cible (publié par GitHub Pages).
+- `reglages/` : page de réglages du document central (widget lié à `Parametres`) : saisie contrôlée des paramètres et importation manuelle depuis l'API.
 - `copier-lien/` : widget du document central qui copie le lien d'export de la ligne sélectionnée.
 - `n8n/cloture-relations.json` : clôture automatique du lien précédent quand une relation commence.
 - `n8n/flux-cible.json` : fournit l'annuaire au widget d'une cible, sur présentation de son jeton.
@@ -36,6 +37,10 @@ API tabulaire data.gouv.fr, sans clé :
 | Parametres | `Seuil_sauvegarde_jours` | Entier |
 | Parametres | `Date_observation` | Date (vide : aujourd'hui) |
 | Parametres | `Temoin_sauvegarde` (à ajouter) | Formule : voir « Sauvegardes » |
+| Parametres | `Import_demande` | Booléen (coché par la page de réglages) |
+| Parametres | `Import_etat` | Choix : Demandé, En cours, Terminé, Erreur |
+| Parametres | `Import_date` | Date et heure |
+| Parametres | `Import_bilan` | Texte (écrit par n8n) |
 | Annuaire | `UAI`, `Code_postal`, `Code_INSEE`, `Circonscription_UAI`, `Tel_API` | Texte |
 | Annuaire | `Mail_IEN`, `Mail_CPC_num`, `Mail_secretaire_circo`, `Mail_CPE` | Texte (contacts cachés) |
 | Annuaire | `Contacts_caches_ok` (à ajouter) | Formule : voir « Contacts cachés » |
@@ -79,9 +84,15 @@ API tabulaire data.gouv.fr, sans clé :
 
    `Exports.Lien` : `"<URL du webhook>?t=" + $Jeton`. `Jeton` (Exports, Cibles) et `Lien` sont en gris. Pour copier un lien d'un clic, ajouter le widget personnalisé `copier-lien/` lié à `Exports` (accès en lecture, colonne associée `Lien`). Valeurs par défaut conseillées : `D1`, `D2`, `Public`, `Prive` cochés. En import CSV : `Regroupements` avant `Relations`, `Code` en Texte, lignes d'exemple à supprimer.
 2. Renseigner `Parametres` : `Code_departement` sur 3 caractères (ex. `082`, `02A`) ; `Prefixe_UAI`, 3 premiers chiffres des UAI du département (ex. `082`, `620` pour la Corse-du-Sud, `720` pour la Haute-Corse) ; adresse d'expédition et adresse de réponse du gestionnaire (fonctionnelles, la seconde reçoit aussi le bilan annuel) ; domaines de messagerie autorisés, séparés par des virgules ; adresse publique du widget ; seuil d'alerte du témoin de sauvegarde, en jours (8 conseillé) ; `Date_observation` vide, sauf pour consulter le réseau à une autre date.
-3. Dans les paramètres du document, créer un webhook Grist : table `Cibles`, événements `add` et `update`, colonne de déclenchement `Envoyer_modele`, URL du webhook du workflow `envoi-lien`. Créer un second webhook : table `Relations`, événements `add` et `update`, sans colonne de déclenchement, URL du webhook du workflow `cloture-relations`.
+3. Dans les paramètres du document, créer un webhook Grist : table `Cibles`, événements `add` et `update`, colonne de déclenchement `Envoyer_modele`, URL du webhook du workflow `envoi-lien`. Créer un webhook pour l'importation manuelle : table `Parametres`, événement `update`, colonne de déclenchement `Import_demande`, URL du webhook « Webhook Grist Parametres » du workflow `maj-annuelle`. Créer un autre webhook : table `Relations`, événements `add` et `update`, sans colonne de déclenchement, URL du webhook du workflow `cloture-relations`.
 4. Importer les workflows dans n8n, choisir les identifiants Grist (lecture pour les lectures, éditeur pour les écritures), remplacer `ID_DOCUMENT_CENTRAL` par l'identifiant du document central et les chemins des webhooks par des UUID. Reporter le chemin du webhook `flux-cible` dans `widget/widget.js` et l'origine de publication du widget dans l'option CORS de ce webhook.
 
+
+### Page de réglages
+
+Ajouter une page avec un widget personnalisé, URL `<racine GitHub Pages>/Annuaire/reglages/`, lié à la table `Parametres`, accès complet. La page affiche les paramètres par rubrique, les contrôle avant enregistrement (format du code département, des adresses, des UAI, des domaines, de l'URL) et donne l'état de la dernière importation.
+
+Le bouton « Importation manuelle depuis l'API » (avec confirmation) coche `Import_demande` ; le webhook Grist déclenche `maj-annuelle`, qui relit la demande dans Grist, la décoche (« En cours »), puis écrit « Terminé » et un bilan, ou « Erreur » et le message. L'importation automatique du 1er septembre écrit le même compte rendu. Sans compte rendu après 45 minutes, la page le signale.
 
 ### Formule `Nom_concatene`
 
@@ -337,6 +348,8 @@ Restauration : importer le .grist comme nouveau document, vérifier, puis report
 - Widget : jeton lu dans l'ancre de l'URL (non transmis à l'hébergeur), politique de sécurité du contenu restrictive, données contrôlées (UAI, types, longueur) et affichées sans HTML.
 - Webhook d'envoi du lien : n'utilise que les identifiants de lignes reçus, relit tout depuis Grist et n'envoie qu'aux domaines autorisés.
 - Webhook d'export, en lecture seule, accessible uniquement avec un jeton UUID actif et non expiré ; jeton révocable dans Grist ; exécutions réussies non conservées.
+- Webhook d'importation manuelle : contenu ignoré, la demande est relue dans Grist ; la case est décochée dès le début du traitement.
+- Page de réglages : aucune donnée hors du document central, valeurs contrôlées avant écriture.
 - Clés Grist uniquement dans les identifiants n8n.
 - Valeurs vérifiées avant écriture (format UAI, code département, liste fermée de colonnes) ; cellules commençant par `= + - @` neutralisées dans l'export.
 - Sauvegarde : identifiant n8n dédié, en lecture sur le document et en écriture sur `Journal_sauvegardes` seulement (règle d'accès Grist).

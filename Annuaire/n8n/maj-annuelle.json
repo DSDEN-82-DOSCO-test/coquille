@@ -331,6 +331,221 @@
       "executeOnce": true,
       "alwaysOutputData": true,
       "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Webhook Grist Parametres",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -448,
+        -192
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "A_REMPLACER_PAR_UN_UUID",
+        "options": {
+          "ignoreBots": false
+        }
+      }
+    },
+    {
+      "name": "Lire demande",
+      "type": "n8n-nodes-base.grist",
+      "typeVersion": 1,
+      "position": [
+        -224,
+        -192
+      ],
+      "parameters": {
+        "operation": "getAll",
+        "docId": "ID_DOCUMENT_CENTRAL",
+        "tableId": "Parametres",
+        "returnAll": false,
+        "limit": 1
+      },
+      "credentials": {
+        "gristApi": {
+          "name": "Compte de service Grist (Read)"
+        }
+      }
+    },
+    {
+      "name": "Vérifier demande",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        -192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Demande relue dans Grist (le contenu du webhook n'est pas utilisé)\nconst p = $input.first().json;\nif (p.Import_demande !== true || !Number.isInteger(p.id)) return [];\nreturn [{ json: { id: p.id } }];\n"
+      }
+    },
+    {
+      "name": "Accuser réception",
+      "type": "n8n-nodes-base.grist",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -384
+      ],
+      "parameters": {
+        "operation": "update",
+        "docId": "ID_DOCUMENT_CENTRAL",
+        "tableId": "Parametres",
+        "rowId": "={{ $json.id }}",
+        "fieldsToSend": {
+          "properties": [
+            {
+              "fieldId": "Import_demande",
+              "fieldValue": "={{ false }}"
+            },
+            {
+              "fieldId": "Import_etat",
+              "fieldValue": "En cours"
+            },
+            {
+              "fieldId": "Import_date",
+              "fieldValue": "={{ Math.floor($now.toSeconds()) }}"
+            },
+            {
+              "fieldId": "Import_bilan",
+              "fieldValue": ""
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "gristApi": {
+          "name": "Compte de service (Editeur)"
+        }
+      }
+    },
+    {
+      "name": "Bilan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2592,
+        528
+      ],
+      "executeOnce": true,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Compte rendu affiché dans la page de réglages\nconst n = $('Mettre à jour Annuaire').all().length;\nconst { creer, clore } = $('Relations circonscription').first().json;\nreturn [{ json: {\n  id: $('Lire paramètres').first().json.id,\n  bilan: `${n} établissements mis à jour ; ${creer.length} liens de circonscription créés, ${clore.length} clos.`,\n} }];\n"
+      }
+    },
+    {
+      "name": "Écrire bilan",
+      "type": "n8n-nodes-base.grist",
+      "typeVersion": 1,
+      "position": [
+        2816,
+        528
+      ],
+      "parameters": {
+        "operation": "update",
+        "docId": "ID_DOCUMENT_CENTRAL",
+        "tableId": "Parametres",
+        "rowId": "={{ $json.id }}",
+        "fieldsToSend": {
+          "properties": [
+            {
+              "fieldId": "Import_demande",
+              "fieldValue": "={{ false }}"
+            },
+            {
+              "fieldId": "Import_etat",
+              "fieldValue": "Terminé"
+            },
+            {
+              "fieldId": "Import_date",
+              "fieldValue": "={{ Math.floor($now.toSeconds()) }}"
+            },
+            {
+              "fieldId": "Import_bilan",
+              "fieldValue": "={{ $json.bilan }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "gristApi": {
+          "name": "Compte de service (Editeur)"
+        }
+      }
+    },
+    {
+      "name": "En cas d'erreur",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -640
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Lire paramètres (erreur)",
+      "type": "n8n-nodes-base.grist",
+      "typeVersion": 1,
+      "position": [
+        224,
+        -640
+      ],
+      "parameters": {
+        "operation": "getAll",
+        "docId": "ID_DOCUMENT_CENTRAL",
+        "tableId": "Parametres",
+        "returnAll": false,
+        "limit": 1
+      },
+      "credentials": {
+        "gristApi": {
+          "name": "Compte de service Grist (Read)"
+        }
+      }
+    },
+    {
+      "name": "Écrire erreur",
+      "type": "n8n-nodes-base.grist",
+      "typeVersion": 1,
+      "position": [
+        448,
+        -640
+      ],
+      "parameters": {
+        "operation": "update",
+        "docId": "ID_DOCUMENT_CENTRAL",
+        "tableId": "Parametres",
+        "rowId": "={{ $json.id }}",
+        "fieldsToSend": {
+          "properties": [
+            {
+              "fieldId": "Import_demande",
+              "fieldValue": "={{ false }}"
+            },
+            {
+              "fieldId": "Import_etat",
+              "fieldValue": "Erreur"
+            },
+            {
+              "fieldId": "Import_date",
+              "fieldValue": "={{ Math.floor($now.toSeconds()) }}"
+            },
+            {
+              "fieldId": "Import_bilan",
+              "fieldValue": "={{ String($('En cas d\\'erreur').first().json.execution?.error?.message || 'Erreur inconnue').slice(0, 300) }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "gristApi": {
+          "name": "Compte de service (Editeur)"
+        }
+      }
     }
   ],
   "connections": {
@@ -467,6 +682,11 @@
             "node": "À clore",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Bilan",
+            "type": "main",
+            "index": 0
           }
         ]
       ]
@@ -498,6 +718,83 @@
         [
           {
             "node": "Lire annuaire existant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Grist Parametres": {
+      "main": [
+        [
+          {
+            "node": "Lire demande",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire demande": {
+      "main": [
+        [
+          {
+            "node": "Vérifier demande",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vérifier demande": {
+      "main": [
+        [
+          {
+            "node": "Accuser réception",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Accuser réception": {
+      "main": [
+        [
+          {
+            "node": "Lire paramètres",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bilan": {
+      "main": [
+        [
+          {
+            "node": "Écrire bilan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "En cas d'erreur": {
+      "main": [
+        [
+          {
+            "node": "Lire paramètres (erreur)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire paramètres (erreur)": {
+      "main": [
+        [
+          {
+            "node": "Écrire erreur",
             "type": "main",
             "index": 0
           }

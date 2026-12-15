@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://grist.numerique.gouv.fr https://docs.getgrist.com; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Réglages de l'annuaire</title>
+  <link rel="stylesheet" href="../../commun.css">
+  <link rel="stylesheet" href="reglages.css?v=1">
+  <script src="https://grist.numerique.gouv.fr/grist-plugin-api.js"></script>
+  <script src="reglages.js?v=1" defer></script>
+</head>
+<body>
+  <h1>Réglages de l'annuaire</h1>
+  <p id="etat" role="status">Chargement…</p>
+
+  <section>
+    <h2>Importation depuis l'API data.gouv.fr</h2>
+    <p>Automatique chaque 1er septembre à 3 h. Dernière importation manuelle ou automatique : <span id="import-etat">—</span></p>
+    <p id="import-bilan" class="mention"></p>
+    <button id="importer" class="bouton" type="button" disabled>Importation manuelle depuis l'API</button>
+    <button id="confirmer" class="bouton" type="button" hidden>Confirmer l'importation</button>
+    <button id="renoncer" class="bouton bouton-secondaire" type="button" hidden>Annuler</button>
+  </section>
+
+  <form id="form" novalidate>
+    <section>
+      <h2>Département</h2>
+      <label>Code département (3 caractères) <input name="Code_departement" maxlength="3" required></label>
+      <label>Préfixe des UAI (3 chiffres) <input name="Prefixe_UAI" maxlength="3" inputmode="numeric" required></label>
+      <label>UAI exclus (séparés par des virgules) <input name="UAI_exclus"></label>
+    </section>
+    <section>
+      <h2>Messagerie</h2>
+      <label>Adresse d'expédition <input name="Mail_expediteur" type="email" required></label>
+      <label>Adresse de réponse (reçoit les copies et le bilan annuel) <input name="Mail_reponse" type="email"></label>
+      <label>Domaines autorisés des cibles (séparés par des virgules) <input name="Domaines_mail" required></label>
+    </section>
+    <section>
+      <h2>Widget des cibles</h2>
+      <label>Adresse publique du widget <input name="Url_widget" type="url" required></label>
+    </section>
+    <section>
+      <h2>Sauvegardes</h2>
+      <label>Seuil d'alerte (jours) <input name="Seuil_sauvegarde_jours" type="number" min="1" max="60" required></label>
+      <p id="temoin" class="mention"></p>
+    </section>
+    <section>
+      <h2>Consultation à une date</h2>
+      <label>Date d'observation (vide : aujourd'hui) <input name="Date_observation" type="date"></label>
+    </section>
+    <button id="enregistrer" class="bouton" type="submit" disabled>Enregistrer</button>
+    <button id="annuler" class="bouton bouton-secondaire" type="button" disabled>Annuler les modifications</button>
+  </form>
+</body>
+</html>
