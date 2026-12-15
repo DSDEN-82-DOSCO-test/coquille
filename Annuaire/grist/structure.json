@@ -40,6 +40,12 @@
      }
     },
     {
+     "id": "UAI_exclus",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
      "id": "Seuil_sauvegarde_jours",
      "fields": {
       "type": "Int"

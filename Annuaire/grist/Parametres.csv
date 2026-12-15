@@ -1,2 +1,2 @@
-Code_departement,Prefixe_UAI,Mail_expediteur,Mail_reponse,Domaines_mail,Url_widget,Seuil_sauvegarde_jours,Date_observation
-082,082,,,ac-toulouse.fr,https://dsden-82-dosco-test.github.io/coquille/Annuaire/widget/,8,
+Code_departement,Prefixe_UAI,Mail_expediteur,Mail_reponse,Domaines_mail,Url_widget,Seuil_sauvegarde_jours,Date_observation,UAI_exclus
+082,082,,,ac-toulouse.fr,https://dsden-82-dosco-test.github.io/coquille/Annuaire/widget/,8,,
