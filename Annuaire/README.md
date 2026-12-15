@@ -47,6 +47,9 @@ API tabulaire data.gouv.fr, sans clé :
 | Annuaire | `UAI_valide` (à ajouter) | Formule : `len($UAI or "") == 8 and $UAI[:7].isdigit() and $UAI[7].isupper()` |
 | Annuaire | `Nom_concatene` (à ajouter, libellé « Nom concaténé ») | Formule : voir ci-dessous |
 | Annuaire | `Ouvert_obs`, `Circonscription_obs`, `Regroupements_obs` (à ajouter) | Formules : voir « Lecture à une date » |
+| Annuaire | `Date_ouverture`, `Date_fermeture`, `Date_maj` | Date (`DD/MM/YY`) |
+| Annuaire | `Patronyme`, `Sigle`, `Cle_tri` | Formules (voir `grist/structure.json`) |
+| Sigles | `Nature`, `Sigle` | Texte |
 | Regroupements | `Code`, `Nom`, `MCS_origine` | Texte |
 | Regroupements | `Type_regroupement` | Choix : RPI, RPC, RASED |
 | Regroupements | `UAI_support` | Référence → Annuaire (afficher `UAI`) |
@@ -111,6 +114,12 @@ return "%s (%s)" % (texte, $UAI) if texte and $UAI else texte or $UAI or ""
 ```
 
 ## Table Annuaire
+
+Ordre d'affichage : trier la vue sur `Cle_tri` (masquée) = degré (1D, 2D, N/A), secteur (public, privé, vide), type (école, collège, lycée, médico-social, pénitentiaire, social, administratif), commune, patronyme, sigle, UAI. Le widget et l'export suivent le même ordre.
+
+- `Commune` : nom officiel du COG (API Découpage administratif, d'après `Code_INSEE`), en capitales accentuées.
+- `Patronyme` (formule) : nom propre extrait de `Nom` ; `Sigle` (formule) : d'après `Nature`, table `Sigles` (à compléter si une nature n'a pas de sigle).
+- Dates au format JJ/MM/AA (`DD/MM/YY`) dans toutes les colonnes Date.
 
 Une ligne par UAI (format `0000000A` ; les lignes sans UAI valide sont ignorées par les workflows).
 

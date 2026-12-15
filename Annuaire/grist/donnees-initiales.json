@@ -71,5 +71,147 @@
     }
    }
   ]
+ },
+ "Sigles": {
+  "records": [
+   {
+    "fields": {
+     "Nature": "ECOLE DE NIVEAU ELEMENTAIRE",
+     "Sigle": "E.E."
+    }
+   },
+   {
+    "fields": {
+     "Nature": "ECOLE MATERNELLE",
+     "Sigle": "E.M."
+    }
+   },
+   {
+    "fields": {
+     "Nature": "ECOLE ELEMENTAIRE D APPLICATION",
+     "Sigle": "E.E.A."
+    }
+   },
+   {
+    "fields": {
+     "Nature": "ECOLE ELEMENTAIRE ANNEXE D INSPE",
+     "Sigle": "E.E.A."
+    }
+   },
+   {
+    "fields": {
+     "Nature": "ECOLE MATERNELLE D APPLICATION",
+     "Sigle": "E.M.A."
+    }
+   },
+   {
+    "fields": {
+     "Nature": "ECOLE DE NIVEAU ELEMENTAIRE SPECIALISEE",
+     "Sigle": "E.E.S."
+    }
+   },
+   {
+    "fields": {
+     "Nature": "COLLEGE",
+     "Sigle": "CLG"
+    }
+   },
+   {
+    "fields": {
+     "Nature": "SECTION ENSEIGNT GEN. ET PROF. ADAPTE",
+     "Sigle": "SEGPA"
+    }
+   },
+   {
+    "fields": {
+     "Nature": "LYCEE PROFESSIONNEL",
+     "Sigle": "LP"
+    }
+   },
+   {
+    "fields": {
+     "Nature": "SECTION D ENSEIGNEMENT PROFESSIONNEL",
+     "Sigle": "SEP"
+    }
+   },
+   {
+    "fields": {
+     "Nature": "LYCEE POLYVALENT",
+     "Sigle": "LPO"
+    }
+   },
+   {
+    "fields": {
+     "Nature": "LYCEE D ENSEIGNEMENT GENERAL",
+     "Sigle": "LEG"
+    }
+   },
+   {
+    "fields": {
+     "Nature": "LYCEE ENSEIGNT GENERAL ET TECHNOLOGIQUE",
+     "Sigle": "LEGT"
+    }
+   },
+   {
+    "fields": {
+     "Nature": "SECTION ENSEIGT GENERAL ET TECHNOLOGIQUE",
+     "Sigle": "SGT"
+    }
+   },
+   {
+    "fields": {
+     "Nature": "LYCEE ENS GENERAL TECHNO PROF AGRICOLE",
+     "Sigle": "LEGTPA"
+    }
+   },
+   {
+    "fields": {
+     "Nature": "MAISON FAMILIALE RURALE EDUCATION ORIENT",
+     "Sigle": "MFR"
+    }
+   },
+   {
+    "fields": {
+     "Nature": "INSTITUT MEDICO-EDUCATIF",
+     "Sigle": "IME"
+    }
+   },
+   {
+    "fields": {
+     "Nature": "INSTITUT THERAPEUT. EDUCATIF PEDAGOGIQUE",
+     "Sigle": "ITEP"
+    }
+   },
+   {
+    "fields": {
+     "Nature": "INSTITUT EDUCATION MOTRICE (IEM)",
+     "Sigle": "IEM"
+    }
+   },
+   {
+    "fields": {
+     "Nature": "CENTRE D INFORMATION ET D ORIENTATION",
+     "Sigle": "CIO"
+    }
+   },
+   {
+    "fields": {
+     "Nature": "CIRCONSCRIPTIONS INSPECTION EDUC NAT",
+     "Sigle": "CIEN"
+    }
+   },
+   {
+    "fields": {
+     "Nature": "CIRCONSCRIPTION",
+     "Sigle": "CIEN"
+    }
+   },
+   {
+    "fields": {
+     "Nature": "DIRECTION SERVICES DEPARTEMENTAUX EN",
+     "Sigle": "DSDEN"
+    }
+   }
+  ]
  }
 }
