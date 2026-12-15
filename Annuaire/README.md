@@ -5,7 +5,7 @@ Annuaire des établissements du département, centralisé dans un document Grist
 ## Contenu
 
 - `grist/` : modèles des tables du document central (`Parametres`, `Annuaire`, `Regroupements`, `Relations`, `Dispositifs`, `Exports`, `Cibles`, `Journal_sauvegardes`).
-- `n8n/maj-annuelle.json` : mise à jour annuelle (1er septembre, 3 h) de `Annuaire`.
+- `n8n/maj-annuelle.json` : mise à jour annuelle (1er septembre, 3 h) de `Annuaire` et du rattachement daté des écoles à leur circonscription (`Relations`).
 - `widget/` : widget personnalisé Grist installé dans chaque document cible (publié par GitHub Pages).
 - `copier-lien/` : widget du document central qui copie le lien d'export de la ligne sélectionnée.
 - `n8n/flux-cible.json` : fournit l'annuaire au widget d'une cible, sur présentation de son jeton.
@@ -27,6 +27,7 @@ API tabulaire data.gouv.fr, sans clé :
 |---|---|---|
 | Parametres | `Code_departement`, `Prefixe_UAI`, `Mail_expediteur`, `Mail_reponse`, `Domaines_mail`, `Url_widget` | Texte |
 | Parametres | `Seuil_sauvegarde_jours` | Entier |
+| Parametres | `Date_observation` | Date (vide : aujourd'hui) |
 | Parametres | `Temoin_sauvegarde` (à ajouter) | Formule : voir « Sauvegardes » |
 | Annuaire | `UAI`, `Code_postal`, `Code_INSEE`, `Circonscription_UAI`, `Tel_API`, `Contact_tel` | Texte |
 | Annuaire | `Degre` | Choix : 1D, 2D, N/A |
@@ -36,17 +37,20 @@ API tabulaire data.gouv.fr, sans clé :
 | Annuaire | `Latitude`, `Longitude` | Numérique |
 | Annuaire | `UAI_valide` (à ajouter) | Formule : `len($UAI or "") == 8 and $UAI[:7].isdigit() and $UAI[7].isupper()` |
 | Annuaire | `Nom_concatene` (à ajouter, libellé « Nom concaténé ») | Formule : voir ci-dessous |
+| Annuaire | `Ouvert_obs`, `Circonscription_obs`, `Regroupements_obs` (à ajouter) | Formules : voir « Lecture à une date » |
 | Regroupements | `Code`, `Nom`, `MCS_origine` | Texte |
 | Regroupements | `Type_regroupement` | Choix : RPI, RPC, RASED |
 | Regroupements | `UAI_support` | Référence → Annuaire (afficher `UAI`) |
 | Regroupements | `Date_debut`, `Date_fin` | Date |
 | Regroupements | `Code_valide` (à ajouter) | Formule : voir « Regroupements » |
+| Regroupements | `Actif_obs` (à ajouter) | Formule : voir « Lecture à une date » |
 | Relations | `UAI_mere`, `UAI_fille` | Référence → Annuaire (afficher `UAI`) |
 | Relations | `Regroupement` | Référence → Regroupements (afficher `Code`) |
-| Relations | `Type_relation` | Choix : RPI, RPC, RASED, Rattachement collège, Rattachement lycée, SEGPA, SEP |
+| Relations | `Type_relation` | Choix : Circonscription, RPI, RPC, RASED, Rattachement collège, Rattachement lycée, SEGPA, SEP |
 | Relations | `Date_debut`, `Date_fin` | Date |
 | Relations | `MCS_origine` | Texte |
 | Relations | `Relation_valide` (à ajouter) | Formule : voir « Relations » |
+| Relations | `Active_obs` (à ajouter) | Formule : voir « Lecture à une date » |
 | Dispositifs | `Code`, `Libelle` / `Actif` | Texte / Booléen |
 | Annuaire | `Dispositifs` | Référence multiple → Dispositifs (afficher `Code`) |
 | Exports | `Actif`, `Avec_contacts`, `D1`, `D2`, `Medico_social`, `Social`, `Penitentiaire`, `Administratif`, `Public`, `Prive` | Booléen |
@@ -62,7 +66,7 @@ API tabulaire data.gouv.fr, sans clé :
 | Journal_sauvegardes | `Fichiers`, `Detail` | Texte |
 
    Ajouter dans `Exports` une colonne formule `Lien` : `"<URL du webhook>?t=" + $Jeton`. Mettre en gris le texte des colonnes techniques `Jeton` et `Lien` (Exports) et `Jeton` (Cibles). Pour copier un lien d'un clic, ajouter le widget personnalisé `copier-lien/` lié à `Exports` (accès en lecture, colonne associée `Lien`). Valeurs par défaut conseillées : `D1`, `D2`, `Public`, `Prive` cochés. Importer `Regroupements` avant `Relations`, avec `Code` en Texte (sinon le 0 initial disparaît). Supprimer les lignes d'exemple.
-2. Renseigner `Parametres` : `Code_departement` sur 3 caractères (ex. `082`, `02A`) ; `Prefixe_UAI`, 3 premiers chiffres des UAI du département (ex. `082`, `620` pour la Corse-du-Sud, `720` pour la Haute-Corse) ; adresse d'expédition et adresse de réponse du gestionnaire (fonctionnelles, la seconde reçoit aussi le bilan annuel) ; domaines de messagerie autorisés, séparés par des virgules ; adresse publique du widget ; seuil d'alerte du témoin de sauvegarde, en jours (8 conseillé).
+2. Renseigner `Parametres` : `Code_departement` sur 3 caractères (ex. `082`, `02A`) ; `Prefixe_UAI`, 3 premiers chiffres des UAI du département (ex. `082`, `620` pour la Corse-du-Sud, `720` pour la Haute-Corse) ; adresse d'expédition et adresse de réponse du gestionnaire (fonctionnelles, la seconde reçoit aussi le bilan annuel) ; domaines de messagerie autorisés, séparés par des virgules ; adresse publique du widget ; seuil d'alerte du témoin de sauvegarde, en jours (8 conseillé) ; `Date_observation` vide, sauf pour consulter le réseau à une autre date.
 3. Dans les paramètres du document, créer un webhook Grist : table `Cibles`, événements ajout et mise à jour, colonne « prêt » `Envoyer_modele`, URL du webhook du workflow `envoi-lien`.
 4. Importer les workflows dans n8n, choisir les identifiants Grist (lecture pour les lectures, éditeur pour les écritures), remplacer `ID_DOCUMENT_CENTRAL` par l'identifiant du document central et les chemins des webhooks par des UUID. Reporter le chemin du webhook `flux-cible` dans `widget/widget.js` et l'origine de publication du widget dans l'option CORS de ce webhook.
 
@@ -107,6 +111,8 @@ Une ligne par UAI (format `0000000A` ; les lignes sans UAI valide sont ignorées
 - `Dispositifs` : saisis à la main (REP, REP+, UPE2A, ULIS, DAR, UEEA, UEMA, moins de 3 ans…), choisis parmi la table `Dispositifs` que l'on complète librement ; jamais écrasés et transmis aux cibles sous forme de codes séparés par des virgules.
 - `Commentaire` : note libre interne (Texte), jamais écrasée et non transmise aux cibles ni dans les exports.
 - `Degre` et `Type_etab` sont calculés automatiquement ; cocher `Categorie_manuelle` pour conserver une correction.
+- Circonscriptions du 1er degré : la mise à jour crée leur ligne d'après les écoles (`Nature = CIRCONSCRIPTION`, type Administratif) ; une circonscription qui n'a plus d'école passe à `Etat = Fermé` (date du passage, à corriger au besoin). Une circonscription déjà fermée avant la mise en service (ex. `0820903L`) se saisit à la main (`Source = manuelle`, `Etat = Fermé`, `Date_fermeture`).
+- `Circonscription_UAI` et `Circonscription` donnent le rattachement actuel ; l'historique est dans `Relations`.
 - Fermetures : un établissement déjà présent qui figure dans la liste des fermés passe à `Etat = Fermé` avec sa `Date_fermeture`. Aucune ligne n'est supprimée.
 
 ## Regroupements
@@ -139,6 +145,7 @@ Une ligne par lien, rattachée à l'établissement concerné (`UAI_fille`) :
 
 - RPI, RPC, RASED : `Regroupement` renseigné, `UAI_mere` vide. Le type doit être celui du regroupement.
 - Rattachement collège ou lycée, SEGPA, SEP : `UAI_mere` renseigné (collège ou lycée), `Regroupement` vide.
+- Circonscription : `UAI_mere` = circonscription, `Regroupement` vide. Lignes tenues par la mise à jour annuelle pour les écoles (voir ci-dessous).
 
 `Date_debut` et `Date_fin` bornent le lien (lecture à une date d'observation) ; `MCS_origine` comme dans `Regroupements`. Avant toute écriture automatique, n8n cherche une ligne de même clé (`UAI_fille`, `Type_relation`, `Regroupement` ou `UAI_mere`, `Date_debut`) : si elle existe, il s'y rattache sans créer de doublon ; si seule la date diffère, il alerte le gestionnaire sans rien écraser.
 
@@ -150,8 +157,67 @@ if $Type_relation in ("RPI", "RPC", "RASED"):
   lien_ok = bool($Regroupement) and not $UAI_mere and $Regroupement.Type_regroupement == $Type_relation and $Regroupement.Code_valide
 else:
   lien_ok = bool($UAI_mere) and not $Regroupement
-return bool($UAI_fille and $UAI_fille.UAI_valide and lien_ok and dates_ok)
+# Deux liens de même type ne se chevauchent pas pour un même établissement
+def chevauche(r):
+  return (not r.Date_fin or not $Date_debut or r.Date_fin >= $Date_debut) and (not $Date_fin or not r.Date_debut or $Date_fin >= r.Date_debut)
+seul = not any(chevauche(r) for r in Relations.lookupRecords(UAI_fille=$UAI_fille, Type_relation=$Type_relation) if r.id != $id)
+return bool($UAI_fille and $UAI_fille.UAI_valide and lien_ok and dates_ok and seul)
 ```
+
+### Historique des circonscriptions
+
+À chaque passage, pour chaque école ouverte (`Source = API`) :
+
+- lien en cours ou déjà programmé vers la circonscription de l'API : rien ;
+- sinon le lien en cours reçoit `Date_fin` = veille du passage et un nouveau lien commence le jour du passage ;
+- première fois : lien sans `Date_debut`, donc valable aussi pour le passé ;
+- école fermée : son lien en cours se termine à `Date_fermeture` ;
+- un lien dont la fin a été saisie à la main n'est jamais modifié.
+
+Historique antérieur (redécoupages passés) : fixer `Date_debut` du lien actuel, puis ajouter les liens anciens avec leurs dates (l'UAI de la circonscription fermée doit exister dans `Annuaire`). Un chevauchement rend les deux lignes invalides.
+
+## Lecture à une date
+
+`Parametres.Date_observation` (vide : aujourd'hui) fixe la date de lecture, par exemple le 1er septembre d'une année scolaire passée.
+
+`Active_obs` (Relations) :
+
+```python
+d = Parametres.lookupOne().Date_observation or TODAY()
+return bool($Relation_valide and (not $Date_debut or $Date_debut <= d) and (not $Date_fin or $Date_fin >= d))
+```
+
+`Actif_obs` (Regroupements) :
+
+```python
+d = Parametres.lookupOne().Date_observation or TODAY()
+return bool($Code_valide and (not $Date_debut or $Date_debut <= d) and (not $Date_fin or $Date_fin >= d))
+```
+
+`Ouvert_obs` (Annuaire, Booléen) :
+
+```python
+d = (Parametres.lookupOne().Date_observation or TODAY()).isoformat()
+o = str($Date_ouverture or "")[:10]
+f = str($Date_fermeture or "")[:10]
+return (not o or o <= d) and (not f or f > d)
+```
+
+`Circonscription_obs` (Annuaire, Référence → Annuaire, afficher `Nom_concatene`) :
+
+```python
+r = [x for x in Relations.lookupRecords(UAI_fille=$id, Type_relation="Circonscription") if x.Active_obs]
+return r[0].UAI_mere if r else None
+```
+
+`Regroupements_obs` (Annuaire, Texte) :
+
+```python
+r = Relations.lookupRecords(UAI_fille=$id)
+return ", ".join(sorted(x.Regroupement.Code for x in r if x.Regroupement and x.Active_obs and x.Regroupement.Actif_obs))
+```
+
+Ces colonnes restent dans le document central : le widget transmet l'état actuel.
 
 ## Export .xlsx
 
