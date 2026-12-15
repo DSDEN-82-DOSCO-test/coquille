@@ -32,7 +32,7 @@ API tabulaire data.gouv.fr, sans clé :
 
 | Table | Colonnes | Type |
 |---|---|---|
-| Parametres | `Code_departement`, `Prefixe_UAI`, `Mail_expediteur`, `Mail_reponse`, `Domaines_mail`, `Url_widget` | Texte |
+| Parametres | `Code_departement`, `Prefixe_UAI`, `Mail_expediteur`, `Mail_reponse`, `Domaines_mail`, `Url_widget`, `UAI_exclus` | Texte |
 | Parametres | `Seuil_sauvegarde_jours` | Entier |
 | Parametres | `Date_observation` | Date (vide : aujourd'hui) |
 | Parametres | `Temoin_sauvegarde` (à ajouter) | Formule : voir « Sauvegardes » |
@@ -123,7 +123,8 @@ Une ligne par UAI (format `0000000A` ; les lignes sans UAI valide sont ignorées
 - `Degre` et `Type_etab` sont calculés automatiquement ; cocher `Categorie_manuelle` pour conserver une correction.
 - Circonscriptions du 1er degré : la mise à jour crée leur ligne d'après les écoles (`Nature = CIRCONSCRIPTION`, type Administratif) ; une circonscription qui n'a plus d'école passe à `Etat = Fermé` (date du passage, à corriger au besoin). Une circonscription déjà fermée avant la mise en service (ex. `0820903L`) se saisit à la main (`Source = manuelle`, `Etat = Fermé`, `Date_fermeture`).
 - `Circonscription_UAI` et `Circonscription` donnent le rattachement actuel ; l'historique est dans `Relations`.
-- Fermetures : un établissement déjà présent qui figure dans la liste des fermés passe à `Etat = Fermé` avec sa `Date_fermeture`. Aucune ligne n'est supprimée.
+- Fermetures : un établissement déjà présent qui figure dans la liste des fermés passe à `Etat = Fermé` avec sa `Date_fermeture` ; un établissement fermé absent est ajouté (`Etat = Fermé`, sans circonscription), pour l'historique. Aucune ligne n'est supprimée.
+- Exclusions : établissements d'enseignement supérieur (natures 400 à 499) et UAI listés dans `Parametres.UAI_exclus` (séparés par des virgules) ne sont ni ajoutés ni mis à jour ; une ligne déjà présente se supprime à la main.
 
 ## Regroupements
 
