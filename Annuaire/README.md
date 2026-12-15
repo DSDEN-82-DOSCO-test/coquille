@@ -118,7 +118,7 @@ return "%s (%s)" % (texte, $UAI) if texte and $UAI else texte or $UAI or ""
 Ordre d'affichage : trier la vue sur `Cle_tri` (masquée) = degré (1D, 2D, N/A), secteur (public, privé, vide), type (école, collège, lycée, médico-social, pénitentiaire, social, administratif), commune, patronyme, sigle, UAI. Le widget et l'export suivent le même ordre.
 
 - `Commune` : nom officiel du COG (API Découpage administratif, d'après `Code_INSEE`), en capitales accentuées.
-- `Patronyme` (formule) : nom propre extrait de `Nom` ; `Sigle` (formule) : d'après `Nature`, table `Sigles` (à compléter si une nature n'a pas de sigle).
+- `Patronyme` (formule) : nom propre extrait de `Nom` ; `Sigle` (formule) : d'après `Nature`, table `Sigles` (à compléter si une nature n'a pas de sigle) ; E.P. si `Nom` commence par « École primaire » ; établissements privés 1D et 2D : suffixe PR (E.M.PR, E.E.PR, E.P.PR ; CLG PR, LP PR…), puis « HC » si hors contrat.
 - Dates au format JJ/MM/AA (`DD/MM/YY`) dans toutes les colonnes Date.
 
 Une ligne par UAI (format `0000000A` ; les lignes sans UAI valide sont ignorées par les workflows).

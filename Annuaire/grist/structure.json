@@ -378,7 +378,7 @@
      "fields": {
       "type": "Text",
       "isFormula": true,
-      "formula": "s = Sigles.lookupOne(Nature=$Nature)\nreturn s.Sigle if s else \"\""
+      "formula": "import unicodedata\nr = Sigles.lookupOne(Nature=$Nature)\nsigle = r.Sigle if r else \"\"\nnom = unicodedata.normalize(\"NFKD\", $Nom or \"\").encode(\"ascii\", \"ignore\").decode().lower()\nif sigle == \"E.E.\" and nom.startswith(\"ecole primaire\"):\n  sigle = \"E.P.\"\nif sigle and $Degre in (\"1D\", \"2D\") and ($Secteur or \"\").lower().startswith(\"priv\"):\n  sigle += \"PR\" if sigle.endswith(\".\") else \" PR\"\n  if ($Contrat_prive or \"\").upper() == \"HORS CONTRAT\":\n    sigle += \" HC\"\nreturn sigle"
      }
     },
     {
