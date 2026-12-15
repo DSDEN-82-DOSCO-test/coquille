@@ -18,10 +18,8 @@ const COLONNES = [
   ['Email_secr_circo', 'Mail_secretaire_circo', 'Text', 'Email Secr. Circo', true],
   ['Email_VieSco', 'Mail_CPE', 'Text', 'Email VieSco', true],
   ['Date_ouverture', 'Date_ouverture', 'Date'], ['Date_fermeture', 'Date_fermeture', 'Date'], ['Date_maj', 'Date_maj', 'Date'],
-  ['Latitude', 'Latitude', 'Numeric'], ['Longitude', 'Longitude', 'Numeric'],
+  ['Latitude', 'Latitude', 'Numeric'], ['Longitude', 'Longitude', 'Numeric'], ['Commentaire', 'Commentaire', 'Text'],
 ];
-// Colonnes créées pour l'usage de la cible, jamais modifiées par le widget
-const LOCALES = [['Commentaire', 'Text']];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const UAI_RE = /^\d{7}[A-Z]$/;
 const LOT = 500;
@@ -67,7 +65,7 @@ async function lireAnnuaire() {
 
 // Crée la table ou les colonnes manquantes, sans toucher aux autres
 async function preparerTable(caches) {
-  const attendues = COLONNES.filter((c) => !c[4] || caches).map(([id, , type, label]) => [id, type, label]).concat(LOCALES);
+  const attendues = COLONNES.filter((c) => !c[4] || caches).map(([id, , type, label]) => [id, type, label]);
   const info = ([id, type, label]) => ({
     type, isFormula: false, label: label || id, untieColIdFromLabel: true,
     ...(type === 'Date' ? { widgetOptions: JSON.stringify({ dateFormat: 'DD/MM/YY', isCustomDateFormat: true }) } : {}),
