@@ -11,6 +11,9 @@ const COLS = {
   Contact_mail_etab: 'Text', Contact_mail_gest: 'Text', Contact_tel: 'Text', Etat: 'Text',
   Date_ouverture: 'Date', Date_fermeture: 'Date', Date_maj: 'Date',
 };
+// Contacts cachés : transmis seulement aux cibles autorisées dans le document central
+const CACHES = { Mail_IEN: 'Text', Mail_CPC_num: 'Text', Mail_secretaire_circo: 'Text', Mail_CPE: 'Text' };
+const TOUTES = { ...COLS, ...CACHES };
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const UAI_RE = /^\d{7}[A-Z]$/;
 const LOT = 500;
@@ -45,39 +48,40 @@ async function lireAnnuaire() {
   if (!rep.ok) throw new Error('Lien invalide ou désactivé. Contactez le gestionnaire de l\'annuaire.');
   const data = await rep.json();
   if (!data || !Array.isArray(data.lignes)) throw new Error('Réponse inattendue.');
+  const caches = data.caches === true;
   const lignes = new Map();
   for (const r of data.lignes) {
     if (!r || !UAI_RE.test(String(r.UAI))) continue;
-    lignes.set(r.UAI, Object.fromEntries(Object.entries(COLS).map(([k, t]) => [k, nettoyer(r[k], t)])));
+    lignes.set(r.UAI, Object.fromEntries(Object.entries(TOUTES).map(([k, t]) => [k, caches ? nettoyer(r[k], t) : (k in COLS ? nettoyer(r[k], t) : null)])));
   }
-  return lignes;
+  return { lignes, caches };
 }
 
 // Crée la table ou les colonnes manquantes, sans toucher aux autres
-async function preparerTable() {
+async function preparerTable(attendues) {
   const tables = await grist.docApi.listTables();
   if (!tables.includes(TABLE)) {
-    const colonnes = Object.entries(COLS).map(([id, type]) => ({ id, type, isFormula: false }));
+    const colonnes = Object.entries(attendues).map(([id, type]) => ({ id, type, isFormula: false }));
     await grist.docApi.applyUserActions([['AddTable', TABLE, colonnes]]);
     return;
   }
   const existantes = Object.keys(await grist.docApi.fetchTable(TABLE));
-  const manquantes = Object.entries(COLS).filter(([id]) => !existantes.includes(id));
+  const manquantes = Object.entries(attendues).filter(([id]) => !existantes.includes(id));
   if (manquantes.length) {
     await grist.docApi.applyUserActions(manquantes.map(([id, type]) => ['AddColumn', TABLE, id, { type, isFormula: false }]));
   }
 }
 
-function colonnes(lignes) {
-  return Object.fromEntries(Object.keys(COLS).map((k) => [k, lignes.map((l) => l[k])]));
+function colonnes(cles, lignes) {
+  return Object.fromEntries(cles.map((k) => [k, lignes.map((l) => l[k])]));
 }
 
-async function enLots(action, ids, lignes) {
+async function enLots(action, ids, lignes, cles) {
   for (let i = 0; i < lignes.length; i += LOT) {
     const tranche = lignes.slice(i, i + LOT);
     const args = action === 'BulkAddRecord'
-      ? [action, TABLE, tranche.map(() => null), colonnes(tranche)]
-      : [action, TABLE, ids.slice(i, i + LOT), colonnes(tranche)];
+      ? [action, TABLE, tranche.map(() => null), colonnes(cles, tranche)]
+      : [action, TABLE, ids.slice(i, i + LOT), colonnes(cles, tranche)];
     await grist.docApi.applyUserActions([args]);
   }
 }
@@ -86,21 +90,23 @@ async function mettreAJour() {
   bouton.disabled = true;
   afficher('Mise à jour en cours…');
   try {
-    const source = await lireAnnuaire();
-    await preparerTable();
+    const { lignes: source, caches } = await lireAnnuaire();
+    await preparerTable(caches ? TOUTES : COLS);
     const local = await grist.docApi.fetchTable(TABLE);
+    // Contacts cachés déjà présents mais plus autorisés : vidés
+    const cles = Object.keys(TOUTES).filter((k) => k in local);
     const index = new Map((local.UAI || []).map((u, i) => [u, i]));
     const ajouts = [], majIds = [], majs = [];
     for (const [uai, ligne] of source) {
       const i = index.get(uai);
       if (i === undefined) { ajouts.push(ligne); continue; }
-      if (Object.keys(COLS).some((k) => (local[k][i] ?? null) !== ligne[k])) {
+      if (cles.some((k) => (local[k][i] ?? null) !== ligne[k])) {
         majIds.push(local.id[i]);
         majs.push(ligne);
       }
     }
-    await enLots('BulkAddRecord', [], ajouts);
-    await enLots('BulkUpdateRecord', majIds, majs);
+    await enLots('BulkAddRecord', [], ajouts, cles);
+    await enLots('BulkUpdateRecord', majIds, majs, cles);
     afficher(`Annuaire à jour : ${source.size} établissements (${ajouts.length} ajoutés, ${majs.length} modifiés).`, 'ok');
   } catch (e) {
     afficher(e && e.message ? e.message : 'Erreur inattendue.', 'erreur');
