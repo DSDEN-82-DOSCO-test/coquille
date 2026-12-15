@@ -1,0 +1,75 @@
+{
+ "Parametres": {
+  "records": [
+   {
+    "fields": {
+     "Code_departement": "082",
+     "Prefixe_UAI": "082",
+     "Domaines_mail": "ac-toulouse.fr",
+     "Url_widget": "https://dsden-82-dosco-test.github.io/coquille/Annuaire/widget/",
+     "Seuil_sauvegarde_jours": 8
+    }
+   }
+  ]
+ },
+ "Dispositifs": {
+  "records": [
+   {
+    "fields": {
+     "Code": "REP",
+     "Libelle": "Réseau d'éducation prioritaire",
+     "Actif": true
+    }
+   },
+   {
+    "fields": {
+     "Code": "REP+",
+     "Libelle": "Réseau d'éducation prioritaire renforcé",
+     "Actif": true
+    }
+   },
+   {
+    "fields": {
+     "Code": "UPE2A",
+     "Libelle": "Unité pédagogique pour élèves allophones arrivants",
+     "Actif": true
+    }
+   },
+   {
+    "fields": {
+     "Code": "ULIS",
+     "Libelle": "Unité localisée pour l'inclusion scolaire",
+     "Actif": true
+    }
+   },
+   {
+    "fields": {
+     "Code": "DAR",
+     "Libelle": "Dispositif d'autorégulation",
+     "Actif": true
+    }
+   },
+   {
+    "fields": {
+     "Code": "UEEA",
+     "Libelle": "Unité d'enseignement élémentaire autisme",
+     "Actif": true
+    }
+   },
+   {
+    "fields": {
+     "Code": "UEMA",
+     "Libelle": "Unité d'enseignement maternelle autisme",
+     "Actif": true
+    }
+   },
+   {
+    "fields": {
+     "Code": "Moins de 3 ans",
+     "Libelle": "Accueil des enfants de moins de 3 ans",
+     "Actif": true
+    }
+   }
+  ]
+ }
+}

@@ -4,7 +4,8 @@ Annuaire des établissements du département, centralisé dans un document Grist
 
 ## Contenu
 
-- `grist/` : modèles des tables du document central (`Parametres`, `Annuaire`, `Regroupements`, `Relations`, `Dispositifs`, `Exports`, `Cibles`, `Journal_sauvegardes`).
+- `grist/structure.json` : création de toutes les tables du document central en un appel ; `grist/donnees-initiales.json` : lignes de `Parametres` et `Dispositifs`.
+- `grist/*.csv` : modèles des tables du document central (`Parametres`, `Annuaire`, `Regroupements`, `Relations`, `Dispositifs`, `Exports`, `Cibles`, `Journal_sauvegardes`).
 - `n8n/maj-annuelle.json` : mise à jour annuelle (1er septembre, 3 h) de `Annuaire` et du rattachement daté des écoles à leur circonscription (`Relations`).
 - `widget/` : widget personnalisé Grist installé dans chaque document cible (publié par GitHub Pages).
 - `copier-lien/` : widget du document central qui copie le lien d'export de la ligne sélectionnée.
@@ -22,7 +23,12 @@ API tabulaire data.gouv.fr, sans clé :
 
 ## Mise en place
 
-1. Importer les fichiers de `grist/` comme nouvelles tables du document central, puis régler les types :
+1. Créer les tables dans la console d'API de Grist (menu du compte > « Console API », connecté avec son compte) :
+   - `POST /docs/{docId}/tables` : coller `grist/structure.json` (remplacer `URL_WEBHOOK_EXPORT` par l'URL du webhook `export-xlsx`) ;
+   - `POST /docs/{docId}/tables/Parametres/records` puis `.../Dispositifs/records` : coller les blocs de `grist/donnees-initiales.json` ;
+   - régler « Afficher la colonne » des références : `UAI` pour `Regroupements.UAI_support`, `Relations.UAI_mere` et `UAI_fille`, `Code` pour `Relations.Regroupement` et `Annuaire.Dispositifs`.
+
+   Tables et colonnes créées (référence ; import CSV possible en secours) :
 
 | Table | Colonnes | Type |
 |---|---|---|
@@ -68,7 +74,7 @@ API tabulaire data.gouv.fr, sans clé :
 | Journal_sauvegardes | `Date` / `Statut` | Date / Choix : Réussie, Échec |
 | Journal_sauvegardes | `Fichiers`, `Detail` | Texte |
 
-   Ajouter dans `Exports` une colonne formule `Lien` : `"<URL du webhook>?t=" + $Jeton`. Mettre en gris le texte des colonnes techniques `Jeton` et `Lien` (Exports) et `Jeton` (Cibles). Pour copier un lien d'un clic, ajouter le widget personnalisé `copier-lien/` lié à `Exports` (accès en lecture, colonne associée `Lien`). Valeurs par défaut conseillées : `D1`, `D2`, `Public`, `Prive` cochés. Importer `Regroupements` avant `Relations`, avec `Code` en Texte (sinon le 0 initial disparaît). Supprimer les lignes d'exemple.
+   `Exports.Lien` : `"<URL du webhook>?t=" + $Jeton`. `Jeton` (Exports, Cibles) et `Lien` sont en gris. Pour copier un lien d'un clic, ajouter le widget personnalisé `copier-lien/` lié à `Exports` (accès en lecture, colonne associée `Lien`). Valeurs par défaut conseillées : `D1`, `D2`, `Public`, `Prive` cochés. En import CSV : `Regroupements` avant `Relations`, `Code` en Texte, lignes d'exemple à supprimer.
 2. Renseigner `Parametres` : `Code_departement` sur 3 caractères (ex. `082`, `02A`) ; `Prefixe_UAI`, 3 premiers chiffres des UAI du département (ex. `082`, `620` pour la Corse-du-Sud, `720` pour la Haute-Corse) ; adresse d'expédition et adresse de réponse du gestionnaire (fonctionnelles, la seconde reçoit aussi le bilan annuel) ; domaines de messagerie autorisés, séparés par des virgules ; adresse publique du widget ; seuil d'alerte du témoin de sauvegarde, en jours (8 conseillé) ; `Date_observation` vide, sauf pour consulter le réseau à une autre date.
 3. Dans les paramètres du document, créer un webhook Grist : table `Cibles`, événements ajout et mise à jour, colonne « prêt » `Envoyer_modele`, URL du webhook du workflow `envoi-lien`. Créer un second webhook : table `Relations`, événements ajout et mise à jour, sans colonne « prêt », URL du webhook du workflow `cloture-relations`.
 4. Importer les workflows dans n8n, choisir les identifiants Grist (lecture pour les lectures, éditeur pour les écritures), remplacer `ID_DOCUMENT_CENTRAL` par l'identifiant du document central et les chemins des webhooks par des UUID. Reporter le chemin du webhook `flux-cible` dans `widget/widget.js` et l'origine de publication du widget dans l'option CORS de ce webhook.
@@ -216,11 +222,11 @@ f = str($Date_fermeture or "")[:10]
 return (not o or o <= d) and (not f or f > d)
 ```
 
-`Circonscription_obs` (Annuaire, Référence → Annuaire, afficher `Nom_concatene`) :
+`Circonscription_obs` (Annuaire, Texte) :
 
 ```python
 r = [x for x in Relations.lookupRecords(UAI_fille=$id, Type_relation="Circonscription") if x.Active_obs]
-return r[0].UAI_mere if r else None
+return r[0].UAI_mere.Nom_concatene if r else ""
 ```
 
 `Regroupements_obs` (Annuaire, Texte) :
