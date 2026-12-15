@@ -9,6 +9,7 @@ Annuaire des établissements du département, centralisé dans un document Grist
 - `n8n/maj-annuelle.json` : mise à jour annuelle (1er septembre, 3 h) de `Annuaire` et du rattachement daté des écoles à leur circonscription (`Relations`).
 - `widget/` : widget personnalisé Grist installé dans chaque document cible (publié par GitHub Pages).
 - `reglages/` : page de réglages du document central (widget lié à `Parametres`) : saisie contrôlée des paramètres et importation manuelle depuis l'API.
+- `exports/` : page de gestion des liens d'export .xlsx du document central (widget lié à `Exports`).
 - `copier-lien/` : widget du document central qui copie le lien d'export de la ligne sélectionnée.
 - `n8n/cloture-relations.json` : clôture automatique du lien précédent quand une relation commence.
 - `n8n/flux-cible.json` : fournit l'annuaire au widget d'une cible, sur présentation de son jeton.
@@ -283,6 +284,8 @@ Une ligne de `Exports` par destinataire ; communiquer la valeur de `Lien`.
 - `D1`, `D2` : 1er et 2d degré. `X` (automatique) : établissements hors degré, selon les types cochés (`Medico_social`, `Social`, `Penitentiaire`, `Administratif`).
 - `Public`, `Prive` : secteurs. Les établissements fermés sont toujours inclus (colonnes `Etat` et `Date_fermeture`), comme pour les cibles Grist.
 - Décocher `Actif` ou dépasser `Expire_le` rend le lien inutilisable (réponse 404).
+
+Page de gestion : widget personnalisé, URL `<racine GitHub Pages>/Annuaire/exports/`, lié à la table `Exports`, accès complet. Elle liste les liens (destinataire, contenu, état), crée un lien avec les valeurs conseillées, modifie le contenu et l'expiration, copie le lien, télécharge le fichier, renouvelle le jeton (l'ancien lien cesse de fonctionner) et supprime un lien, avec confirmation pour ces deux dernières actions. Elle remplace le widget `copier-lien/`.
 
 ## Table Cibles
 
