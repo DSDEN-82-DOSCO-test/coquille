@@ -85,7 +85,7 @@ API tabulaire data.gouv.fr, sans clé :
 
 ### Formule `Nom_concatene`
 
-Format « COMMUNE - Sigle Patronyme - UAI », par exemple « MONTAUBAN - E.M.PU Françoise Dolto - 0820224Y », « MONTAUBAN - IEN Montauban - 0820037V » ou « LÉOJAC - E.P.PU - 0820157A » sans patronyme. Sans patronyme reconnu, le sigle est suivi du `Nom` complet. Pas de commune pour le type Administratif. `Nom_court` : même principe au format « Sigle Patronyme (COMMUNE) », par exemple « E.M.PU Françoise Dolto (MONTAUBAN) », ou « Sigle COMMUNE » sans patronyme.
+Format « COMMUNE - Sigle Patronyme - UAI », par exemple « MONTAUBAN - E.M.PU Françoise Dolto - 0820224Y », « MONTAUBAN - IEN Montauban - 0820037V » ou « LÉOJAC - E.P.PU - 0820157A » sans patronyme. Sans patronyme reconnu, le sigle est suivi du `Nom` complet. Pas de commune pour le type Administratif. `Nom_court` (« Nom court ») : « Sigle Patronyme », par exemple « E.M.PU Françoise Dolto » ; `Nom_court_commune` (« Nom court (avec commune) ») : « E.M.PU Françoise Dolto (MONTAUBAN) », ou « Sigle COMMUNE » sans patronyme. `Nom_concatene` et `Circonscription` s'appuient sur `Nom_court`.
 
 ```python
 import re, unicodedata
