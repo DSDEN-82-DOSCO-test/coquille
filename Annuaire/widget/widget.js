@@ -115,11 +115,29 @@ async function mettreAJour() {
   }
 }
 
-grist.ready({ requiredAccess: 'full' });
-if (!UUID_RE.test(jeton)) {
-  afficher('Lien incomplet : recopiez l\'adresse complète reçue par e-mail.', 'erreur');
-} else {
+// Démarrage : API Grist de l'instance, à défaut celle de getgrist.com
+function demarrer() {
+  if (typeof grist === 'undefined') {
+    afficher('API Grist indisponible : vérifiez que le réseau autorise grist.numerique.gouv.fr ou docs.getgrist.com.', 'erreur');
+    return;
+  }
+  grist.ready({ requiredAccess: 'full' });
+  if (!UUID_RE.test(jeton)) {
+    afficher('Lien incomplet : recopiez l\'adresse complète reçue par e-mail.', 'erreur');
+    return;
+  }
   bouton.addEventListener('click', mettreAJour);
+  afficher('Accordez l\'accès complet au widget (panneau de droite) pour activer la mise à jour.');
   // Mise à jour automatique à l'ouverture, une fois l'accès complet accordé
-  grist.docApi.listTables().then(mettreAJour, () => afficher('Accordez l\'accès complet au widget (panneau de droite) pour activer la mise à jour.'));
+  grist.docApi.listTables().then(mettreAJour, () => {});
+}
+
+if (typeof grist === 'undefined') {
+  const s = document.createElement('script');
+  s.src = 'https://docs.getgrist.com/grist-plugin-api.js';
+  s.onload = demarrer;
+  s.onerror = demarrer;
+  document.head.appendChild(s);
+} else {
+  demarrer();
 }
