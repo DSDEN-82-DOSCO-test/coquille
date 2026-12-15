@@ -3,17 +3,25 @@
 
 const WEBHOOK = 'https://n8n.incubateur.education.gouv.fr/webhook/67d3ad6f-e527-4ec7-8e18-9b2bcc18683e';
 const TABLE = 'Annuaire_etablissements';
-const COLS = {
-  UAI: 'Text', Nom: 'Text', Nom_concatene: 'Text', Nom_court: 'Text', Degre: 'Text', Type_etab: 'Text', Nature: 'Text', Secteur: 'Text',
-  Contrat_prive: 'Text', Adresse: 'Text', Code_postal: 'Text', Commune: 'Text', Code_INSEE: 'Text',
-  Circonscription_UAI: 'Text', Circonscription: 'Text', Dispositifs: 'Text',
-  Latitude: 'Numeric', Longitude: 'Numeric', Tel_API: 'Text', Mail_API: 'Text',
-  Contact_mail_etab: 'Text', Contact_mail_gest: 'Text', Contact_tel: 'Text', Etat: 'Text',
-  Date_ouverture: 'Date', Date_fermeture: 'Date', Date_maj: 'Date',
-};
-// Contacts cachés : transmis seulement aux cibles autorisées dans le document central
-const CACHES = { Mail_IEN: 'Text', Mail_CPC_num: 'Text', Mail_secretaire_circo: 'Text', Mail_CPE: 'Text' };
-const TOUTES = { ...COLS, ...CACHES };
+// Colonnes de la table locale, dans l'ordre : [id local, colonne source, type, libellé, contact caché]
+const COLONNES = [
+  ['Degre', 'Degre', 'Text'], ['Type_etab', 'Type_etab', 'Text'], ['Secteur', 'Secteur', 'Text'],
+  ['Contrat_prive', 'Contrat_prive', 'Text'], ['Etat', 'Etat', 'Text'], ['Commune', 'Commune', 'Text'],
+  ['UAI', 'UAI', 'Text'], ['Sigle', 'Sigle', 'Text'], ['Patronyme', 'Patronyme', 'Text'], ['Nom', 'Nom', 'Text'],
+  ['Nom_court', 'Nom_court', 'Text'], ['Nom_concatene', 'Nom_concatene', 'Text'],
+  ['Circonscription', 'Circonscription', 'Text'], ['Circonscription_UAI', 'Circonscription_UAI', 'Text'],
+  ['Dispositifs', 'Dispositifs', 'Text'], ['Code_postal', 'Code_postal', 'Text'], ['Code_INSEE', 'Code_INSEE', 'Text'],
+  ['Adresse', 'Adresse', 'Text'], ['Telephone', 'Tel_API', 'Text', 'Téléphone'],
+  ['Email_etab', 'Mail_API', 'Text', 'Email établ'], ['Email_gest', 'Contact_mail_gest', 'Text', 'Email gest'],
+  // Contacts cachés : transmis seulement aux cibles autorisées dans le document central
+  ['Email_IEN', 'Mail_IEN', 'Text', 'Email IEN', true], ['Email_CPC_num', 'Mail_CPC_num', 'Text', 'Email CPC num', true],
+  ['Email_secr_circo', 'Mail_secretaire_circo', 'Text', 'Email Secr. Circo', true],
+  ['Email_VieSco', 'Mail_CPE', 'Text', 'Email VieSco', true],
+  ['Date_ouverture', 'Date_ouverture', 'Date'], ['Date_fermeture', 'Date_fermeture', 'Date'], ['Date_maj', 'Date_maj', 'Date'],
+  ['Latitude', 'Latitude', 'Numeric'], ['Longitude', 'Longitude', 'Numeric'],
+];
+// Colonnes créées pour l'usage de la cible, jamais modifiées par le widget
+const LOCALES = [['Commentaire', 'Text']];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const UAI_RE = /^\d{7}[A-Z]$/;
 const LOT = 500;
@@ -52,23 +60,27 @@ async function lireAnnuaire() {
   const lignes = new Map();
   for (const r of data.lignes) {
     if (!r || !UAI_RE.test(String(r.UAI))) continue;
-    lignes.set(r.UAI, Object.fromEntries(Object.entries(TOUTES).map(([k, t]) => [k, caches ? nettoyer(r[k], t) : (k in COLS ? nettoyer(r[k], t) : null)])));
+    lignes.set(r.UAI, Object.fromEntries(COLONNES.map(([id, src, type, , cache]) => [id, cache && !caches ? null : nettoyer(r[src], type)])));
   }
   return { lignes, caches };
 }
 
 // Crée la table ou les colonnes manquantes, sans toucher aux autres
-async function preparerTable(attendues) {
+async function preparerTable(caches) {
+  const attendues = COLONNES.filter((c) => !c[4] || caches).map(([id, , type, label]) => [id, type, label]).concat(LOCALES);
+  const info = ([id, type, label]) => ({
+    type, isFormula: false, label: label || id, untieColIdFromLabel: true,
+    ...(type === 'Date' ? { widgetOptions: JSON.stringify({ dateFormat: 'DD/MM/YY', isCustomDateFormat: true }) } : {}),
+  });
   const tables = await grist.docApi.listTables();
   if (!tables.includes(TABLE)) {
-    const colonnes = Object.entries(attendues).map(([id, type]) => ({ id, type, isFormula: false }));
-    await grist.docApi.applyUserActions([['AddTable', TABLE, colonnes]]);
+    await grist.docApi.applyUserActions([['AddTable', TABLE, attendues.map((c) => ({ id: c[0], ...info(c) }))]]);
     return;
   }
   const existantes = Object.keys(await grist.docApi.fetchTable(TABLE));
-  const manquantes = Object.entries(attendues).filter(([id]) => !existantes.includes(id));
+  const manquantes = attendues.filter(([id]) => !existantes.includes(id));
   if (manquantes.length) {
-    await grist.docApi.applyUserActions(manquantes.map(([id, type]) => ['AddColumn', TABLE, id, { type, isFormula: false }]));
+    await grist.docApi.applyUserActions(manquantes.map((c) => ['AddColumn', TABLE, c[0], info(c)]));
   }
 }
 
@@ -91,10 +103,10 @@ async function mettreAJour() {
   afficher('Mise à jour en cours…');
   try {
     const { lignes: source, caches } = await lireAnnuaire();
-    await preparerTable(caches ? TOUTES : COLS);
+    await preparerTable(caches);
     const local = await grist.docApi.fetchTable(TABLE);
     // Contacts cachés déjà présents mais plus autorisés : vidés
-    const cles = Object.keys(TOUTES).filter((k) => k in local);
+    const cles = COLONNES.map((c) => c[0]).filter((k) => k in local);
     const index = new Map((local.UAI || []).map((u, i) => [u, i]));
     const ajouts = [], majIds = [], majs = [];
     for (const [uai, ligne] of source) {
