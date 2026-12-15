@@ -31,6 +31,8 @@ API tabulaire data.gouv.fr, sans clé :
 | Parametres | `Date_observation` | Date (vide : aujourd'hui) |
 | Parametres | `Temoin_sauvegarde` (à ajouter) | Formule : voir « Sauvegardes » |
 | Annuaire | `UAI`, `Code_postal`, `Code_INSEE`, `Circonscription_UAI`, `Tel_API`, `Contact_tel` | Texte |
+| Annuaire | `Mail_IEN`, `Mail_CPC_num`, `Mail_secretaire_circo`, `Mail_CPE` | Texte (contacts cachés) |
+| Annuaire | `Contacts_caches_ok` (à ajouter) | Formule : voir « Contacts cachés » |
 | Annuaire | `Degre` | Choix : 1D, 2D, N/A |
 | Annuaire | `Type_etab` | Choix : Ecole, Collège, Lycée, Médico-social, Social, Pénitentiaire, Administratif, À classer |
 | Annuaire | `Etat` / `Source` | Choix : Ouvert, Fermé / API, manuelle |
@@ -58,7 +60,7 @@ API tabulaire data.gouv.fr, sans clé :
 | Exports | `Expire_le` | Date |
 | Exports | `Jeton` | Formule à l'ajout d'une ligne : `UUID()` |
 | Exports | `X` | Formule : `$Medico_social or $Social or $Penitentiaire or $Administratif` |
-| Cibles | `Actif`, `Envoyer_modele` | Booléen |
+| Cibles | `Actif`, `Envoyer_modele`, `Contacts_caches` | Booléen |
 | Cibles | `Modele_envoye_le`, `Dernier_appel`, `Relance_le` | Date |
 | Cibles | `Jeton` | Formule à l'ajout d'une ligne : `UUID()` |
 | Cibles | `Statut` (à ajouter) | Formule : voir « Table Cibles » |
@@ -109,6 +111,7 @@ Une ligne par UAI (format `0000000A` ; les lignes sans UAI valide sont ignorées
 - `Source = API` : ligne mise à jour automatiquement.
 - `Source = manuelle` : établissement absent de l'API (circonscriptions du 2d degré, services de la DSDEN, SESSAD, CMPP…), jamais modifié par les workflows.
 - `Contact_mail_etab`, `Contact_mail_gest`, `Contact_tel` : saisis à la main, jamais écrasés. Adresses fonctionnelles uniquement.
+- Contacts cachés, saisis à la main et jamais écrasés : `Mail_IEN`, `Mail_CPC_num`, `Mail_secretaire_circo` (circonscriptions), `Mail_CPE` (établissements du 2d degré). Jamais dans les exports .xlsx ; transmis par le widget aux seules cibles dont `Contacts_caches` est coché. Voir « Contacts cachés ».
 - `Dispositifs` : saisis à la main (REP, REP+, UPE2A, ULIS, DAR, UEEA, UEMA, moins de 3 ans…), choisis parmi la table `Dispositifs` que l'on complète librement ; jamais écrasés et transmis aux cibles sous forme de codes séparés par des virgules.
 - `Commentaire` : note libre interne (Texte), jamais écrasée et non transmise aux cibles ni dans les exports.
 - `Degre` et `Type_etab` sont calculés automatiquement ; cocher `Categorie_manuelle` pour conserver une correction.
@@ -229,6 +232,22 @@ return ", ".join(sorted(x.Regroupement.Code for x in r if x.Regroupement and x.A
 
 Ces colonnes restent dans le document central : le widget transmet l'état actuel.
 
+## Contacts cachés
+
+Adresses directes, souvent nominatives : à masquer dans les vues du document central et à réserver aux gestionnaires par une règle d'accès Grist sur ces quatre colonnes (lecture : propriétaires et compte de service en lecture). Formule de `Contacts_caches_ok` (Booléen, à mettre en rouge quand faux) :
+
+```python
+import re
+dom = [d.strip().lower() for d in (Parametres.lookupOne().Domaines_mail or "").split(",") if d.strip()]
+def ok(m):
+  return not m or bool(re.match(r"^[A-Za-z0-9._%+-]{1,64}@([A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,})$", m)) and m.split("@")[1].lower() in dom
+circo = ($Nature or "") == "CIRCONSCRIPTION" or $Type_etab == "Administratif"
+mails_circo = [$Mail_IEN, $Mail_CPC_num, $Mail_secretaire_circo]
+return all(ok(m) for m in mails_circo + [$Mail_CPE]) and (circo or not any(mails_circo)) and ($Degre == "2D" or not $Mail_CPE)
+```
+
+Le widget d'une cible qui perd l'autorisation vide ces colonnes à sa mise à jour suivante.
+
 ## Export .xlsx
 
 Une ligne de `Exports` par destinataire ; communiquer la valeur de `Lien`.
@@ -252,6 +271,7 @@ Une ligne par document Grist qui utilise l'annuaire. Le central n'a aucun accès
 | `Modele_envoye_le` | date du dernier envoi du lien |
 | `Dernier_appel` | date du dernier appel du widget |
 | `Relance_le` | date de la dernière relance pour inactivité |
+| `Contacts_caches` | coché : le widget reçoit aussi les contacts cachés |
 
 Formule de `Statut` :
 
@@ -265,7 +285,7 @@ if (TODAY() - $Dernier_appel).days > 365:
 return "Active"
 ```
 
-Liaison d'un nouveau document : créer la ligne avec `Nom` et `Mail_contact`, cocher `Actif`, puis cliquer sur le bouton d'action « Envoyer le lien » (widget personnalisé Bouton d'action lié à `Cibles`, colonne `Bouton_envoi`). Le contact reçoit son lien personnel (`Url_widget#t=Jeton`) et les étapes : ajouter une page avec un widget personnalisé, coller le lien, accorder l'accès complet. Le widget crée la table `Annuaire_etablissements` (toutes les colonnes de `Annuaire` sauf `Source`, `Categorie_manuelle`, `Commentaire` et `UAI_valide`, établissements fermés compris) et la met à jour à chaque ouverture de la page. Les colonnes ajoutées par l'utilisateur ne sont jamais modifiées.
+Liaison d'un nouveau document : créer la ligne avec `Nom` et `Mail_contact`, cocher `Actif`, puis cliquer sur le bouton d'action « Envoyer le lien » (widget personnalisé Bouton d'action lié à `Cibles`, colonne `Bouton_envoi`). Le contact reçoit son lien personnel (`Url_widget#t=Jeton`) et les étapes : ajouter une page avec un widget personnalisé, coller le lien, accorder l'accès complet. Le widget crée la table `Annuaire_etablissements` (toutes les colonnes de `Annuaire` sauf `Source`, `Categorie_manuelle`, `Commentaire`, les colonnes de contrôle et de lecture à une date, et les contacts cachés hors cible autorisée ; établissements fermés compris) et la met à jour à chaque ouverture de la page. Les colonnes ajoutées par l'utilisateur ne sont jamais modifiées.
 
 Suivi annuel : le 1er juillet, les cibles sans appel depuis 12 mois sont relancées par e-mail ; le 31 août, celles restées sans appel sont désactivées. Le gestionnaire reçoit un bilan. La suppression des lignes reste manuelle ; pour réactiver une cible, recocher `Actif`.
 
@@ -295,6 +315,7 @@ Restauration : importer le .grist comme nouveau document, vérifier, puis report
 
 ## Sécurité
 
+- Contacts cachés : exclus des exports .xlsx, transmis au seul widget des cibles autorisées.
 - Aucun accès aux documents cibles : le widget lit l'annuaire et écrit uniquement dans sa propre table.
 - Webhook du flux cible : lecture seule, jeton UUID actif requis, transmis dans le corps de la requête (jamais dans l'URL) ; CORS limité à l'origine du widget ; exécutions réussies non conservées.
 - Widget : jeton lu dans l'ancre de l'URL (non transmis à l'hébergeur), politique de sécurité du contenu restrictive, données contrôlées (UAI, types, longueur) et affichées sans HTML.

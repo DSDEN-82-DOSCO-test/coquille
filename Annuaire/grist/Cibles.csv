@@ -1,2 +1,2 @@
-Actif,Nom,Mail_contact,Jeton,Envoyer_modele,Modele_envoye_le,Dernier_appel,Relance_le
-false,Exemple (à remplacer),,,false,,,
+Actif,Nom,Mail_contact,Jeton,Envoyer_modele,Modele_envoye_le,Dernier_appel,Relance_le,Contacts_caches
+false,Exemple (à remplacer),,,false,,,,false
