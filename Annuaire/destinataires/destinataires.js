@@ -1,6 +1,9 @@
 // Widget Grist du document central : destinataires des modèles d'export (table Destinataires_exports)
 'use strict';
 
+// Motif d'échec renvoyé par Grist (colonne absente, droits…), affiché en texte brut
+const raison = (e) => (e && e.message ? String(e.message).slice(0, 200) : 'accordez l\'accès complet au widget (panneau de droite).');
+
 const TABLE = 'Destinataires_exports';
 const MAIL = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,}$/;
 const MAX_AJOUT = 50;
@@ -75,7 +78,7 @@ async function agir(actions, ok) {
     if (ok) afficher(ok, 'ok');
     return true;
   } catch (e) {
-    afficher('Action impossible : accordez l\'accès complet au widget.', 'erreur');
+    afficher('Action impossible : ' + raison(e), 'erreur');
     return false;
   }
 }

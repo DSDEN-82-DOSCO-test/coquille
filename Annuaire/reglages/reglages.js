@@ -1,6 +1,9 @@
 // Widget Grist du document central : édition de Parametres et importation manuelle
 'use strict';
 
+// Motif d'échec renvoyé par Grist (colonne absente, droits…), affiché en texte brut
+const raison = (e) => (e && e.message ? String(e.message).slice(0, 200) : 'accordez l\'accès complet au widget (panneau de droite).');
+
 const TABLE = 'Parametres';
 const MAIL = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,}$/;
 const DOMAINE = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/;
@@ -82,7 +85,7 @@ async function enregistrer(ev) {
     await grist.docApi.applyUserActions([['UpdateRecord', TABLE, ligne.id, valeurs]]);
     afficher('Réglages enregistrés.', 'ok');
   } catch (e) {
-    afficher('Enregistrement impossible : accordez l\'accès complet au widget.', 'erreur');
+    afficher('Enregistrement impossible : ' + raison(e), 'erreur');
   }
 }
 
@@ -101,7 +104,7 @@ async function importer() {
     }]]);
     afficher('Importation demandée : le compte rendu s\'affichera ici (quelques minutes).', 'ok');
   } catch (e) {
-    afficher('Demande impossible : accordez l\'accès complet au widget.', 'erreur');
+    afficher('Demande impossible : ' + raison(e), 'erreur');
   }
 }
 

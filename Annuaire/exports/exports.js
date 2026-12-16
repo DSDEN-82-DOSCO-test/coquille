@@ -1,6 +1,9 @@
 // Widget Grist du document central : gestion des liens d'export .xlsx (table Exports)
 'use strict';
 
+// Motif d'échec renvoyé par Grist (colonne absente, droits…), affiché en texte brut
+const raison = (e) => (e && e.message ? String(e.message).slice(0, 200) : 'accordez l\'accès complet au widget (panneau de droite).');
+
 const TABLE = 'Exports';
 const CASES = ['Actif', 'D1', 'D2', 'Medico_social', 'Social', 'Penitentiaire', 'Administratif', 'Public', 'Prive', 'Ouverts', 'Fermes', 'Avec_contacts'];
 const HORS = { Medico_social: 'médico-social', Social: 'social', Penitentiaire: 'pénitentiaire', Administratif: 'administratif' };
@@ -115,7 +118,7 @@ async function agir(actions, ok) {
     if (ok) afficher(ok, 'ok');
     return res;
   } catch (e) {
-    afficher('Action impossible : accordez l\'accès complet au widget.', 'erreur');
+    afficher('Action impossible : ' + raison(e), 'erreur');
     return null;
   }
 }
