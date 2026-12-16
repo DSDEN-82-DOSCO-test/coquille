@@ -77,7 +77,7 @@
       "parameters": {
         "operation": "getAll",
         "docId": "ID_DOCUMENT_CENTRAL",
-        "tableId": "Exports",
+        "tableId": "Exports_Presets_",
         "returnAll": true
       },
       "alwaysOutputData": true,
@@ -257,7 +257,7 @@
       "parameters": {
         "operation": "getAll",
         "docId": "ID_DOCUMENT_CENTRAL",
-        "tableId": "Destinataires_exports",
+        "tableId": "Exports_Destinataires_",
         "returnAll": false,
         "limit": 5,
         "additionalOptions": {
