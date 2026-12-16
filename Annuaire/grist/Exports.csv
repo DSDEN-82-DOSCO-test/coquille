@@ -1,2 +1,2 @@
-Libelle,Jeton,Actif,Expire_le,Avec_contacts,D1,D2,X,Medico_social,Social,Penitentiaire,Administratif,Public,Prive
-Exemple,,false,,false,true,true,false,false,false,false,false,true,true
+Libelle,Actif,Avec_contacts,Contacts_caches,D1,D2,X,Medico_social,Social,Penitentiaire,Administratif,Public,Prive,Ouverts,Fermes
+Exemple,false,false,false,true,true,false,false,false,false,false,true,true,true,true

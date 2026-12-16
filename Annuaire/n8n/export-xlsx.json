@@ -98,7 +98,7 @@
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// Modèle d'export du jeton : jeton du modèle, ou jeton actif d'un destinataire\nconst t = $('Valider jeton').first().json.t;\nconst modeles = $('Lire profil').all().map((i) => i.json);\nconst d = $('Lire destinataire').all().map((i) => i.json).find((r) => String(r.Jeton ?? '').toLowerCase() === t && r.Actif === true);\nconst p = modeles.find((r) => String(r.Jeton ?? '').toLowerCase() === t) || (d && modeles.find((r) => r.id === d.Export));\nif (!p || p.Actif !== true) return [{ json: { ok: false } }];\nif (p.Expire_le) {\n  const exp = typeof p.Expire_le === 'number' ? p.Expire_le * 1000 : Date.parse(p.Expire_le);\n  if (!isFinite(exp) || exp < Date.now()) return [{ json: { ok: false } }];\n}\nconst b = (k) => p[k] === true;\nconst types = ['Medico_social', 'Social', 'Penitentiaire', 'Administratif'].filter(b);\nreturn [{ json: {\n  ok: true,\n  contacts: b('Avec_contacts'),\n  d1: b('D1'), d2: b('D2'), x: types.length > 0,\n  types: types.map((k) => ({ Medico_social: 'Médico-social', Penitentiaire: 'Pénitentiaire' }[k] || k)),\n  secteurs: [b('Public') && 'Public', b('Prive') && 'Privé'].filter(Boolean),\n  ouverts: b('Ouverts'), fermes: b('Fermes'),\n} }];\n"
+        "jsCode": "// Accès actif à l'export, avec un preset actif, non expiré\nconst t = $('Valider jeton').first().json.t;\nconst c = $('Lire accès').all().map((i) => i.json).find((r) => String(r.Jeton ?? '').toLowerCase() === t);\nconst p = c && $('Lire profil').all().map((i) => i.json).find((r) => r.id === c.Preset);\nconst exp = c && c.Expire_le ? (typeof c.Expire_le === 'number' ? c.Expire_le * 1000 : Date.parse(c.Expire_le)) : null;\nconst ok = !!c && c.Actif === true && !!p && p.Actif === true && ['Export xlsx', 'Les deux'].includes(String(c.Usage || ''))\n  && (exp === null || (isFinite(exp) && exp + 86400000 > Date.now()));\nif (!ok) return [{ json: { ok: false, rowId: 0 } }];\nconst b = (k) => p[k] === true;\nconst types = ['Medico_social', 'Social', 'Penitentiaire', 'Administratif'].filter(b);\n// Jamais de contacts cachés dans l'export, quel que soit le preset\nreturn [{ json: {\n  ok: true, rowId: c.id,\n  contacts: b('Avec_contacts'),\n  d1: b('D1'), d2: b('D2'), x: types.length > 0,\n  types: types.map((k) => ({ Medico_social: 'Médico-social', Penitentiaire: 'Pénitentiaire' }[k] || k)),\n  secteurs: [b('Public') && 'Public', b('Prive') && 'Privé'].filter(Boolean),\n  ouverts: b('Ouverts'), fermes: b('Fermes'),\n} }];\n"
       }
     },
     {
@@ -245,7 +245,7 @@
       }
     },
     {
-      "name": "Lire destinataire",
+      "name": "Lire accès",
       "type": "n8n-nodes-base.grist",
       "typeVersion": 1,
       "position": [
@@ -257,7 +257,7 @@
       "parameters": {
         "operation": "getAll",
         "docId": "ID_DOCUMENT_CENTRAL",
-        "tableId": "Destinataires_exports",
+        "tableId": "Cibles",
         "returnAll": false,
         "limit": 5,
         "additionalOptions": {
@@ -274,6 +274,35 @@
       "credentials": {
         "gristApi": {
           "name": "Compte de service Grist (Read)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "docId": "ID_DOCUMENT_CENTRAL",
+        "tableId": "Cibles",
+        "rowId": "={{ $('Vérifier profil').first().json.rowId }}",
+        "dataToSend": "defineInNode",
+        "fieldsToSend": {
+          "properties": [
+            {
+              "fieldId": "Dernier_appel",
+              "fieldValue": "={{ $now.toISODate() }}"
+            }
+          ]
+        }
+      },
+      "name": "Noter le dernier appel",
+      "type": "n8n-nodes-base.grist",
+      "typeVersion": 1,
+      "position": [
+        1344,
+        -300
+      ],
+      "credentials": {
+        "gristApi": {
+          "name": "Compte de service (Editeur)"
         }
       }
     }
@@ -305,7 +334,7 @@
       "main": [
         [
           {
-            "node": "Lire destinataire",
+            "node": "Lire accès",
             "type": "main",
             "index": 0
           }
@@ -378,7 +407,7 @@
       "main": [
         [
           {
-            "node": "Lire Annuaire",
+            "node": "Noter le dernier appel",
             "type": "main",
             "index": 0
           }
@@ -392,11 +421,22 @@
         ]
       ]
     },
-    "Lire destinataire": {
+    "Lire accès": {
       "main": [
         [
           {
             "node": "Vérifier profil",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Noter le dernier appel": {
+      "main": [
+        [
+          {
+            "node": "Lire Annuaire",
             "type": "main",
             "index": 0
           }

@@ -5,32 +5,31 @@
   <meta name="robots" content="noindex">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://grist.numerique.gouv.fr https://docs.getgrist.com; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>Exports de l'annuaire</title>
+  <title>Presets de l'annuaire</title>
   <link rel="stylesheet" href="../../commun.css">
   <link rel="stylesheet" href="../reglages/reglages.css?v=2">
-  <link rel="stylesheet" href="exports.css?v=2">
+  <link rel="stylesheet" href="exports.css?v=3">
   <script src="https://grist.numerique.gouv.fr/grist-plugin-api.js"></script>
-  <script src="exports.js?v=8" defer></script>
+  <script src="exports.js?v=9" defer></script>
 </head>
 <body>
-  <h1>Exports .xlsx de l'annuaire</h1>
+  <h1>Presets de l'annuaire</h1>
   <p id="etat" role="status">Chargement…</p>
 
   <section id="vue-liste">
-    <h2>Modèles d'export</h2>
+    <h2>Presets</h2>
     <table>
-      <thead><tr><th>Modèle</th><th>Contenu</th><th>État</th></tr></thead>
+      <thead><tr><th>Preset</th><th>Contenu</th><th>État</th><th>Accès</th></tr></thead>
       <tbody id="liste"></tbody>
     </table>
-    <button id="nouveau" class="bouton bouton-secondaire" type="button" disabled>Nouveau modèle d'export</button>
+    <button id="nouveau" class="bouton bouton-secondaire" type="button" disabled>Nouveau preset</button>
   </section>
 
   <form id="form" novalidate hidden>
     <section>
-      <h2 id="titre">Modèle d'export</h2>
-      <label>Nom du modèle (usage, sans nom de personne) <input name="Libelle" maxlength="100" required></label>
-      <label class="case"><input name="Actif" type="checkbox"> Lien actif</label>
-      <label>Expire le (vide : sans limite) <input name="Expire_le" type="date"></label>
+      <h2 id="titre">Preset</h2>
+      <label>Nom du preset (usage, sans nom de personne) <input name="Libelle" maxlength="100" required></label>
+      <label class="case"><input name="Actif" type="checkbox"> Actif (décoché : tous ses accès sont suspendus)</label>
     </section>
     <section>
       <h2>Contenu</h2>
@@ -52,21 +51,17 @@
         <label class="case"><input name="Ouverts" type="checkbox"> Ouverts</label>
         <label class="case"><input name="Fermes" type="checkbox"> Fermés</label>
       </fieldset>
-      <label class="case"><input name="Avec_contacts" type="checkbox"> Avec téléphone et e-mails (jamais les contacts cachés)</label>
+      <label class="case"><input name="Avec_contacts" type="checkbox"> Téléphone et e-mails des établissements</label>
+      <label class="case"><input name="Contacts_caches" type="checkbox"> Contacts cachés (widget seulement, jamais dans l'export)</label>
     </section>
-    <section id="bloc-lien">
-      <h2>Lien</h2>
-      <button id="copier" class="bouton bouton-secondaire" type="button">Copier le lien</button>
-      <a id="telecharger" class="bouton bouton-secondaire" href="#" target="_blank" rel="noopener noreferrer">Télécharger le fichier</a>
-      <button id="renouveler" class="bouton bouton-secondaire" type="button">Renouveler le lien</button>
-      <button id="supprimer" class="bouton bouton-secondaire" type="button">Supprimer</button>
-      <p id="confirmation" hidden>
-        <span id="question"></span>
-        <button id="oui" class="bouton" type="button">Confirmer</button>
-        <button id="non" class="bouton bouton-secondaire" type="button">Annuler</button>
-      </p>
-      <p class="mention">Renouveler le lien rend l'ancien inutilisable : il faut communiquer le nouveau au destinataire.</p>
-    </section>
+    <p id="bloc-suppr">
+      <button id="supprimer" class="bouton bouton-secondaire" type="button">Supprimer le preset</button>
+    </p>
+    <p id="confirmation" hidden>
+      <span id="question"></span>
+      <button id="oui" class="bouton" type="button">Confirmer</button>
+      <button id="non" class="bouton bouton-secondaire" type="button">Annuler</button>
+    </p>
     <button id="enregistrer" class="bouton" type="submit">Enregistrer</button>
     <button id="annuler" class="bouton bouton-secondaire" type="button">Retour à la liste</button>
   </form>

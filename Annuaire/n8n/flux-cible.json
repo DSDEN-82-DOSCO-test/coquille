@@ -104,12 +104,12 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        896,
+        1008,
         -96
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// Cible active correspondant exactement au jeton\nconst t = $('Valider jeton').first().json.t;\nconst c = $input.all().map((i) => i.json).find((r) => String(r.Jeton ?? '').toLowerCase() === t);\nreturn [{ json: { ok: !!c && c.Actif === true, rowId: c ? c.id : 0, caches: !!c && c.Contacts_caches === true } }];\n"
+        "jsCode": "// Accès actif au widget, avec un preset actif, non expiré\nconst t = $('Valider jeton').first().json.t;\nconst c = $('Lire cible').all().map((i) => i.json).find((r) => String(r.Jeton ?? '').toLowerCase() === t);\nconst p = c && $input.all().map((i) => i.json).find((r) => r.id === c.Preset);\nconst usage = c ? String(c.Usage || 'Widget') : '';\nconst exp = c && c.Expire_le ? (typeof c.Expire_le === 'number' ? c.Expire_le * 1000 : Date.parse(c.Expire_le)) : null;\nconst ok = !!c && c.Actif === true && !!p && p.Actif === true && ['Widget', 'Les deux'].includes(usage)\n  && (exp === null || (isFinite(exp) && exp + 86400000 > Date.now()));\nif (!ok) return [{ json: { ok: false, rowId: 0 } }];\nconst b = (k) => p[k] === true;\nconst types = ['Medico_social', 'Social', 'Penitentiaire', 'Administratif'].filter(b);\nreturn [{ json: {\n  ok: true, rowId: c.id,\n  caches: b('Contacts_caches'), contacts: b('Avec_contacts'),\n  d1: b('D1'), d2: b('D2'), x: types.length > 0,\n  types: types.map((k) => ({ Medico_social: 'Médico-social', Penitentiaire: 'Pénitentiaire' }[k] || k)),\n  secteurs: [b('Public') && 'Public', b('Prive') && 'Privé'].filter(Boolean),\n  ouverts: b('Ouverts'), fermes: b('Fermes'),\n} }];\n"
       }
     },
     {
@@ -211,7 +211,7 @@
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// Annuaire au format commun (seules les colonnes prévues sont transmises)\nconst COLS = ['Degre','Type_etab','Secteur','Contrat_prive','Etat','Commune','UAI','Sigle','Patronyme','Nom','Nom_court','Nom_court_commune','Nom_concatene','Circonscription','Circonscription_UAI','Dispositifs','Code_postal','Code_INSEE','Adresse','Tel_API','Mail_API','Contact_mail_gest','Date_ouverture','Date_fermeture','Date_maj','Latitude','Longitude','Commentaire'];\n// Contacts cachés : seulement pour les cibles autorisées\nconst caches = $('Vérifier cible').first().json.caches === true;\nconst cols = caches ? COLS.concat(['Mail_IEN', 'Mail_CPC_num', 'Mail_secretaire_circo', 'Mail_CPE']) : COLS;\n// Dispositifs : références remplacées par leurs codes\nconst codes = new Map($input.all().map((i) => [i.json.id, String(i.json.Code ?? '')]));\nconst dispositifs = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'number').map((x) => codes.get(x)).filter(Boolean).join(', ') : '');\nconst lignes = $('Lire Annuaire').all()\n  .map((i) => i.json)\n  .filter((r) => /^\\d{7}[A-Z]$/.test(String(r.UAI ?? '')))\n  .map((r) => Object.fromEntries(cols.map((k) => [k, k === 'Dispositifs' ? dispositifs(r[k]) : r[k] ?? null])));\nreturn [{ json: { lignes, caches } }];\n"
+        "jsCode": "// Annuaire au format commun, limité au preset de la cible (seules les colonnes prévues sont transmises)\nconst p = $('Vérifier cible').first().json;\nconst BASE = ['Degre','Type_etab','Secteur','Contrat_prive','Etat','Commune','UAI','Sigle','Patronyme','Nom','Nom_court','Nom_court_commune','Nom_concatene','Circonscription','Circonscription_UAI','Dispositifs','Code_postal','Code_INSEE','Adresse','Date_ouverture','Date_fermeture','Date_maj','Latitude','Longitude','Commentaire'];\nconst cols = BASE\n  .concat(p.contacts ? ['Tel_API', 'Mail_API', 'Contact_mail_gest'] : [])\n  .concat(p.caches ? ['Mail_IEN', 'Mail_CPC_num', 'Mail_secretaire_circo', 'Mail_CPE'] : []);\nconst garder = (r) => {\n  if (!/^\\d{7}[A-Z]$/.test(String(r.UAI ?? ''))) return false;\n  if (r.Secteur && !p.secteurs.includes(r.Secteur)) return false;\n  if (r.Etat === 'Fermé' ? !p.fermes : !p.ouverts) return false;\n  if (r.Degre === '1D') return p.d1;\n  if (r.Degre === '2D') return p.d2;\n  return p.x && p.types.includes(r.Type_etab);\n};\n// Dispositifs : références remplacées par leurs codes\nconst codes = new Map($input.all().map((i) => [i.json.id, String(i.json.Code ?? '')]));\nconst dispositifs = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'number').map((x) => codes.get(x)).filter(Boolean).join(', ') : '');\nconst lignes = $('Lire Annuaire').all()\n  .map((i) => i.json)\n  .filter(garder)\n  .map((r) => Object.fromEntries(cols.map((k) => [k, k === 'Dispositifs' ? dispositifs(r[k]) : r[k] ?? null])));\nreturn [{ json: { lignes, caches: p.caches, contacts: p.contacts, ouverts: p.ouverts, fermes: p.fermes } }];\n"
       }
     },
     {
@@ -298,6 +298,28 @@
           "name": "Compte de service Grist (Read)"
         }
       }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "docId": "ID_DOCUMENT_CENTRAL",
+        "tableId": "Exports",
+        "returnAll": true
+      },
+      "name": "Lire presets",
+      "type": "n8n-nodes-base.grist",
+      "typeVersion": 1,
+      "position": [
+        784,
+        -200
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "gristApi": {
+          "name": "Compte de service Grist (Read)"
+        }
+      }
     }
   ],
   "connections": {
@@ -327,7 +349,7 @@
       "main": [
         [
           {
-            "node": "Vérifier cible",
+            "node": "Lire presets",
             "type": "main",
             "index": 0
           }
@@ -419,6 +441,17 @@
         [
           {
             "node": "Format commun",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire presets": {
+      "main": [
+        [
+          {
+            "node": "Vérifier cible",
             "type": "main",
             "index": 0
           }
