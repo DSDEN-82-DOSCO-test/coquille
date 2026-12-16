@@ -5,7 +5,7 @@
 const raison = (e) => (e && e.message ? String(e.message).slice(0, 200) : 'accordez l\'accès complet au widget (panneau de droite).');
 
 const TABLE = 'Exports';
-const CASES = ['Actif', 'D1', 'D2', 'Medico_social', 'Social', 'Penitentiaire', 'Administratif', 'Public', 'Prive', 'Ouverts', 'Fermes', 'Avec_contacts', 'Contacts_caches'];
+const CASES = ['Actif', 'D1', 'D2', 'Medico_social', 'Social', 'Penitentiaire', 'Administratif', 'Public', 'Prive', 'Ouverts', 'Fermes', 'Communes', 'Avec_contacts', 'Contacts_caches'];
 const HORS = { Medico_social: 'médico-social', Social: 'social', Penitentiaire: 'pénitentiaire', Administratif: 'administratif' };
 
 const $ = (id) => document.getElementById(id);
@@ -26,7 +26,7 @@ function contenu(r) {
   const t = [r.D1 && '1D', r.D2 && '2D', ...Object.keys(HORS).filter((k) => r[k]).map((k) => HORS[k])].filter(Boolean);
   const s = [r.Public && 'public', r.Prive && 'privé'].filter(Boolean);
   const e = [r.Ouverts && 'ouverts', r.Fermes && 'fermés'].filter(Boolean);
-  return `${t.join(', ') || 'rien'} ; ${s.join(', ') || 'aucun secteur'} ; ${e.join(' et ') || 'aucun établissement'}${r.Avec_contacts ? ' ; contacts' : ''}${r.Contacts_caches ? ' ; contacts cachés' : ''}`;
+  return `${t.join(', ') || 'rien'} ; ${s.join(', ') || 'aucun secteur'} ; ${e.join(' et ') || 'aucun établissement'}${r.Communes ? ' ; communes sans école' : ''}${r.Avec_contacts ? ' ; contacts' : ''}${r.Contacts_caches ? ' ; contacts cachés' : ''}`;
 }
 
 const statut = (r) => (r.Actif ? 'Actif' : 'Désactivé');
@@ -125,7 +125,7 @@ async function enregistrer(ev) {
   if (!ok) { afficher('Indiquez le nom du preset.', 'erreur'); return; }
   const valeurs = { Libelle: libelle };
   for (const k of CASES) valeurs[k] = form.elements[k].checked;
-  if (!valeurs.Ouverts && !valeurs.Fermes) { afficher('Cochez Ouverts, Fermés ou les deux.', 'erreur'); return; }
+  if (!valeurs.Ouverts && !valeurs.Fermes && !valeurs.Communes) { afficher('Cochez Ouverts, Fermés ou Communes sans école.', 'erreur'); return; }
   if (choisi === NOUVEAU || !ligne().Table) valeurs.Table = nomTable(libelle);
   if (choisi === NOUVEAU) {
     const res = await agir([['AddRecord', TABLE, null, valeurs]], 'Preset créé.');
