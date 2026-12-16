@@ -12,10 +12,10 @@ Annuaire des établissements du département, centralisé dans un document Grist
 - `exports/` : page des presets (widget lié à `Exports`) : contenu servi aux accès, widget comme export.
 - `acces/` : second widget de la même page, lié à `Cibles` : accès à l'annuaire (widget, export .xlsx ou les deux).
 - `n8n/cloture-relations.json` : clôture automatique du lien précédent quand une relation commence.
-- `n8n/flux-cible.json` : fournit au widget d'une cible l'annuaire limité à son preset, sur présentation de son jeton.
+- `n8n/flux-cible.json` : fournit au widget d'une cible l'annuaire limité à ses presets, sur présentation de son jeton.
 - `n8n/envoi-lien.json` : envoi par e-mail du lien personnel selon l'usage (étapes d'installation du widget, lien .xlsx).
 - `n8n/suivi-cibles.json` : relance et désactivation annuelles des accès inactifs.
-- `n8n/export-xlsx.json` : lien de téléchargement .xlsx d'un accès, contenu selon son preset.
+- `n8n/export-xlsx.json` : lien de téléchargement .xlsx d'un accès, un par preset (`&p=`).
 
 ## Sources
 
@@ -72,7 +72,9 @@ API tabulaire data.gouv.fr, sans clé :
 | Exports | `Actif`, `Avec_contacts`, `Contacts_caches`, `D1`, `D2`, `Medico_social`, `Social`, `Penitentiaire`, `Administratif`, `Public`, `Prive`, `Ouverts`, `Fermes` | Booléen |
 | Exports | `X` | Formule : `$Medico_social or $Social or $Penitentiaire or $Administratif` |
 | Cibles | `Actif`, `Envoyer_modele` | Booléen |
-| Cibles | `Preset` | Référence → Exports (afficher `Libelle`) |
+| Cibles | `Preset` (libellé « Presets ») | Liste de références → Exports (afficher `Libelle`) |
+| Cibles | `Envoi_bilan` | Texte |
+| Exports | `Table` | Texte (rempli par la page des presets) |
 | Cibles | `Usage` | Choix : Widget, Export xlsx, Les deux |
 | Cibles | `Expire_le`, `Modele_envoye_le`, `Dernier_appel`, `Relance_le` | Date |
 | Cibles | `Jeton` | Formule à l'ajout d'une ligne : `UUID()` |
@@ -273,18 +275,19 @@ Le widget d'une cible qui perd l'autorisation vide ces colonnes à sa mise à jo
 
 ## Presets et accès
 
-Un preset (ligne de `Exports`, affichée « Exports (Presets) ») décrit le contenu servi ; chaque accès (ligne de `Cibles`) suit un preset, pour le widget de sa cible comme pour l'export .xlsx. Le filtrage est fait par n8n : rien hors preset ne quitte le document central.
+Un preset (ligne de `Exports`, affichée « Exports (Presets) ») décrit le contenu servi ; chaque accès (ligne de `Cibles`) suit un ou plusieurs presets : une table « Annuaire [preset] » par preset dans le widget de la cible, un lien .xlsx par preset pour l'export. Le filtrage est fait par n8n : rien hors preset ne quitte le document central.
 
 - `D1`, `D2` : 1er et 2d degré. `X` (automatique) : établissements hors degré, selon les types cochés (`Medico_social`, `Social`, `Penitentiaire`, `Administratif`).
 - `Public`, `Prive` : secteurs.
-- `Ouverts`, `Fermes` : établissements ouverts, fermés ou les deux. Le widget de la cible ne propose sous « Ajouter : » que les annuaires permis.
+- `Ouverts`, `Fermes` : établissements ouverts, fermés ou les deux.
+- `Table` : identifiant de la table créée chez les cibles (`Annuaire_` + nom du preset), fixé à la création ; renommer le preset ne le change pas.
 - `Avec_contacts` : téléphone et e-mails des établissements.
 - `Contacts_caches` : contacts cachés, pour le widget seulement ; jamais dans l'export.
 - Décocher `Actif` suspend tous les accès du preset (réponse 404).
 
 Page des presets : widget personnalisé, URL `<racine GitHub Pages>/Annuaire/exports/`, lié à `Exports`, accès complet. Elle affiche soit la liste (nom, contenu, état, nombre d'accès), soit le formulaire d'un preset ; la ligne n'est créée qu'au clic sur « Créer le preset ». Suppression avec confirmation.
 
-Page des accès : widget personnalisé, URL `<racine GitHub Pages>/Annuaire/acces/`, sur la même page, lié à `Cibles`, accès complet : filtre par preset, ajout en lot (une ligne par accès, « adresse » ou « nom ; adresse », avec preset, usage et expiration ; doublons ignorés), sélection puis Envoyer le lien, Appliquer preset, usage et expiration, Activer / désactiver, Renouveler le lien, Supprimer (confirmation sauf pour l'activation).
+Page des accès : widget personnalisé, URL `<racine GitHub Pages>/Annuaire/acces/`, sur la même page, lié à `Cibles`, accès complet : filtre par preset, ajout en lot (une ligne par accès, « adresse » ou « nom ; adresse », avec presets cochés, usage et expiration ; doublons ignorés), sélection puis Envoyer le lien, Appliquer presets, usage et expiration, Activer / désactiver, Renouveler le lien, Supprimer (confirmation sauf pour l'activation).
 
 ## Table Cibles
 
@@ -295,13 +298,14 @@ Une ligne par accès (affichée « Accès ») : un document Grist qui utilise le
 | `Actif` | décoché : le lien ne fonctionne plus |
 | `Nom` | libellé libre (document ou service, sans nom de personne) |
 | `Mail_contact` | adresse (fonctionnelle de préférence) qui reçoit le lien |
-| `Preset` | contenu servi (sans preset actif : lien refusé) |
+| `Preset` | presets servis (aucun actif : lien refusé) |
 | `Usage` | Widget, Export xlsx ou Les deux ; un jeton n'ouvre que l'usage prévu |
 | `Expire_le` | dernier jour de validité (vide : sans limite) |
 | `Jeton` | UUID propre à l'accès, contenu dans ses liens |
-| `Lien_export` | lien .xlsx (usage Export xlsx ou Les deux) |
+| `Lien_export` | liens .xlsx, un par preset actif (usage Export xlsx ou Les deux) |
 | `Envoyer_modele` | coché par la page des accès ; remis à faux après envoi |
 | `Modele_envoye_le` | date du dernier envoi du lien |
+| `Envoi_bilan` | compte rendu du dernier envoi : « Envoyé le … » ou « Non envoyé : » + motif |
 | `Dernier_appel` | date du dernier appel du widget ou du dernier téléchargement |
 | `Relance_le` | date de la dernière relance pour inactivité |
 
@@ -311,7 +315,9 @@ Formule de `Lien_export` :
 if $Usage not in ("Export xlsx", "Les deux") or not $Jeton:
   return ""
 base = (Parametres.lookupOne().Url_export or "").strip()
-return base + "?t=" + $Jeton if base.startswith("https://") else ""
+if not base.startswith("https://"):
+  return ""
+return "\n".join(base + "?t=" + $Jeton + "&p=" + str(p.id) for p in $Preset if p.Actif)
 ```
 
 Formule de `Statut` :
@@ -319,7 +325,7 @@ Formule de `Statut` :
 ```python
 if not $Actif:
   return "Désactivée"
-if not $Preset or not $Preset.Actif:
+if not any(p.Actif for p in $Preset):
   return "Sans preset actif"
 if $Expire_le and $Expire_le < TODAY():
   return "Expirée"
@@ -330,7 +336,7 @@ if (TODAY() - $Dernier_appel).days > 365:
 return "Active"
 ```
 
-Nouvel accès : l'ajouter dans la page des accès, le sélectionner puis « Envoyer le lien ». Un webhook Grist (table `Cibles`, colonne `Envoyer_modele`) déclenche `envoi-lien`, qui relit tout dans Grist et envoie selon l'usage le lien du widget (domaines autorisés seulement) et le lien .xlsx (copie à `Mail_reponse`). Pour le widget, le contact reçoit son lien personnel (`Url_widget#t=Jeton`) et les étapes : ajouter une page avec un widget personnalisé, coller le lien, accorder l'accès complet. Le widget ne crée aucune table d'office : la cible choisit, sous « Ajouter : », parmi les annuaires permis par son preset, chacun dans sa table : établissements ouverts et fermés (`Annuaire_etablissements`), ouverts (`Annuaire_etablissements_ouverts`), fermés (`Annuaire_etablissements_fermes`). Colonnes et libellés définis dans `COLONNES` de `widget.js` : `Tel_API` → Téléphone, `Mail_API` → Email établ, `Contact_mail_gest` → Email gest, vides si le preset exclut les contacts ; contacts cachés → Email IEN, CPC num, Secr. Circo, VieSco, seulement si le preset les inclut ; chaque table présente est mise à jour à chaque ouverture de la page. Chaque table retire les établissements sortis de son périmètre (changement d'état ou de preset) ; une référence vers une ligne retirée devient vide. `Commentaire` reprend les annotations du gestionnaire central destinées aux cibles (ex. « Établissement labellisé en 2025 ») : rien de confidentiel ni de nominatif. Les colonnes ajoutées par l'utilisateur ne sont jamais modifiées. L'ordre des colonnes est fixé à la création de la table : pour l'appliquer à une table existante, la supprimer puis relancer le widget.
+Nouvel accès : l'ajouter dans la page des accès, le sélectionner puis « Envoyer le lien ». Un webhook Grist (table `Cibles`, colonne `Envoyer_modele`) déclenche `envoi-lien`, qui relit tout dans Grist et envoie selon l'usage le lien du widget (domaines autorisés seulement) et les liens .xlsx (copie à `Mail_reponse`), puis écrit le compte rendu dans `Envoi_bilan` (envoyé, motif du refus ou échec de la messagerie). Pour le widget, le contact reçoit son lien personnel (`Url_widget#t=Jeton`) et les étapes : ajouter une page avec un widget personnalisé, coller le lien, accorder l'accès complet. Le widget ne crée aucune table d'office : la cible choisit, sous « Ajouter : », un ou plusieurs boutons « Annuaire [preset] », un par preset de son accès, chacun créant sa table (`Exports.Table`). Colonnes et libellés définis dans `COLONNES` de `widget.js` : `Tel_API` → Téléphone, `Mail_API` → Email établ, `Contact_mail_gest` → Email gest, vides si le preset exclut les contacts ; contacts cachés → Email IEN, CPC num, Secr. Circo, VieSco, seulement si le preset les inclut ; chaque table présente est mise à jour à chaque ouverture de la page. Chaque table retire les établissements sortis de son preset (changement d'état ou de réglage) ; une référence vers une ligne retirée devient vide. `Commentaire` reprend les annotations du gestionnaire central destinées aux cibles (ex. « Établissement labellisé en 2025 ») : rien de confidentiel ni de nominatif. Les colonnes ajoutées par l'utilisateur ne sont jamais modifiées. L'ordre des colonnes est fixé à la création de la table : pour l'appliquer à une table existante, la supprimer puis relancer le widget.
 
 Suivi annuel : le 1er juillet, les accès sans appel ni téléchargement depuis 12 mois sont relancés par e-mail ; le 31 août, ceux restés sans appel sont désactivés. Le gestionnaire reçoit un bilan. La suppression des lignes reste manuelle ; pour réactiver un accès, recocher `Actif`.
 
@@ -342,7 +348,7 @@ Pas de sauvegarde externe : les données publiques se rechargent depuis data.gou
 
 - Contenu filtré par n8n selon le preset de chaque accès ; contacts cachés exclus des exports .xlsx, transmis au seul widget dont le preset les inclut.
 - Aucun accès aux documents cibles : le widget lit l'annuaire et écrit uniquement dans sa propre table.
-- Webhook du flux cible : lecture seule, jeton UUID actif d'usage Widget ou Les deux requis, transmis dans le corps de la requête (jamais dans l'URL) ; CORS limité à l'origine du widget ; exécutions réussies non conservées.
+- Webhook du flux cible : lecture seule, jeton UUID actif d'usage Widget ou Les deux requis (refus : 404 avec la seule adresse fonctionnelle `Mail_reponse`), transmis dans le corps de la requête (jamais dans l'URL) ; CORS limité à l'origine du widget ; exécutions réussies non conservées.
 - Widget : jeton lu dans l'ancre de l'URL (non transmis à l'hébergeur), politique de sécurité du contenu restrictive, données contrôlées (UAI, types, longueur) et affichées sans HTML.
 - Webhook d'envoi du lien : n'utilise que les identifiants de lignes reçus, relit tout depuis Grist et n'envoie le lien du widget qu'aux domaines autorisés.
 - Webhook d'export, en lecture seule, accessible uniquement avec le jeton UUID d'un accès actif, non expiré, d'usage Export xlsx ou Les deux ; jeton révocable dans Grist ; exécutions réussies non conservées.

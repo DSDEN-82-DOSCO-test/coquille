@@ -1,2 +1,2 @@
-Actif,Nom,Mail_contact,Preset,Usage,Expire_le,Jeton,Envoyer_modele,Modele_envoye_le,Dernier_appel,Relance_le
-false,Exemple (à remplacer),,,Widget,,,false,,,
+Actif,Nom,Mail_contact,Preset,Usage,Expire_le,Jeton,Envoyer_modele,Modele_envoye_le,Envoi_bilan,Dernier_appel,Relance_le
+false,Exemple (à remplacer),,,Widget,,,false,,,,

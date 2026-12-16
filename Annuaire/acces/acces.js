@@ -20,13 +20,14 @@ let aConfirmer = null;
 
 const sec = (v) => (v instanceof Date ? v.getTime() / 1000 : typeof v === 'number' ? v : null);
 const enClair = (v) => { const s = sec(v); return s ? new Date(s * 1000).toLocaleDateString('fr-FR', { timeZone: 'UTC' }) : ''; };
-const ref = (v) => (typeof v === 'number' ? v : Array.isArray(v) && v[0] === 'R' ? v[2] : 0) || 0;
+// Liste de références Grist (['L', id, …]) ou référence simple
+const refs = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'number') : typeof v === 'number' && v ? [v] : []);
 const preset = (id) => presets.find((p) => p.id === id);
 const visibles = () => {
   const f = $('filtre').value;
-  if (f === SANS) return acces.filter((a) => !preset(ref(a.Preset)));
+  if (f === SANS) return acces.filter((a) => !refs(a.Preset).some(preset));
   if (f === TOUS || !f) return acces;
-  return acces.filter((a) => ref(a.Preset) === Number(f));
+  return acces.filter((a) => refs(a.Preset).includes(Number(f)));
 };
 
 // Tables lues en entier, sans dépendre de la liaison ni des filtres de la page
@@ -53,12 +54,22 @@ async function lire() {
   f.replaceChildren();
   option(f, TOUS, 'Tous les accès');
   for (const p of presets) option(f, String(p.id), 'Preset : ' + nom(p));
-  if (acces.some((a) => !preset(ref(a.Preset)))) option(f, SANS, '(accès sans preset)');
+  if (acces.some((a) => !refs(a.Preset).some(preset))) option(f, SANS, '(accès sans preset)');
   if ([...f.options].some((o) => o.value === avantF)) f.value = avantF;
-  const s = $('preset'), avantS = s.value;
-  s.replaceChildren();
-  for (const p of presets) option(s, String(p.id), nom(p));
-  if ([...s.options].some((o) => o.value === avantS)) s.value = avantS;
+  // Cases des presets, cochées conservées
+  const zone = $('presets');
+  const avant = new Set(choisis());
+  zone.querySelectorAll('label').forEach((l) => l.remove());
+  for (const p of presets) {
+    const l = document.createElement('label');
+    l.className = 'case';
+    const c = document.createElement('input');
+    c.type = 'checkbox';
+    c.value = String(p.id);
+    c.checked = avant.has(p.id);
+    l.append(c, ' ' + nom(p));
+    zone.appendChild(l);
+  }
   $('ajouter').disabled = !presets.length;
   if (!presets.length) afficher('Créez d\'abord un preset dans la page des exports.');
 }
@@ -78,10 +89,11 @@ function lister() {
     c.addEventListener('change', () => { if (c.checked) coches.add(a.id); else coches.delete(a.id); boutons(); });
     td0.appendChild(c);
     tr.appendChild(td0);
-    const p = preset(ref(a.Preset));
-    const statut = a.Envoyer_modele ? 'Envoi en cours' : String(a.Statut || (a.Actif ? 'Active' : 'Désactivée'));
-    for (const v of [a.Nom || '', a.Mail_contact || '', p ? p.Libelle : '(aucun)', a.Usage || 'Widget', statut,
-      enClair(a.Modele_envoye_le) || 'jamais', enClair(a.Dernier_appel) || 'jamais']) {
+    const noms = refs(a.Preset).map(preset).filter(Boolean).map((p) => p.Libelle).join(', ');
+    const statut = String(a.Statut || (a.Actif ? 'Active' : 'Désactivée'));
+    const envoi = a.Envoyer_modele ? 'Envoi en cours' : String(a.Envoi_bilan || (enClair(a.Modele_envoye_le) ? 'Envoyé le ' + enClair(a.Modele_envoye_le) : 'jamais'));
+    for (const v of [a.Nom || '', a.Mail_contact || '', noms || '(aucun)', a.Usage || 'Widget', statut,
+      envoi, enClair(a.Dernier_appel) || 'jamais']) {
       const td = document.createElement('td');
       td.textContent = v;
       tr.appendChild(td);
@@ -108,16 +120,18 @@ async function agir(actions, ok) {
   }
 }
 
-// Réglages communs du formulaire : preset, usage, expiration
+const choisis = () => [...document.querySelectorAll('#presets input:checked')].map((c) => Number(c.value)).filter((id) => preset(id));
+
+// Réglages communs du formulaire : presets, usage, expiration
 function reglages() {
-  const p = Number($('preset').value);
+  const p = choisis();
   const u = $('usage').value;
   const v = $('expire').value;
   const exp = v ? Date.parse(v + 'T00:00:00Z') / 1000 : null;
-  if (!preset(p)) { afficher('Choisissez un preset.', 'erreur'); return null; }
+  if (!p.length) { afficher('Cochez au moins un preset.', 'erreur'); return null; }
   if (!USAGES.includes(u)) { afficher('Choisissez un usage.', 'erreur'); return null; }
   if (v && !Number.isFinite(exp)) { afficher('Date d\'expiration invalide.', 'erreur'); return null; }
-  return { Preset: p, Usage: u, Expire_le: exp };
+  return { Preset: ['L', ...p], Usage: u, Expire_le: exp };
 }
 
 async function ajouter(ev) {
@@ -134,9 +148,9 @@ async function ajouter(ev) {
   }
   if (!saisies.length || fausses.length) { afficher(fausses.length ? `Adresses invalides : ${fausses.join(', ')}` : 'Saisissez au moins une adresse.', 'erreur'); return; }
   if (saisies.length > MAX_AJOUT) { afficher(`${MAX_AJOUT} accès au plus par ajout.`, 'erreur'); return; }
-  // Doublon : même adresse, même preset et même usage
-  const cle = (m) => `${m}|${r.Preset}|${r.Usage}`;
-  const deja = new Set(acces.map((a) => `${String(a.Mail_contact || '').toLowerCase()}|${ref(a.Preset)}|${a.Usage || 'Widget'}`));
+  // Doublon : même adresse, mêmes presets et même usage
+  const cle = (m) => `${m}|${r.Preset.slice(1).sort().join(',')}|${r.Usage}`;
+  const deja = new Set(acces.map((a) => `${String(a.Mail_contact || '').toLowerCase()}|${refs(a.Preset).sort().join(',')}|${a.Usage || 'Widget'}`));
   const vus = new Set();
   const nouveaux = saisies.filter((s) => !deja.has(cle(s.mail)) && !vus.has(s.mail) && vus.add(s.mail));
   if (!nouveaux.length) { afficher('Ces accès existent déjà.'); return; }
@@ -165,7 +179,7 @@ function surSelection(champs, ok) {
 
 function envoyer() {
   const prets = [...coches].map((id) => acces.find((a) => a.id === id))
-    .filter((a) => a && a.Actif && preset(ref(a.Preset))?.Actif);
+    .filter((a) => a && a.Actif && refs(a.Preset).some((id) => preset(id)?.Actif));
   if (!prets.length) { afficher('Aucun accès actif avec un preset actif dans la sélection.', 'erreur'); return; }
   const ids = prets.map((a) => a.id);
   confirmer(() => agir([['BulkUpdateRecord', TABLE, ids, { Envoyer_modele: ids.map(() => true) }]],
@@ -178,7 +192,7 @@ function appliquer() {
   const n = coches.size;
   confirmer(() => surSelection((ids) => ({
     Preset: ids.map(() => r.Preset), Usage: ids.map(() => r.Usage), Expire_le: ids.map(() => r.Expire_le),
-  }), 'Réglages appliqués.'), `Appliquer le preset « ${preset(r.Preset).Libelle} », l'usage « ${r.Usage} » et l'expiration à ${n} accès ?`);
+  }), 'Réglages appliqués.'), `Appliquer les presets « ${r.Preset.slice(1).map((id) => preset(id).Libelle).join(', ')} », l'usage « ${r.Usage} » et l'expiration à ${n} accès ?`);
 }
 
 function demarrer() {
@@ -193,7 +207,7 @@ function demarrer() {
     if ($('etat').textContent === 'Chargement…' || $('etat').textContent.startsWith('Liez')) afficher('');
   });
   // Presets créés entre-temps dans la page des exports
-  for (const id of ['filtre', 'preset']) $(id).addEventListener('focus', () => lire().catch(() => {}));
+  $('filtre').addEventListener('focus', () => lire().catch(() => {}));
   $('filtre').addEventListener('change', () => { coches.clear(); confirmer(null); lister(); });
   $('ajout').addEventListener('submit', ajouter);
   $('tous').addEventListener('change', () => { coches = $('tous').checked ? new Set(visibles().map((a) => a.id)) : new Set(); lister(); });
