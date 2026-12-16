@@ -2,7 +2,7 @@
 'use strict';
 
 const TABLE = 'Exports';
-const CASES = ['Actif', 'D1', 'D2', 'Medico_social', 'Social', 'Penitentiaire', 'Administratif', 'Public', 'Prive', 'Avec_contacts'];
+const CASES = ['Actif', 'D1', 'D2', 'Medico_social', 'Social', 'Penitentiaire', 'Administratif', 'Public', 'Prive', 'Ouverts', 'Fermes', 'Avec_contacts'];
 const HORS = { Medico_social: 'médico-social', Social: 'social', Penitentiaire: 'pénitentiaire', Administratif: 'administratif' };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -27,7 +27,8 @@ const lienValide = (r) => {
 function contenu(r) {
   const t = [r.D1 && '1D', r.D2 && '2D', ...Object.keys(HORS).filter((k) => r[k]).map((k) => HORS[k])].filter(Boolean);
   const s = [r.Public && 'public', r.Prive && 'privé'].filter(Boolean);
-  return `${t.join(', ') || 'rien'} ; ${s.join(', ') || 'aucun secteur'}${r.Avec_contacts ? ' ; contacts' : ''}`;
+  const e = [r.Ouverts && 'ouverts', r.Fermes && 'fermés'].filter(Boolean);
+  return `${t.join(', ') || 'rien'} ; ${s.join(', ') || 'aucun secteur'} ; ${e.join(' et ') || 'aucun établissement'}${r.Avec_contacts ? ' ; contacts' : ''}`;
 }
 
 function statut(r) {
@@ -39,7 +40,7 @@ function statut(r) {
 
 // Deux vues : la liste des modèles, ou le formulaire d'un modèle (choisi = id, NOUVEAU ou null)
 const NOUVEAU = 'nouveau';
-const DEFAUTS = { Libelle: '', Actif: true, Expire_le: null, D1: true, D2: true, Public: true, Prive: true };
+const DEFAUTS = { Libelle: '', Actif: true, Expire_le: null, D1: true, D2: true, Public: true, Prive: true, Ouverts: true, Fermes: true };
 
 function vue() {
   const edition = choisi !== null;
@@ -131,6 +132,7 @@ async function enregistrer(ev) {
   if (v && !Number.isFinite(exp)) { afficher('Date d\'expiration invalide.', 'erreur'); return; }
   const valeurs = { Libelle: libelle, Expire_le: exp };
   for (const k of CASES) valeurs[k] = form.elements[k].checked;
+  if (!valeurs.Ouverts && !valeurs.Fermes) { afficher('Cochez Ouverts, Fermés ou les deux.', 'erreur'); return; }
   if (choisi === NOUVEAU) {
     // Le jeton est créé par la formule UUID() de la colonne
     const res = await agir([['AddRecord', TABLE, null, valeurs]], 'Modèle créé.');

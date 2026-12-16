@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="../reglages/reglages.css?v=2">
   <link rel="stylesheet" href="exports.css?v=2">
   <script src="https://grist.numerique.gouv.fr/grist-plugin-api.js"></script>
-  <script src="exports.js?v=4" defer></script>
+  <script src="exports.js?v=5" defer></script>
 </head>
 <body>
   <h1>Exports .xlsx de l'annuaire</h1>
@@ -48,8 +48,11 @@
         <label class="case"><input name="Public" type="checkbox"> Public</label>
         <label class="case"><input name="Prive" type="checkbox"> Privé</label>
       </fieldset>
+      <fieldset><legend>Établissements</legend>
+        <label class="case"><input name="Ouverts" type="checkbox"> Ouverts</label>
+        <label class="case"><input name="Fermes" type="checkbox"> Fermés</label>
+      </fieldset>
       <label class="case"><input name="Avec_contacts" type="checkbox"> Avec téléphone et e-mails (jamais les contacts cachés)</label>
-      <p class="mention">Les établissements fermés sont toujours inclus (colonnes État et Date de fermeture).</p>
     </section>
     <section id="bloc-lien">
       <h2>Lien</h2>
