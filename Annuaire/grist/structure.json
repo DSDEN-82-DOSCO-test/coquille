@@ -157,7 +157,7 @@
      "id": "Type_etab",
      "fields": {
       "type": "Choice",
-      "widgetOptions": "{\"choices\": [\"Ecole\", \"Collège\", \"Lycée\", \"Médico-social\", \"Pénitentiaire\", \"Social\", \"Administratif\", \"À classer\"]}"
+      "widgetOptions": "{\"choices\": [\"Ecole\", \"Collège\", \"Lycée\", \"Médico-social\", \"Pénitentiaire\", \"Social\", \"Administratif\", \"À classer\", \"Commune sans école\"]}"
      }
     },
     {
@@ -342,7 +342,7 @@
      "fields": {
       "type": "Bool",
       "isFormula": true,
-      "formula": "len($UAI or \"\") == 8 and $UAI[:7].isdigit() and $UAI[7].isupper()"
+      "formula": "$Type_etab == \"Commune sans école\" or (len($UAI or \"\") == 8 and $UAI[:7].isdigit() and $UAI[7].isupper())"
      }
     },
     {
@@ -350,7 +350,7 @@
      "fields": {
       "type": "Text",
       "isFormula": true,
-      "formula": "# Commune omise pour les services administratifs\ncommune = \"\" if $Type_etab == \"Administratif\" else ($Commune or \"\").strip().upper()\nreturn \" - \".join(x for x in [commune, $Nom_court, $UAI] if x)",
+      "formula": "# Commune omise pour les services administratifs\nif $Type_etab == \"Commune sans école\":\n  return \" - \".join(x for x in [$Commune, \"Commune sans école\", $Code_INSEE] if x)\ncommune = \"\" if $Type_etab == \"Administratif\" else ($Commune or \"\").strip().upper()\nreturn \" - \".join(x for x in [commune, $Nom_court, $UAI] if x)",
       "label": "Nom concaténé"
      }
     },
@@ -359,7 +359,7 @@
      "fields": {
       "type": "Text",
       "isFormula": true,
-      "formula": "import re, unicodedata\nnom = ($Nom or \"\").strip()\ncle = unicodedata.normalize(\"NFKD\", nom).encode(\"ascii\", \"ignore\").decode().lower()\n# Sigle + Patronyme ; à défaut Sigle seul (nom réduit au type) ou Sigle + Nom\nif $Patronyme:\n  return \" \".join(x for x in [$Sigle, $Patronyme] if x)\nif $Sigle and (nom.upper() == ($Nature or \"\").upper() or re.match(r\"(ecole|college|lycee|section|maison familiale|institut medico|itep|institut d.education motrice)\", cle)):\n  return $Sigle\nreturn \" \".join(x for x in [$Sigle, nom] if x)",
+      "formula": "if $Type_etab == \"Commune sans école\":\n  return $Commune\nimport re, unicodedata\nnom = ($Nom or \"\").strip()\ncle = unicodedata.normalize(\"NFKD\", nom).encode(\"ascii\", \"ignore\").decode().lower()\n# Sigle + Patronyme ; à défaut Sigle seul (nom réduit au type) ou Sigle + Nom\nif $Patronyme:\n  return \" \".join(x for x in [$Sigle, $Patronyme] if x)\nif $Sigle and (nom.upper() == ($Nature or \"\").upper() or re.match(r\"(ecole|college|lycee|section|maison familiale|institut medico|itep|institut d.education motrice)\", cle)):\n  return $Sigle\nreturn \" \".join(x for x in [$Sigle, nom] if x)",
       "label": "Nom court"
      }
     },
@@ -368,7 +368,7 @@
      "fields": {
       "type": "Text",
       "isFormula": true,
-      "formula": "# Nom court + commune (entre parenthèses s'il y a un patronyme), sans commune pour les services administratifs\ncommune = \"\" if $Type_etab == \"Administratif\" else ($Commune or \"\").strip()\nif commune and $Patronyme:\n  commune = \"(%s)\" % commune\nreturn \" \".join(x for x in [$Nom_court, commune] if x)",
+      "formula": "# Nom court + commune (entre parenthèses s'il y a un patronyme), sans commune pour les services administratifs\nif $Type_etab == \"Commune sans école\":\n  return $Commune\ncommune = \"\" if $Type_etab == \"Administratif\" else ($Commune or \"\").strip()\nif commune and $Patronyme:\n  commune = \"(%s)\" % commune\nreturn \" \".join(x for x in [$Nom_court, commune] if x)",
       "label": "Nom court (avec commune)"
      }
     },
@@ -665,6 +665,14 @@
      "fields": {
       "type": "Bool",
       "label": "Fermés"
+     }
+    },
+    {
+     "id": "Communes",
+     "fields": {
+      "type": "Bool",
+      "label": "Communes sans école",
+      "untieColIdFromLabel": true
      }
     },
     {

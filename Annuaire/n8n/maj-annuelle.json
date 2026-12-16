@@ -546,6 +546,52 @@
           "name": "Compte de service (Editeur)"
         }
       }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Communes du département sans école publique du 1er degré ouverte : une ligne chacune (UAI générique, clé = code INSEE)\nconst txt = (v) => (v === null || v === undefined ? '' : String(v).trim().slice(0, 300));\nconst sec = (iso) => { const m = /^(\\d{4})-(\\d{2})-(\\d{2})/.exec(txt(iso)); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / 1000 : null; };\nconst auj = sec($now.toISODate());\nconst UAI_COMMUNE = $('Valider paramètres').first().json.dept + '00000';\nconst TYPE = 'Commune sans école';\nconst INSEE_RE = /^(\\d{5}|2[AB]\\d{3})$/;\nconst communes = $('Récupérer communes').all().map((i) => i.json).filter((c) => INSEE_RE.test(txt(c.code)) && txt(c.nom));\n// Liste des communes indisponible : rien n'est modifié\nif (!communes.length) return [];\nconst annuaire = $input.all().map((i) => i.json);\nconst avecEcole = new Set(annuaire.filter((r) => r.Degre === '1D' && r.Type_etab === 'Ecole' && r.Secteur === 'Public' && r.Etat !== 'Fermé').map((r) => txt(r.Code_INSEE)));\nconst existant = new Map(annuaire.filter((r) => r.Type_etab === TYPE).map((r) => [txt(r.Code_INSEE), r]));\nconst out = [];\nfor (const c of communes) {\n  const code = txt(c.code);\n  const nom = txt(c.nom).toLocaleUpperCase('fr-FR');\n  const e = existant.get(code);\n  if (e && txt(e.Source).toLowerCase() === 'manuelle') continue;\n  if (!avecEcole.has(code)) {\n    if (!e || e.Etat === 'Fermé' || e.Nom !== nom) {\n      out.push({ UAI: UAI_COMMUNE, Code_INSEE: code, Nom: nom, Commune: nom, Degre: 'N/A', Type_etab: TYPE, Etat: 'Ouvert', Date_fermeture: null, Source: 'API', Date_maj: auj });\n    }\n  } else if (e && e.Etat !== 'Fermé') {\n    // La commune a de nouveau une école publique : ligne conservée mais fermée\n    out.push({ UAI: UAI_COMMUNE, Code_INSEE: code, Etat: 'Fermé', Date_fermeture: auj, Date_maj: auj });\n  }\n}\nreturn out.map((json) => ({ json }));\n"
+      },
+      "name": "Communes sans école",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2144,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "docId": "ID_DOCUMENT_CENTRAL",
+        "tableId": "Annuaire",
+        "upsertCriteria": {
+          "properties": [
+            {
+              "fieldId": "UAI",
+              "fieldValue": "={{ $json.UAI }}"
+            },
+            {
+              "fieldId": "Code_INSEE",
+              "fieldValue": "={{ $json.Code_INSEE }}"
+            }
+          ]
+        },
+        "onMany": "first",
+        "dataToSend": "autoMapInputs"
+      },
+      "name": "Mettre à jour communes",
+      "type": "n8n-nodes-base.grist",
+      "typeVersion": 1,
+      "position": [
+        2368,
+        720
+      ],
+      "credentials": {
+        "gristApi": {
+          "name": "Compte de service (Editeur)"
+        }
+      }
     }
   ],
   "connections": {
@@ -653,6 +699,11 @@
         [
           {
             "node": "Lire relations",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Communes sans école",
             "type": "main",
             "index": 0
           }
@@ -795,6 +846,17 @@
         [
           {
             "node": "Écrire erreur",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Communes sans école": {
+      "main": [
+        [
+          {
+            "node": "Mettre à jour communes",
             "type": "main",
             "index": 0
           }

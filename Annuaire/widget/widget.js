@@ -23,7 +23,10 @@ const COLONNES = [
   ['Latitude', 'Latitude', 'Numeric'], ['Longitude', 'Longitude', 'Numeric'], ['Commentaire', 'Commentaire', 'Text'],
 ];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const UAI_RE = /^\d{7}[A-Z]$/;
+// Clé d'une ligne : UAI, ou « C » + code INSEE pour les communes sans école (UAI générique)
+const CLE_RE = /^(\d{7}[A-Z]|C(\d{5}|2[AB]\d{3}))$/;
+const COMMUNE = 'Commune sans école';
+const cle = (type, uai, insee) => (type === COMMUNE ? 'C' + String(insee ?? '') : String(uai ?? ''));
 const LOT = 500;
 
 const etat = document.getElementById('etat');
@@ -63,7 +66,10 @@ async function lireAnnuaire() {
   if (!data || !Array.isArray(data.lignes) || !Array.isArray(data.presets)) throw new Error('Réponse inattendue.');
   // Lignes brutes, puis une vue par preset (UAI retenus, contacts permis), filtrage fait par n8n
   const brutes = new Map();
-  for (const r of data.lignes) if (r && UAI_RE.test(String(r.UAI))) brutes.set(r.UAI, r);
+  for (const r of data.lignes) {
+    const k = r ? cle(r.Type_etab, r.UAI, r.Code_INSEE) : '';
+    if (CLE_RE.test(k)) brutes.set(k, r);
+  }
   return data.presets.filter((p) => p && TABLE_RE.test(String(p.table)) && Array.isArray(p.uai)).slice(0, 20).map((p) => {
     const permis = (k) => !k || (k === 'cache' ? p.caches === true : p.contacts === true);
     const lignes = new Map();
@@ -114,12 +120,13 @@ async function majTable(t, tables) {
   const local = await grist.docApi.fetchTable(t.id);
   // Contacts déjà présents mais plus autorisés : vidés
   const cles = COLONNES.map((c) => c[0]).filter((k) => k in local);
-  const index = new Map((local.UAI || []).map((u, i) => [u, i]));
+  const cleLocale = (i) => cle(local.Type_etab?.[i], local.UAI?.[i], local.Code_INSEE?.[i]);
+  const index = new Map((local.id || []).map((_, i) => [cleLocale(i), i]));
   const gardes = new Set();
   const ajouts = [], majIds = [], majs = [];
-  for (const [uai, ligne] of source) {
-    gardes.add(uai);
-    const i = index.get(uai);
+  for (const [k, ligne] of source) {
+    gardes.add(k);
+    const i = index.get(k);
     if (i === undefined) { ajouts.push(ligne); continue; }
     if (cles.some((k) => (local[k][i] ?? null) !== ligne[k])) {
       majIds.push(local.id[i]);
@@ -130,7 +137,7 @@ async function majTable(t, tables) {
   await enLots(t.id, 'BulkUpdateRecord', majIds, majs, cles);
   // Lignes sorties du preset (changement d'état ou de réglage) retirées, sauf réponse vide
   if (source.size) {
-    const retraits = (local.UAI || []).map((u, i) => [u, local.id[i]]).filter(([u]) => !gardes.has(u)).map(([, id]) => id);
+    const retraits = (local.id || []).filter((_, i) => !gardes.has(cleLocale(i)));
     for (let i = 0; i < retraits.length; i += LOT) {
       await grist.docApi.applyUserActions([['BulkRemoveRecord', t.id, retraits.slice(i, i + LOT)]]);
     }
@@ -174,7 +181,7 @@ async function mettreAJour(ajout) {
     afficher('Mise à jour en cours…');
     const bilan = [];
     for (const t of cibles) bilan.push(`${t.nom} : ${await majTable(t, tables)}`);
-    afficher(`Annuaire à jour (${bilan.join(' ; ')} établissements).`, 'ok');
+    afficher(`Annuaire à jour (${bilan.join(' ; ')} lignes).`, 'ok');
   } catch (e) {
     afficher(e && e.message ? e.message : 'Erreur inattendue.', 'erreur');
   } finally {
