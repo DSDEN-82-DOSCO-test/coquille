@@ -5,7 +5,7 @@ Annuaire des établissements du département, centralisé dans un document Grist
 ## Contenu
 
 - `grist/structure.json` : création de toutes les tables du document central en un appel ; `grist/donnees-initiales.json` : lignes de `Parametres` et `Dispositifs`.
-- `grist/*.csv` : modèles des tables du document central (`Parametres`, `Annuaire`, `Regroupements`, `Relations`, `Dispositifs`, `Exports`, `Cibles`, `Journal_sauvegardes`).
+- `grist/*.csv` : modèles des tables du document central (`Parametres`, `Annuaire`, `Regroupements`, `Relations`, `Dispositifs`, `Exports`, `Cibles`).
 - `n8n/maj-annuelle.json` : mise à jour annuelle (1er septembre, 3 h) de `Annuaire` et du rattachement daté des écoles à leur circonscription (`Relations`).
 - `widget/` : widget personnalisé Grist installé dans chaque document cible (publié par GitHub Pages).
 - `reglages/` : page de réglages du document central (widget lié à `Parametres`) : saisie contrôlée des paramètres et importation manuelle depuis l'API.
@@ -37,9 +37,7 @@ API tabulaire data.gouv.fr, sans clé :
 | Table | Colonnes | Type |
 |---|---|---|
 | Parametres | `Code_departement`, `Prefixe_UAI`, `Mail_expediteur`, `Mail_reponse`, `Domaines_mail`, `Url_widget`, `UAI_exclus` | Texte |
-| Parametres | `Seuil_sauvegarde_jours` | Entier |
 | Parametres | `Date_observation` | Date (vide : aujourd'hui) |
-| Parametres | `Temoin_sauvegarde` (à ajouter) | Formule : voir « Sauvegardes » |
 | Parametres | `Import_demande` | Booléen (coché par la page de réglages) |
 | Parametres | `Import_etat` | Choix : Demandé, En cours, Terminé, Erreur |
 | Parametres | `Import_date` | Date et heure |
@@ -82,11 +80,9 @@ API tabulaire data.gouv.fr, sans clé :
 | Cibles | `Jeton` | Formule à l'ajout d'une ligne : `UUID()` |
 | Cibles | `Statut` (à ajouter) | Formule : voir « Table Cibles » |
 | Cibles | `Bouton_envoi` (à ajouter) | Formule : `{"button": "Envoyer le lien", "description": "Envoie au contact le lien du widget", "actions": [["UpdateRecord", "Cibles", $id, {"Envoyer_modele": True}]]}` |
-| Journal_sauvegardes | `Date` / `Statut` | Date / Choix : Réussie, Échec |
-| Journal_sauvegardes | `Fichiers`, `Detail` | Texte |
 
    `Exports.Lien` : `"<URL du webhook>?t=" + $Jeton`. `Jeton` (Exports, Cibles) et `Lien` sont en gris. Pour copier un lien d'un clic, ajouter le widget personnalisé `copier-lien/` lié à `Exports` (accès en lecture, colonne associée `Lien`). Valeurs par défaut conseillées : `D1`, `D2`, `Public`, `Prive` cochés. En import CSV : `Regroupements` avant `Relations`, `Code` en Texte, lignes d'exemple à supprimer.
-2. Renseigner `Parametres` : `Code_departement` sur 3 caractères (ex. `082`, `02A`) ; `Prefixe_UAI`, 3 premiers chiffres des UAI du département (ex. `082`, `620` pour la Corse-du-Sud, `720` pour la Haute-Corse) ; adresse d'expédition et adresse de réponse du gestionnaire (fonctionnelles, la seconde reçoit aussi le bilan annuel) ; domaines de messagerie autorisés, séparés par des virgules ; adresse publique du widget ; seuil d'alerte du témoin de sauvegarde, en jours (8 conseillé) ; `Date_observation` vide, sauf pour consulter le réseau à une autre date.
+2. Renseigner `Parametres` : `Code_departement` sur 3 caractères (ex. `082`, `02A`) ; `Prefixe_UAI`, 3 premiers chiffres des UAI du département (ex. `082`, `620` pour la Corse-du-Sud, `720` pour la Haute-Corse) ; adresse d'expédition et adresse de réponse du gestionnaire (fonctionnelles, la seconde reçoit aussi le bilan annuel) ; domaines de messagerie autorisés, séparés par des virgules ; adresse publique du widget ; `Date_observation` vide, sauf pour consulter le réseau à une autre date.
 3. Dans les paramètres du document, créer un webhook Grist : table `Cibles`, événements `add` et `update`, colonne de déclenchement `Envoyer_modele`, URL du webhook du workflow `envoi-lien`. Créer un webhook pour l'importation manuelle : table `Parametres`, événement `update`, colonne de déclenchement `Import_demande`, URL du webhook « Webhook Grist Parametres » du workflow `maj-annuelle`. Créer un autre webhook : table `Relations`, événements `add` et `update`, sans colonne de déclenchement, URL du webhook du workflow `cloture-relations`.
 4. Importer les workflows dans n8n, choisir les identifiants Grist (lecture pour les lectures, éditeur pour les écritures), remplacer `ID_DOCUMENT_CENTRAL` par l'identifiant du document central et les chemins des webhooks par des UUID. Reporter le chemin du webhook `flux-cible` dans `widget/widget.js` et l'origine de publication du widget dans l'option CORS de ce webhook.
 
@@ -332,27 +328,7 @@ Suivi annuel : le 1er juillet, les cibles sans appel depuis 12 mois sont relanc�
 
 ## Sauvegardes
 
-Le document central est sauvegardé par le workflow de sauvegarde commun aux documents Grist des différents sujets :
-
-- chaque dimanche à 2 h, document complet (.grist) et export .xlsx déposés sur le Nuage apps.education.fr (compte dédié, dossier non partagé) ;
-- conservation : toutes les sauvegardes de moins d'un mois, puis une par mois jusqu'à 12 mois ;
-- chaque passage ajoute une ligne à `Journal_sauvegardes` ; un échec est signalé par e-mail à l'administrateur ;
-- test de restauration chaque trimestre dans un document de test.
-
-Pas de copie de secours pour les gestionnaires : les données publiques se rechargent depuis data.gouv.fr et chaque cible garde ses tables d'annuaire. La sauvegarde protège les saisies manuelles, `Cibles` et `Exports`, qui contiennent des jetons : le dossier du Nuage n'est jamais partagé.
-
-Formule de `Temoin_sauvegarde` (mettre la cellule en rouge quand elle ne commence pas par « Dernière ») :
-
-```python
-ok = [r.Date for r in Journal_sauvegardes.all if r.Statut == "Réussie" and r.Date]
-if not ok:
-  return "Aucune sauvegarde"
-d = max(ok)
-txt = "Dernière sauvegarde réussie le " + d.strftime("%d/%m/%Y")
-return "En retard : " + txt.lower() if (TODAY() - d).days > $Seuil_sauvegarde_jours else txt
-```
-
-Restauration : importer le .grist comme nouveau document, vérifier, puis reporter son identifiant dans les workflows n8n.
+Pas de sauvegarde externe : les données publiques se rechargent depuis data.gouv.fr et chaque cible garde ses tables d'annuaire. L'historique des versions de Grist suffit pour les saisies manuelles.
 
 ## Sécurité
 
@@ -366,4 +342,3 @@ Restauration : importer le .grist comme nouveau document, vérifier, puis report
 - Page de réglages : aucune donnée hors du document central, valeurs contrôlées avant écriture.
 - Clés Grist uniquement dans les identifiants n8n.
 - Valeurs vérifiées avant écriture (format UAI, code département, liste fermée de colonnes) ; cellules commençant par `= + - @` neutralisées dans l'export.
-- Sauvegarde : identifiant n8n dédié, en lecture sur le document et en écriture sur `Journal_sauvegardes` seulement (règle d'accès Grist).
