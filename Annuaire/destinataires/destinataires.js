@@ -1,7 +1,7 @@
-// Widget Grist du document central : destinataires des modèles d'export (table Exports_Destinataires_)
+// Widget Grist du document central : destinataires des modèles d'export (table Destinataires_exports)
 'use strict';
 
-const TABLE = 'Exports_Destinataires_';
+const TABLE = 'Destinataires_exports';
 const MAIL = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,}$/;
 const MAX_AJOUT = 50;
 
@@ -19,7 +19,7 @@ const duModele = () => destinataires.filter((d) => d.Export === modele());
 
 // Modèles lus dans Exports (liste déroulante)
 async function lireModeles() {
-  const t = await grist.docApi.fetchTable('Exports_Presets_');
+  const t = await grist.docApi.fetchTable('Exports');
   const choisi = modele();
   modeles = t.id.map((id, i) => ({ id, Libelle: t.Libelle[i] || '(sans nom)', Actif: t.Actif[i] === true }))
     .sort((a, b) => a.Libelle.localeCompare(b.Libelle, 'fr'));
@@ -148,7 +148,7 @@ function demarrer() {
     'Supprimer les destinataires sélectionnés ? Leurs liens ne fonctionneront plus.'));
   $('oui').addEventListener('click', () => { const a = aConfirmer; confirmer(null); if (a) a(); });
   $('non').addEventListener('click', () => confirmer(null));
-  afficher('Liez ce widget à la table Exports_Destinataires_ et accordez-lui l\'accès complet (panneau de droite).');
+  afficher('Liez ce widget à la table Destinataires_exports et accordez-lui l\'accès complet (panneau de droite).');
 }
 
 if (typeof grist === 'undefined') {
