@@ -10,13 +10,13 @@
   <link rel="stylesheet" href="../reglages/reglages.css?v=2">
   <link rel="stylesheet" href="exports.css?v=2">
   <script src="https://grist.numerique.gouv.fr/grist-plugin-api.js"></script>
-  <script src="exports.js?v=3" defer></script>
+  <script src="exports.js?v=4" defer></script>
 </head>
 <body>
   <h1>Exports .xlsx de l'annuaire</h1>
   <p id="etat" role="status">Chargement…</p>
 
-  <section>
+  <section id="vue-liste">
     <h2>Modèles d'export</h2>
     <table>
       <thead><tr><th>Modèle</th><th>Contenu</th><th>État</th></tr></thead>
@@ -27,7 +27,7 @@
 
   <form id="form" novalidate hidden>
     <section>
-      <h2 id="titre">Lien d'export</h2>
+      <h2 id="titre">Modèle d'export</h2>
       <label>Nom du modèle (usage, sans nom de personne) <input name="Libelle" maxlength="100" required></label>
       <label class="case"><input name="Actif" type="checkbox"> Lien actif</label>
       <label>Expire le (vide : sans limite) <input name="Expire_le" type="date"></label>
@@ -51,9 +51,7 @@
       <label class="case"><input name="Avec_contacts" type="checkbox"> Avec téléphone et e-mails (jamais les contacts cachés)</label>
       <p class="mention">Les établissements fermés sont toujours inclus (colonnes État et Date de fermeture).</p>
     </section>
-    <button id="enregistrer" class="bouton" type="submit" disabled>Enregistrer</button>
-    <button id="annuler" class="bouton bouton-secondaire" type="button" disabled>Annuler les modifications</button>
-    <section>
+    <section id="bloc-lien">
       <h2>Lien</h2>
       <button id="copier" class="bouton bouton-secondaire" type="button">Copier le lien</button>
       <a id="telecharger" class="bouton bouton-secondaire" href="#" target="_blank" rel="noopener noreferrer">Télécharger le fichier</a>
@@ -66,6 +64,8 @@
       </p>
       <p class="mention">Renouveler le lien rend l'ancien inutilisable : il faut communiquer le nouveau au destinataire.</p>
     </section>
+    <button id="enregistrer" class="bouton" type="submit">Enregistrer</button>
+    <button id="annuler" class="bouton bouton-secondaire" type="button">Retour à la liste</button>
   </form>
 </body>
 </html>

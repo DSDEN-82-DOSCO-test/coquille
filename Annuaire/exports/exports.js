@@ -37,57 +37,74 @@ function statut(r) {
   return e ? `Actif jusqu'au ${enClair(e)}` : 'Actif';
 }
 
+// Deux vues : la liste des modèles, ou le formulaire d'un modèle (choisi = id, NOUVEAU ou null)
+const NOUVEAU = 'nouveau';
+const DEFAUTS = { Libelle: '', Actif: true, Expire_le: null, D1: true, D2: true, Public: true, Prive: true };
+
+function vue() {
+  const edition = choisi !== null;
+  $('vue-liste').hidden = edition;
+  form.hidden = !edition;
+}
+
 // Liste reconstruite sans HTML injecté (textContent)
 function lister() {
   const corps = $('liste');
   corps.replaceChildren();
   for (const r of lignes) {
     const tr = document.createElement('tr');
-    tr.setAttribute('aria-selected', String(r.id === choisi));
     tr.tabIndex = 0;
-    for (const v of [r.Libelle || '(sans libellé)', contenu(r), statut(r)]) {
+    for (const v of [r.Libelle || '(sans nom)', contenu(r), statut(r)]) {
       const td = document.createElement('td');
       td.textContent = v;
       tr.appendChild(td);
     }
-    const choisir = () => {
-      if (modifie && r.id !== choisi) { afficher('Enregistrez ou annulez les modifications en cours.', 'erreur'); return; }
-      choisi = r.id; remplir(); lister();
-    };
-    tr.addEventListener('click', choisir);
-    tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') choisir(); });
+    const ouvrir = () => { choisi = r.id; remplir(); afficher(''); };
+    tr.addEventListener('click', ouvrir);
+    tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') ouvrir(); });
     corps.appendChild(tr);
   }
 }
 
 function remplir() {
-  const r = ligne();
-  form.hidden = !r;
+  vue();
   confirmer(null);
+  const neuf = choisi === NOUVEAU;
+  const r = neuf ? DEFAUTS : ligne();
   if (!r) return;
-  $('titre').textContent = r.Libelle || 'Nouveau lien d\'export';
+  $('titre').textContent = neuf ? 'Nouveau modèle d\'export' : (r.Libelle || 'Modèle d\'export');
+  $('enregistrer').textContent = neuf ? 'Créer le modèle' : 'Enregistrer';
   form.elements.Libelle.value = r.Libelle || '';
   form.elements.Libelle.removeAttribute('aria-invalid');
   const e = sec(r.Expire_le);
   form.elements.Expire_le.value = e === null ? '' : enDate(e);
   for (const k of CASES) form.elements[k].checked = r[k] === true;
-  const lien = lienValide(r);
+  // Lien et actions : seulement pour un modèle déjà créé
+  $('bloc-lien').hidden = neuf;
+  const lien = neuf ? '' : lienValide(r);
   $('copier').disabled = !lien;
   $('telecharger').href = lien || '#';
   $('telecharger').hidden = !lien || !statut(r).startsWith('Actif');
   modifie = false;
-  $('enregistrer').disabled = true;
-  $('annuler').disabled = true;
+}
+
+function retour() {
+  choisi = null;
+  modifie = false;
+  confirmer(null);
+  vue();
+  lister();
 }
 
 function recevoir(recs) {
   lignes = (recs || []).slice().sort((a, b) => String(a.Libelle || '').localeCompare(String(b.Libelle || ''), 'fr'));
-  if (choisi !== null && !ligne()) { choisi = null; modifie = false; }
+  if (typeof choisi === 'number' && !ligne()) choisi = null;
   if (!modifie) remplir();
+  vue();
   lister();
   $('nouveau').disabled = false;
   if ($('etat').textContent === 'Chargement…' || $('etat').textContent.startsWith('Liez')) {
-    afficher(lignes.length ? 'Choisissez un lien pour le modifier.' : 'Aucun lien d\'export.');
+    afficher(lignes.length ? 'Choisissez un modèle pour le modifier.' : 'Aucun modèle d\'export.');
   }
 }
 
@@ -102,6 +119,7 @@ async function agir(actions, ok) {
   }
 }
 
+// Validation : crée la ligne (nouveau modèle) ou l'enregistre ; rien n'est écrit avant
 async function enregistrer(ev) {
   ev.preventDefault();
   const libelle = form.elements.Libelle.value.trim().replace(/\s+/g, ' ');
@@ -113,16 +131,20 @@ async function enregistrer(ev) {
   if (v && !Number.isFinite(exp)) { afficher('Date d\'expiration invalide.', 'erreur'); return; }
   const valeurs = { Libelle: libelle, Expire_le: exp };
   for (const k of CASES) valeurs[k] = form.elements[k].checked;
-  // Formulaire rafraîchi par onRecords
-  modifie = false;
-  await agir([['UpdateRecord', TABLE, choisi, valeurs]], 'Lien enregistré.');
+  if (choisi === NOUVEAU) {
+    // Le jeton est créé par la formule UUID() de la colonne
+    const res = await agir([['AddRecord', TABLE, null, valeurs]], 'Modèle créé.');
+    if (res) retour();
+    return;
+  }
+  const res = await agir([['UpdateRecord', TABLE, choisi, valeurs]], 'Modèle enregistré.');
+  if (res) retour();
 }
 
-async function nouveau() {
-  if (modifie) { afficher('Enregistrez ou annulez les modifications en cours.', 'erreur'); return; }
-  // Valeurs par défaut conseillées ; le jeton est créé par la formule UUID() de la colonne
-  const res = await agir([['AddRecord', TABLE, null, { Libelle: '', Actif: true, D1: true, D2: true, Public: true, Prive: true }]], 'Nouveau modèle créé : indiquez son nom puis enregistrez.');
-  if (res && res.retValues) { choisi = res.retValues[0]; remplir(); lister(); }
+function nouveau() {
+  choisi = NOUVEAU;
+  remplir();
+  afficher('Réglez le modèle puis cliquez sur « Créer le modèle » ; sans validation, rien n\'est ajouté.');
 }
 
 // Actions sensibles : confirmation dans la page (pas de boîte de dialogue)
@@ -149,17 +171,17 @@ function demarrer() {
   }
   grist.ready({ requiredAccess: 'full' });
   grist.onRecords(recevoir);
-  form.addEventListener('input', () => { modifie = true; $('enregistrer').disabled = false; $('annuler').disabled = false; });
+  form.addEventListener('input', () => { modifie = true; });
   form.addEventListener('submit', enregistrer);
-  $('annuler').addEventListener('click', () => { remplir(); afficher(''); });
+  $('annuler').addEventListener('click', () => { retour(); afficher(''); });
   $('nouveau').addEventListener('click', nouveau);
   $('copier').addEventListener('click', copier);
   $('renouveler').addEventListener('click', () => confirmer(
     () => agir([['UpdateRecord', TABLE, choisi, { Jeton: crypto.randomUUID() }]], 'Lien renouvelé : l\'ancien ne fonctionne plus.'),
     'Renouveler le lien ? L\'ancien ne fonctionnera plus.'));
   $('supprimer').addEventListener('click', () => confirmer(
-    () => agir([['RemoveRecord', TABLE, choisi]], 'Lien supprimé.'),
-    'Supprimer ce lien d\'export ? Il ne fonctionnera plus.'));
+    async () => { if (await agir([['RemoveRecord', TABLE, choisi]], 'Modèle supprimé.')) retour(); },
+    'Supprimer ce modèle d\'export ? Son lien et ceux de ses destinataires ne fonctionneront plus.'));
   $('oui').addEventListener('click', () => { const a = aConfirmer; confirmer(null); if (a) a(); });
   $('non').addEventListener('click', () => confirmer(null));
   afficher('Liez ce widget à la table Exports et accordez-lui l\'accès complet (panneau de droite).');
