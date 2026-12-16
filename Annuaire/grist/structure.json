@@ -671,6 +671,19 @@
      }
     },
     {
+     "id": "Ouverts",
+     "fields": {
+      "type": "Bool"
+     }
+    },
+    {
+     "id": "Fermes",
+     "fields": {
+      "type": "Bool",
+      "label": "Fermés"
+     }
+    },
+    {
      "id": "Lien",
      "fields": {
       "type": "Text",
