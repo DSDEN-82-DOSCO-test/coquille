@@ -1,13 +1,12 @@
-// Widget Grist du document central : gestion des liens d'export .xlsx (table Exports)
+// Widget Grist du document central : presets de contenu (table Exports), pour le widget des cibles et l'export .xlsx
 'use strict';
 
 // Motif d'échec renvoyé par Grist (colonne absente, droits…), affiché en texte brut
 const raison = (e) => (e && e.message ? String(e.message).slice(0, 200) : 'accordez l\'accès complet au widget (panneau de droite).');
 
 const TABLE = 'Exports';
-const CASES = ['Actif', 'D1', 'D2', 'Medico_social', 'Social', 'Penitentiaire', 'Administratif', 'Public', 'Prive', 'Ouverts', 'Fermes', 'Avec_contacts'];
+const CASES = ['Actif', 'D1', 'D2', 'Medico_social', 'Social', 'Penitentiaire', 'Administratif', 'Public', 'Prive', 'Ouverts', 'Fermes', 'Avec_contacts', 'Contacts_caches'];
 const HORS = { Medico_social: 'médico-social', Social: 'social', Penitentiaire: 'pénitentiaire', Administratif: 'administratif' };
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const $ = (id) => document.getElementById(id);
 const form = $('form');
@@ -16,34 +15,23 @@ let lignes = [];
 let choisi = null;
 let modifie = false;
 let aConfirmer = null;
+let nbAcces = new Map();
 
-// Dates reçues décodées (Date) ou en secondes
-const sec = (v) => (v instanceof Date ? v.getTime() / 1000 : typeof v === 'number' ? v : null);
-const enDate = (s) => new Date(s * 1000).toISOString().slice(0, 10);
-const enClair = (s) => new Date(s * 1000).toLocaleDateString('fr-FR', { timeZone: 'UTC' });
 const ligne = () => lignes.find((r) => r.id === choisi);
-const lienValide = (r) => {
-  const m = /^(https:\/\/\S+)\?t=([^&#]+)$/.exec(String((r && r.Lien) || ''));
-  return m && UUID.test(m[2]) ? m[0] : '';
-};
+const ref = (v) => (typeof v === 'number' ? v : Array.isArray(v) && v[0] === 'R' ? v[2] : 0) || 0;
 
 function contenu(r) {
   const t = [r.D1 && '1D', r.D2 && '2D', ...Object.keys(HORS).filter((k) => r[k]).map((k) => HORS[k])].filter(Boolean);
   const s = [r.Public && 'public', r.Prive && 'privé'].filter(Boolean);
   const e = [r.Ouverts && 'ouverts', r.Fermes && 'fermés'].filter(Boolean);
-  return `${t.join(', ') || 'rien'} ; ${s.join(', ') || 'aucun secteur'} ; ${e.join(' et ') || 'aucun établissement'}${r.Avec_contacts ? ' ; contacts' : ''}`;
+  return `${t.join(', ') || 'rien'} ; ${s.join(', ') || 'aucun secteur'} ; ${e.join(' et ') || 'aucun établissement'}${r.Avec_contacts ? ' ; contacts' : ''}${r.Contacts_caches ? ' ; contacts cachés' : ''}`;
 }
 
-function statut(r) {
-  const e = sec(r.Expire_le);
-  if (!r.Actif) return 'Désactivé';
-  if (e && e * 1000 < Date.now() - 86400000) return `Expiré le ${enClair(e)}`;
-  return e ? `Actif jusqu'au ${enClair(e)}` : 'Actif';
-}
+const statut = (r) => (r.Actif ? 'Actif' : 'Désactivé');
 
-// Deux vues : la liste des modèles, ou le formulaire d'un modèle (choisi = id, NOUVEAU ou null)
+// Deux vues : la liste des presets, ou le formulaire d'un preset (choisi = id, NOUVEAU ou null)
 const NOUVEAU = 'nouveau';
-const DEFAUTS = { Libelle: '', Actif: true, Expire_le: null, D1: true, D2: true, Public: true, Prive: true, Ouverts: true, Fermes: true };
+const DEFAUTS = { Libelle: '', Actif: true, D1: true, D2: true, Public: true, Prive: true, Ouverts: true, Fermes: true };
 
 function vue() {
   const edition = choisi !== null;
@@ -58,7 +46,7 @@ function lister() {
   for (const r of lignes) {
     const tr = document.createElement('tr');
     tr.tabIndex = 0;
-    for (const v of [r.Libelle || '(sans nom)', contenu(r), statut(r)]) {
+    for (const v of [r.Libelle || '(sans nom)', contenu(r), statut(r), String(nbAcces.get(r.id) || 0)]) {
       const td = document.createElement('td');
       td.textContent = v;
       tr.appendChild(td);
@@ -76,19 +64,12 @@ function remplir() {
   const neuf = choisi === NOUVEAU;
   const r = neuf ? DEFAUTS : ligne();
   if (!r) return;
-  $('titre').textContent = neuf ? 'Nouveau modèle d\'export' : (r.Libelle || 'Modèle d\'export');
-  $('enregistrer').textContent = neuf ? 'Créer le modèle' : 'Enregistrer';
+  $('titre').textContent = neuf ? 'Nouveau preset' : (r.Libelle || 'Preset');
+  $('enregistrer').textContent = neuf ? 'Créer le preset' : 'Enregistrer';
   form.elements.Libelle.value = r.Libelle || '';
   form.elements.Libelle.removeAttribute('aria-invalid');
-  const e = sec(r.Expire_le);
-  form.elements.Expire_le.value = e === null ? '' : enDate(e);
   for (const k of CASES) form.elements[k].checked = r[k] === true;
-  // Lien et actions : seulement pour un modèle déjà créé
-  $('bloc-lien').hidden = neuf;
-  const lien = neuf ? '' : lienValide(r);
-  $('copier').disabled = !lien;
-  $('telecharger').href = lien || '#';
-  $('telecharger').hidden = !lien || !statut(r).startsWith('Actif');
+  $('bloc-suppr').hidden = neuf;
   modifie = false;
 }
 
@@ -100,7 +81,16 @@ function retour() {
   lister();
 }
 
-function recevoir(recs) {
+async function compterAcces() {
+  try {
+    const t = await grist.docApi.fetchTable('Cibles');
+    nbAcces = new Map();
+    for (const v of t.Preset || []) { const id = ref(v); if (id) nbAcces.set(id, (nbAcces.get(id) || 0) + 1); }
+  } catch (e) { nbAcces = new Map(); }
+}
+
+async function recevoir(recs) {
+  await compterAcces();
   lignes = (recs || []).slice().sort((a, b) => String(a.Libelle || '').localeCompare(String(b.Libelle || ''), 'fr'));
   if (typeof choisi === 'number' && !ligne()) choisi = null;
   if (!modifie) remplir();
@@ -108,7 +98,7 @@ function recevoir(recs) {
   lister();
   $('nouveau').disabled = false;
   if ($('etat').textContent === 'Chargement…' || $('etat').textContent.startsWith('Liez')) {
-    afficher(lignes.length ? 'Choisissez un modèle pour le modifier.' : 'Aucun modèle d\'export.');
+    afficher(lignes.length ? 'Choisissez un preset pour le modifier.' : 'Aucun preset.');
   }
 }
 
@@ -123,33 +113,29 @@ async function agir(actions, ok) {
   }
 }
 
-// Validation : crée la ligne (nouveau modèle) ou l'enregistre ; rien n'est écrit avant
+// Validation : crée la ligne (nouveau preset) ou l'enregistre ; rien n'est écrit avant
 async function enregistrer(ev) {
   ev.preventDefault();
   const libelle = form.elements.Libelle.value.trim().replace(/\s+/g, ' ');
   const ok = libelle.length > 0 && libelle.length <= 100;
   form.elements.Libelle.setAttribute('aria-invalid', String(!ok));
-  if (!ok) { afficher('Indiquez le nom du modèle.', 'erreur'); return; }
-  const v = form.elements.Expire_le.value;
-  const exp = v ? Date.parse(v + 'T00:00:00Z') / 1000 : null;
-  if (v && !Number.isFinite(exp)) { afficher('Date d\'expiration invalide.', 'erreur'); return; }
-  const valeurs = { Libelle: libelle, Expire_le: exp };
+  if (!ok) { afficher('Indiquez le nom du preset.', 'erreur'); return; }
+  const valeurs = { Libelle: libelle };
   for (const k of CASES) valeurs[k] = form.elements[k].checked;
   if (!valeurs.Ouverts && !valeurs.Fermes) { afficher('Cochez Ouverts, Fermés ou les deux.', 'erreur'); return; }
   if (choisi === NOUVEAU) {
-    // Le jeton est créé par la formule UUID() de la colonne
-    const res = await agir([['AddRecord', TABLE, null, valeurs]], 'Modèle créé.');
+    const res = await agir([['AddRecord', TABLE, null, valeurs]], 'Preset créé.');
     if (res) retour();
     return;
   }
-  const res = await agir([['UpdateRecord', TABLE, choisi, valeurs]], 'Modèle enregistré.');
+  const res = await agir([['UpdateRecord', TABLE, choisi, valeurs]], 'Preset enregistré.');
   if (res) retour();
 }
 
 function nouveau() {
   choisi = NOUVEAU;
   remplir();
-  afficher('Réglez le modèle puis cliquez sur « Créer le modèle » ; sans validation, rien n\'est ajouté.');
+  afficher('Réglez le preset puis cliquez sur « Créer le preset » ; sans validation, rien n\'est ajouté.');
 }
 
 // Actions sensibles : confirmation dans la page (pas de boîte de dialogue)
@@ -157,16 +143,6 @@ function confirmer(action, question) {
   aConfirmer = action;
   $('confirmation').hidden = !action;
   $('question').textContent = question || '';
-}
-
-async function copier() {
-  const lien = lienValide(ligne());
-  try {
-    await navigator.clipboard.writeText(lien);
-    afficher('Lien copié.', 'ok');
-  } catch (e) {
-    afficher('Copie impossible : ouvrez la table Exports, sélectionnez la cellule Lien puis Ctrl+C.', 'erreur');
-  }
 }
 
 function demarrer() {
@@ -180,13 +156,9 @@ function demarrer() {
   form.addEventListener('submit', enregistrer);
   $('annuler').addEventListener('click', () => { retour(); afficher(''); });
   $('nouveau').addEventListener('click', nouveau);
-  $('copier').addEventListener('click', copier);
-  $('renouveler').addEventListener('click', () => confirmer(
-    () => agir([['UpdateRecord', TABLE, choisi, { Jeton: crypto.randomUUID() }]], 'Lien renouvelé : l\'ancien ne fonctionne plus.'),
-    'Renouveler le lien ? L\'ancien ne fonctionnera plus.'));
   $('supprimer').addEventListener('click', () => confirmer(
-    async () => { if (await agir([['RemoveRecord', TABLE, choisi]], 'Modèle supprimé.')) retour(); },
-    'Supprimer ce modèle d\'export ? Son lien et ceux de ses destinataires ne fonctionneront plus.'));
+    async () => { if (await agir([['RemoveRecord', TABLE, choisi]], 'Preset supprimé.')) retour(); },
+    `Supprimer ce preset ? Ses ${nbAcces.get(choisi) || 0} accès ne fonctionneront plus.`));
   $('oui').addEventListener('click', () => { const a = aConfirmer; confirmer(null); if (a) a(); });
   $('non').addEventListener('click', () => confirmer(null));
   afficher('Liez ce widget à la table Exports et accordez-lui l\'accès complet (panneau de droite).');

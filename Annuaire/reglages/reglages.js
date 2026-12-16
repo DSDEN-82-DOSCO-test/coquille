@@ -24,6 +24,7 @@ const CHAMPS = {
   Mail_reponse: (v) => (v === '' || MAIL.test(v) ? v : undefined),
   Domaines_mail: (v) => { const r = liste(v, DOMAINE, (x) => x.toLowerCase()); return r ? r : undefined; },
   Url_widget: (v) => (/^https:\/\/[A-Za-z0-9.-]+\/[A-Za-z0-9._\/-]*$/.test(v) ? v : undefined),
+  Url_export: (v) => (v === '' || /^https:\/\/[A-Za-z0-9.-]+\/[A-Za-z0-9._\/-]*$/.test(v) ? v : undefined),
   Date_observation: (v) => { if (v === '') return null; const s = Date.parse(v + 'T00:00:00Z') / 1000; return Number.isFinite(s) ? s : undefined; },
 };
 

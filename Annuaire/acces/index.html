@@ -5,31 +5,41 @@
   <meta name="robots" content="noindex">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://grist.numerique.gouv.fr https://docs.getgrist.com; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>Destinataires des exports</title>
+  <title>Accès à l'annuaire</title>
   <link rel="stylesheet" href="../../commun.css">
   <link rel="stylesheet" href="../reglages/reglages.css?v=2">
-  <link rel="stylesheet" href="../exports/exports.css?v=2">
+  <link rel="stylesheet" href="../exports/exports.css?v=3">
   <script src="https://grist.numerique.gouv.fr/grist-plugin-api.js"></script>
-  <script src="destinataires.js?v=5" defer></script>
+  <script src="acces.js?v=1" defer></script>
 </head>
 <body>
-  <h1>Destinataires des exports</h1>
+  <h1>Accès à l'annuaire</h1>
   <p id="etat" role="status">Chargement…</p>
 
-  <label>Modèle d'export <select id="modele"></select></label>
+  <label>Afficher <select id="filtre"></select></label>
 
   <form id="ajout" novalidate>
-    <label>Ajouter des adresses (séparées par des virgules ou des retours à la ligne)
-      <textarea id="adresses" name="adresses" rows="3"></textarea></label>
+    <h2>Nouveaux accès</h2>
+    <label>Preset <select id="preset"></select></label>
+    <label>Usage <select id="usage">
+      <option value="Widget">Widget dans un document Grist</option>
+      <option value="Export xlsx">Export .xlsx</option>
+      <option value="Les deux">Les deux</option>
+    </select></label>
+    <label>Expire le (vide : sans limite) <input id="expire" type="date"></label>
+    <label>Une ligne par accès : « adresse » ou « nom du document ou du service ; adresse »
+      <textarea id="adresses" rows="3"></textarea></label>
     <button id="ajouter" class="bouton bouton-secondaire" type="submit" disabled>Ajouter</button>
   </form>
 
   <section>
+    <h2>Accès</h2>
     <table>
-      <thead><tr><th><input id="tous" type="checkbox" aria-label="Tout sélectionner"></th><th>E-mail</th><th>État</th><th>Envoyé le</th></tr></thead>
+      <thead><tr><th><input id="tous" type="checkbox" aria-label="Tout sélectionner"></th><th>Nom</th><th>E-mail</th><th>Preset</th><th>Usage</th><th>Statut</th><th>Envoyé le</th><th>Dernier appel</th></tr></thead>
       <tbody id="liste"></tbody>
     </table>
     <button id="envoyer" class="bouton" type="button" disabled>Envoyer le lien</button>
+    <button id="appliquer" class="bouton bouton-secondaire" type="button" disabled>Appliquer preset, usage et expiration</button>
     <button id="basculer" class="bouton bouton-secondaire" type="button" disabled>Activer / désactiver</button>
     <button id="renouveler" class="bouton bouton-secondaire" type="button" disabled>Renouveler le lien</button>
     <button id="supprimer" class="bouton bouton-secondaire" type="button" disabled>Supprimer</button>
@@ -38,7 +48,7 @@
       <button id="oui" class="bouton" type="button">Confirmer</button>
       <button id="non" class="bouton bouton-secondaire" type="button">Annuler</button>
     </p>
-    <p class="mention">Chaque adresse reçoit son propre lien, désactivable sans toucher aux autres. Le contenu du fichier suit le modèle choisi. Un lien renouvelé ou désactivé ne fonctionne plus : renvoyez-le au besoin.</p>
+    <p class="mention">Chaque accès a son propre lien, désactivable sans toucher aux autres. Le contenu suit le preset ; les contacts cachés ne vont qu'au widget, jamais dans l'export. Un lien renouvelé ou désactivé ne fonctionne plus : renvoyez-le au besoin.</p>
   </section>
 </body>
 </html>

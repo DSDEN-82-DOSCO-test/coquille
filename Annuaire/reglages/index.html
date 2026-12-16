@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="../../commun.css">
   <link rel="stylesheet" href="reglages.css?v=1">
   <script src="https://grist.numerique.gouv.fr/grist-plugin-api.js"></script>
-  <script src="reglages.js?v=3" defer></script>
+  <script src="reglages.js?v=4" defer></script>
 </head>
 <body>
   <h1>Réglages de l'annuaire</h1>
@@ -38,8 +38,9 @@
       <label>Domaines autorisés des cibles (séparés par des virgules) <input name="Domaines_mail" required></label>
     </section>
     <section>
-      <h2>Widget des cibles</h2>
+      <h2>Adresses des accès</h2>
       <label>Adresse publique du widget <input name="Url_widget" type="url" required></label>
+      <label>Adresse du webhook d'export .xlsx (base des liens d'export) <input name="Url_export" type="url"></label>
     </section>
     <section>
       <h2>Consultation à une date</h2>

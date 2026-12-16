@@ -40,6 +40,13 @@
      }
     },
     {
+     "id": "Url_export",
+     "fields": {
+      "type": "Text",
+      "label": "Url export"
+     }
+    },
+    {
      "id": "UAI_exclus",
      "fields": {
       "type": "Text"
@@ -572,26 +579,9 @@
      }
     },
     {
-     "id": "Jeton",
-     "fields": {
-      "type": "Text",
-      "isFormula": false,
-      "formula": "UUID()",
-      "recalcWhen": 0,
-      "widgetOptions": "{\"textColor\": \"#8A8A8A\"}"
-     }
-    },
-    {
      "id": "Actif",
      "fields": {
       "type": "Bool"
-     }
-    },
-    {
-     "id": "Expire_le",
-     "fields": {
-      "type": "Date",
-      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
      }
     },
     {
@@ -670,70 +660,10 @@
      }
     },
     {
-     "id": "Lien",
+     "id": "Contacts_caches",
      "fields": {
-      "type": "Text",
-      "isFormula": true,
-      "formula": "\"URL_WEBHOOK_EXPORT?t=\" + $Jeton",
-      "widgetOptions": "{\"textColor\": \"#8A8A8A\"}"
-     }
-    }
-   ]
-  },
-  {
-   "id": "Destinataires_exports",
-   "columns": [
-    {
-     "id": "Export",
-     "fields": {
-      "type": "Ref:Exports",
-      "label": "Modèle d'export"
-     }
-    },
-    {
-     "id": "Mail",
-     "fields": {
-      "type": "Text",
-      "label": "E-mail"
-     }
-    },
-    {
-     "id": "Actif",
-     "fields": {
-      "type": "Bool"
-     }
-    },
-    {
-     "id": "Jeton",
-     "fields": {
-      "type": "Text",
-      "isFormula": false,
-      "formula": "UUID()",
-      "recalcWhen": 0,
-      "widgetOptions": "{\"textColor\": \"#8A8A8A\"}"
-     }
-    },
-    {
-     "id": "Lien",
-     "fields": {
-      "type": "Text",
-      "isFormula": true,
-      "formula": "base = ($Export.Lien or \"\").split(\"?t=\")[0]\nreturn base + \"?t=\" + $Jeton if base and $Jeton else \"\"",
-      "widgetOptions": "{\"textColor\": \"#8A8A8A\"}"
-     }
-    },
-    {
-     "id": "Envoyer",
-     "fields": {
-      "type": "Bool"
-     }
-    },
-    {
-     "id": "Envoye_le",
-     "fields": {
-      "type": "Date",
-      "label": "Envoyé le",
-      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
+      "type": "Bool",
+      "label": "Contacts cachés"
      }
     }
    ]
@@ -760,12 +690,41 @@
      }
     },
     {
+     "id": "Preset",
+     "fields": {
+      "type": "Ref:Exports"
+     }
+    },
+    {
+     "id": "Usage",
+     "fields": {
+      "type": "Choice",
+      "widgetOptions": "{\"choices\": [\"Widget\", \"Export xlsx\", \"Les deux\"]}"
+     }
+    },
+    {
+     "id": "Expire_le",
+     "fields": {
+      "type": "Date",
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
+     }
+    },
+    {
      "id": "Jeton",
      "fields": {
       "type": "Text",
       "isFormula": false,
       "formula": "UUID()",
       "recalcWhen": 0,
+      "widgetOptions": "{\"textColor\": \"#8A8A8A\"}"
+     }
+    },
+    {
+     "id": "Lien_export",
+     "fields": {
+      "type": "Text",
+      "isFormula": true,
+      "formula": "if $Usage not in (\"Export xlsx\", \"Les deux\") or not $Jeton:\n  return \"\"\nbase = (Parametres.lookupOne().Url_export or \"\").strip()\nreturn base + \"?t=\" + $Jeton if base.startswith(\"https://\") else \"\"",
       "widgetOptions": "{\"textColor\": \"#8A8A8A\"}"
      }
     },
@@ -797,25 +756,11 @@
      }
     },
     {
-     "id": "Contacts_caches",
-     "fields": {
-      "type": "Bool"
-     }
-    },
-    {
      "id": "Statut",
      "fields": {
       "type": "Text",
       "isFormula": true,
-      "formula": "if not $Actif:\n  return \"Désactivée\"\nif not $Dernier_appel:\n  return \"Jamais connectée\"\nif (TODAY() - $Dernier_appel).days > 365:\n  return \"Inactive\"\nreturn \"Active\""
-     }
-    },
-    {
-     "id": "Bouton_envoi",
-     "fields": {
-      "type": "Any",
-      "isFormula": true,
-      "formula": "{\"button\": \"Envoyer le lien\", \"description\": \"Envoie au contact le lien du widget\", \"actions\": [[\"UpdateRecord\", \"Cibles\", $id, {\"Envoyer_modele\": True}]]}"
+      "formula": "if not $Actif:\n  return \"Désactivée\"\nif not $Preset or not $Preset.Actif:\n  return \"Sans preset actif\"\nif $Expire_le and $Expire_le < TODAY():\n  return \"Expirée\"\nif not $Dernier_appel:\n  return \"Jamais connectée\"\nif (TODAY() - $Dernier_appel).days > 365:\n  return \"Inactive\"\nreturn \"Active\""
      }
     }
    ]

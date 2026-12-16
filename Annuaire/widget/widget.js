@@ -2,13 +2,13 @@
 'use strict';
 
 const WEBHOOK = 'https://n8n.incubateur.education.gouv.fr/webhook/67d3ad6f-e527-4ec7-8e18-9b2bcc18683e';
-// Tables proposées : toutes, ouverts seuls, fermés seuls (ces deux-là ne gardent que leur état)
+// Tables proposées selon le preset de la cible : toutes, ouverts seuls, fermés seuls
 const TABLES = [
-  { id: 'Annuaire_etablissements', nom: 'ouverts et fermés', bouton: 'ajout-tous', garder: () => true, retirer: false },
-  { id: 'Annuaire_etablissements_ouverts', nom: 'ouverts', bouton: 'ajout-ouverts', garder: (l) => l.Etat !== 'Fermé', retirer: true },
-  { id: 'Annuaire_etablissements_fermes', nom: 'fermés', bouton: 'ajout-fermes', garder: (l) => l.Etat === 'Fermé', retirer: true },
+  { id: 'Annuaire_etablissements', nom: 'ouverts et fermés', bouton: 'ajout-tous', garder: () => true, permis: (p) => p.ouverts && p.fermes },
+  { id: 'Annuaire_etablissements_ouverts', nom: 'ouverts', bouton: 'ajout-ouverts', garder: (l) => l.Etat !== 'Fermé', permis: (p) => p.ouverts },
+  { id: 'Annuaire_etablissements_fermes', nom: 'fermés', bouton: 'ajout-fermes', garder: (l) => l.Etat === 'Fermé', permis: (p) => p.fermes },
 ];
-// Colonnes de la table locale, dans l'ordre : [id local, colonne source, type, libellé, contact caché]
+// Colonnes de la table locale, dans l'ordre : [id local, colonne source, type, libellé, contact ou contact caché]
 const COLONNES = [
   ['Degre', 'Degre', 'Text'], ['Type_etab', 'Type_etab', 'Text'], ['Secteur', 'Secteur', 'Text'],
   ['Contrat_prive', 'Contrat_prive', 'Text'], ['Etat', 'Etat', 'Text'], ['Commune', 'Commune', 'Text'],
@@ -17,12 +17,12 @@ const COLONNES = [
   ['Nom_concatene', 'Nom_concatene', 'Text'],
   ['Circonscription', 'Circonscription', 'Text'], ['Circonscription_UAI', 'Circonscription_UAI', 'Text'],
   ['Dispositifs', 'Dispositifs', 'Text'], ['Code_postal', 'Code_postal', 'Text'], ['Code_INSEE', 'Code_INSEE', 'Text'],
-  ['Adresse', 'Adresse', 'Text'], ['Telephone', 'Tel_API', 'Text', 'Téléphone'],
-  ['Email_etab', 'Mail_API', 'Text', 'Email établ'], ['Email_gest', 'Contact_mail_gest', 'Text', 'Email gest'],
+  ['Adresse', 'Adresse', 'Text'], ['Telephone', 'Tel_API', 'Text', 'Téléphone', 'contact'],
+  ['Email_etab', 'Mail_API', 'Text', 'Email établ', 'contact'], ['Email_gest', 'Contact_mail_gest', 'Text', 'Email gest', 'contact'],
   // Contacts cachés : transmis seulement aux cibles autorisées dans le document central
-  ['Email_IEN', 'Mail_IEN', 'Text', 'Email IEN', true], ['Email_CPC_num', 'Mail_CPC_num', 'Text', 'Email CPC num', true],
-  ['Email_secr_circo', 'Mail_secretaire_circo', 'Text', 'Email Secr. Circo', true],
-  ['Email_VieSco', 'Mail_CPE', 'Text', 'Email VieSco', true],
+  ['Email_IEN', 'Mail_IEN', 'Text', 'Email IEN', 'cache'], ['Email_CPC_num', 'Mail_CPC_num', 'Text', 'Email CPC num', 'cache'],
+  ['Email_secr_circo', 'Mail_secretaire_circo', 'Text', 'Email Secr. Circo', 'cache'],
+  ['Email_VieSco', 'Mail_CPE', 'Text', 'Email VieSco', 'cache'],
   ['Date_ouverture', 'Date_ouverture', 'Date'], ['Date_fermeture', 'Date_fermeture', 'Date'], ['Date_maj', 'Date_maj', 'Date'],
   ['Latitude', 'Latitude', 'Numeric'], ['Longitude', 'Longitude', 'Numeric'], ['Commentaire', 'Commentaire', 'Text'],
 ];
@@ -60,18 +60,20 @@ async function lireAnnuaire() {
   if (!rep.ok) throw new Error('Lien invalide ou désactivé. Contactez le gestionnaire de l\'annuaire.');
   const data = await rep.json();
   if (!data || !Array.isArray(data.lignes)) throw new Error('Réponse inattendue.');
-  const caches = data.caches === true;
+  // Périmètre du preset, appliqué par n8n ; repris ici pour les boutons et les colonnes vidées
+  const p = { caches: data.caches === true, contacts: data.contacts === true, ouverts: data.ouverts === true, fermes: data.fermes === true };
+  const permis = (k) => !k || (k === 'cache' ? p.caches : p.contacts);
   const lignes = new Map();
   for (const r of data.lignes) {
     if (!r || !UAI_RE.test(String(r.UAI))) continue;
-    lignes.set(r.UAI, Object.fromEntries(COLONNES.map(([id, src, type, , cache]) => [id, cache && !caches ? null : nettoyer(r[src], type)])));
+    lignes.set(r.UAI, Object.fromEntries(COLONNES.map(([id, src, type, , k]) => [id, permis(k) ? nettoyer(r[src], type) : null])));
   }
-  return { lignes, caches };
+  return { lignes, p };
 }
 
 // Crée la table si demandé, puis les colonnes manquantes, sans toucher aux autres
 async function preparerTable(table, caches, tables) {
-  const attendues = COLONNES.filter((c) => !c[4] || caches).map(([id, , type, label]) => [id, type, label]);
+  const attendues = COLONNES.filter((c) => c[4] !== 'cache' || caches).map(([id, , type, label]) => [id, type, label]);
   const info = ([id, type, label]) => ({
     type, isFormula: false, label: label || id, untieColIdFromLabel: true,
     ...(type === 'Date' ? { widgetOptions: JSON.stringify({ dateFormat: 'DD/MM/YY', isCustomDateFormat: true }) } : {}),
@@ -105,7 +107,7 @@ async function enLots(table, action, ids, lignes, cles) {
 async function majTable(t, source, caches, tables) {
   await preparerTable(t.id, caches, tables);
   const local = await grist.docApi.fetchTable(t.id);
-  // Contacts cachés déjà présents mais plus autorisés : vidés
+  // Contacts déjà présents mais plus autorisés : vidés
   const cles = COLONNES.map((c) => c[0]).filter((k) => k in local);
   const index = new Map((local.UAI || []).map((u, i) => [u, i]));
   const gardes = new Set();
@@ -122,8 +124,8 @@ async function majTable(t, source, caches, tables) {
   }
   await enLots(t.id, 'BulkAddRecord', [], ajouts, cles);
   await enLots(t.id, 'BulkUpdateRecord', majIds, majs, cles);
-  // Tables ouverts / fermés : lignes qui ont changé d'état retirées
-  if (t.retirer) {
+  // Lignes sorties du périmètre (changement d'état ou de preset) retirées, sauf réponse vide
+  if (source.size) {
     const retraits = (local.UAI || []).map((u, i) => [u, local.id[i]]).filter(([u]) => !gardes.has(u)).map(([, id]) => id);
     for (let i = 0; i < retraits.length; i += LOT) {
       await grist.docApi.applyUserActions([['BulkRemoveRecord', t.id, retraits.slice(i, i + LOT)]]);
@@ -132,32 +134,39 @@ async function majTable(t, source, caches, tables) {
   return gardes.size;
 }
 
-function boutons(tables, actif) {
-  for (const t of TABLES) document.getElementById(t.bouton).disabled = !actif || tables.includes(t.id);
+// Boutons « Ajouter » : seulement les annuaires permis par le preset et absents du document
+function boutons(tables, actif, p) {
+  for (const t of TABLES) {
+    const b = document.getElementById(t.bouton);
+    if (p) b.hidden = !t.permis(p);
+    b.disabled = !actif || tables.includes(t.id);
+  }
   bouton.disabled = !actif || !TABLES.some((t) => tables.includes(t.id));
 }
 
 // Met à jour les tables présentes, et ajoute celle demandée
 async function mettreAJour(ajout) {
   let tables = await grist.docApi.listTables();
-  const cibles = TABLES.filter((t) => tables.includes(t.id) || t.id === ajout);
-  if (!cibles.length) {
-    boutons(tables, true);
-    afficher('Choisissez l\'annuaire à ajouter à ce document.');
-    return;
-  }
+  let p = null;
   boutons(tables, false);
-  afficher('Mise à jour en cours…');
+  afficher('Lecture de l\'annuaire…');
   try {
-    const { lignes: source, caches } = await lireAnnuaire();
+    const rep = await lireAnnuaire();
+    p = rep.p;
+    const cibles = TABLES.filter((t) => tables.includes(t.id) || (t.id === ajout && t.permis(p)));
+    if (!cibles.length) {
+      afficher('Choisissez l\'annuaire à ajouter à ce document.');
+      return;
+    }
+    afficher('Mise à jour en cours…');
     const bilan = [];
-    for (const t of cibles) bilan.push(`${t.nom} : ${await majTable(t, source, caches, tables)}`);
+    for (const t of cibles) bilan.push(`${t.nom} : ${await majTable(t, rep.lignes, p.caches, tables)}`);
     afficher(`Annuaire à jour (${bilan.join(' ; ')} établissements).`, 'ok');
   } catch (e) {
     afficher(e && e.message ? e.message : 'Erreur inattendue.', 'erreur');
   } finally {
     tables = await grist.docApi.listTables();
-    boutons(tables, true);
+    boutons(tables, !!p, p);
   }
 }
 
