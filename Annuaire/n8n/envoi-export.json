@@ -69,7 +69,7 @@
       "parameters": {
         "operation": "getAll",
         "docId": "ID_DOCUMENT_CENTRAL",
-        "tableId": "Destinataires_exports",
+        "tableId": "Exports_Destinataires_",
         "returnAll": true
       },
       "executeOnce": true,
@@ -91,7 +91,7 @@
       "parameters": {
         "operation": "getAll",
         "docId": "ID_DOCUMENT_CENTRAL",
-        "tableId": "Exports",
+        "tableId": "Exports_Presets_",
         "returnAll": true
       },
       "credentials": {
@@ -151,7 +151,7 @@
       "parameters": {
         "operation": "update",
         "docId": "ID_DOCUMENT_CENTRAL",
-        "tableId": "Destinataires_exports",
+        "tableId": "Exports_Destinataires_",
         "rowId": "={{ $('Préparer envois').item.json.rowId }}",
         "dataToSend": "defineInNode",
         "fieldsToSend": {
