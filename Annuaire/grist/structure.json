@@ -46,24 +46,10 @@
      }
     },
     {
-     "id": "Seuil_sauvegarde_jours",
-     "fields": {
-      "type": "Int"
-     }
-    },
-    {
      "id": "Date_observation",
      "fields": {
       "type": "Date",
       "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
-     }
-    },
-    {
-     "id": "Temoin_sauvegarde",
-     "fields": {
-      "type": "Text",
-      "isFormula": true,
-      "formula": "ok = [r.Date for r in Journal_sauvegardes.all if r.Statut == \"Réussie\" and r.Date]\nif not ok:\n  return \"Aucune sauvegarde\"\nd = max(ok)\ntxt = \"Dernière sauvegarde réussie le \" + d.strftime(\"%d/%m/%Y\")\nreturn \"En retard : \" + txt.lower() if (TODAY() - d).days > $Seuil_sauvegarde_jours else txt"
      }
     },
     {
@@ -830,37 +816,6 @@
       "type": "Any",
       "isFormula": true,
       "formula": "{\"button\": \"Envoyer le lien\", \"description\": \"Envoie au contact le lien du widget\", \"actions\": [[\"UpdateRecord\", \"Cibles\", $id, {\"Envoyer_modele\": True}]]}"
-     }
-    }
-   ]
-  },
-  {
-   "id": "Journal_sauvegardes",
-   "columns": [
-    {
-     "id": "Date",
-     "fields": {
-      "type": "Date",
-      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
-     }
-    },
-    {
-     "id": "Statut",
-     "fields": {
-      "type": "Choice",
-      "widgetOptions": "{\"choices\": [\"Réussie\", \"Échec\"]}"
-     }
-    },
-    {
-     "id": "Fichiers",
-     "fields": {
-      "type": "Text"
-     }
-    },
-    {
-     "id": "Detail",
-     "fields": {
-      "type": "Text"
      }
     }
    ]

@@ -24,7 +24,6 @@ const CHAMPS = {
   Mail_reponse: (v) => (v === '' || MAIL.test(v) ? v : undefined),
   Domaines_mail: (v) => { const r = liste(v, DOMAINE, (x) => x.toLowerCase()); return r ? r : undefined; },
   Url_widget: (v) => (/^https:\/\/[A-Za-z0-9.-]+\/[A-Za-z0-9._\/-]*$/.test(v) ? v : undefined),
-  Seuil_sauvegarde_jours: (v) => { const n = Number(v); return Number.isInteger(n) && n >= 1 && n <= 60 ? n : undefined; },
   Date_observation: (v) => { if (v === '') return null; const s = Date.parse(v + 'T00:00:00Z') / 1000; return Number.isFinite(s) ? s : undefined; },
 };
 
@@ -58,7 +57,6 @@ function afficherImport() {
   $('import-bilan').textContent = attente ? 'Aucun compte rendu depuis plus de 45 minutes : vérifier le workflow dans n8n.' : (ligne.Import_bilan || '');
   $('import-bilan').className = attente || e === 'Erreur' ? 'erreur' : 'mention';
   $('importer').disabled = (e === 'Demandé' || e === 'En cours') && !attente;
-  $('temoin').textContent = ligne.Temoin_sauvegarde || '';
 }
 
 function recevoir(lignes) {
