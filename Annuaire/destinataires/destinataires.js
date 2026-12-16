@@ -17,13 +17,25 @@ let aConfirmer = null;
 
 const sec = (v) => (v instanceof Date ? v.getTime() / 1000 : typeof v === 'number' ? v : null);
 const enClair = (s) => new Date(s * 1000).toLocaleDateString('fr-FR', { timeZone: 'UTC' });
+const SANS = 'sans';
 const modele = () => Number($('modele').value) || null;
-const duModele = () => destinataires.filter((d) => d.Export === modele());
+// Destinataires du modèle choisi, ou sans modèle (saisis directement dans la table)
+const duModele = () => ($('modele').value === SANS
+  ? destinataires.filter((d) => !modeles.some((m) => m.id === d.Export))
+  : destinataires.filter((d) => d.Export === modele()));
+
+// Toute la table, sans dépendre de la liaison ni des filtres de la page
+async function lireDestinataires() {
+  const t = await grist.docApi.fetchTable(TABLE);
+  const cles = Object.keys(t);
+  destinataires = (t.id || []).map((_, i) => Object.fromEntries(cles.map((k) => [k, t[k][i]])));
+}
 
 // Modèles lus dans Exports (liste déroulante)
 async function lireModeles() {
   const t = await grist.docApi.fetchTable('Exports');
   const choisi = modele();
+  const avant = $('modele').value;
   modeles = t.id.map((id, i) => ({ id, Libelle: t.Libelle[i] || '(sans nom)', Actif: t.Actif[i] === true }))
     .sort((a, b) => a.Libelle.localeCompare(b.Libelle, 'fr'));
   const sel = $('modele');
@@ -34,7 +46,14 @@ async function lireModeles() {
     o.textContent = m.Libelle + (m.Actif ? '' : ' (désactivé)');
     sel.appendChild(o);
   }
-  if (choisi && modeles.some((m) => m.id === choisi)) sel.value = String(choisi);
+  if (destinataires.some((d) => !modeles.some((m) => m.id === d.Export))) {
+    const o = document.createElement('option');
+    o.value = SANS;
+    o.textContent = '(destinataires sans modèle)';
+    sel.appendChild(o);
+  }
+  if (avant === SANS && sel.querySelector('option[value="sans"]')) sel.value = SANS;
+  else if (choisi && modeles.some((m) => m.id === choisi)) sel.value = String(choisi);
   $('ajouter').disabled = !modeles.length;
   if (!modeles.length) afficher('Créez d\'abord un modèle d\'export.');
 }
@@ -85,7 +104,7 @@ async function agir(actions, ok) {
 
 async function ajouter(ev) {
   ev.preventDefault();
-  if (!modele()) return;
+  if (!modele()) { afficher('Choisissez un modèle avant d\'ajouter des adresses.', 'erreur'); return; }
   const saisies = [...new Set($('adresses').value.split(/[\s,;]+/).map((x) => x.trim().toLowerCase()).filter(Boolean))];
   const fausses = saisies.filter((x) => !MAIL.test(x));
   if (!saisies.length || fausses.length) { afficher(fausses.length ? `Adresses invalides : ${fausses.join(', ')}` : 'Saisissez au moins une adresse.', 'erreur'); return; }
@@ -117,7 +136,8 @@ function envoyer() {
   const ids = [...coches];
   const actifs = ids.filter((id) => destinataires.find((d) => d.id === id)?.Actif);
   const m = modeles.find((x) => x.id === modele());
-  if (!m || !m.Actif) { afficher('Ce modèle est désactivé : réactivez-le dans la page des exports.', 'erreur'); return; }
+  if (!m) { afficher('Rattachez d\'abord ces destinataires à un modèle (colonne Modèle d\'export).', 'erreur'); return; }
+  if (!m.Actif) { afficher('Ce modèle est désactivé : réactivez-le dans la page des exports.', 'erreur'); return; }
   if (!actifs.length) { afficher('Aucun destinataire actif sélectionné.', 'erreur'); return; }
   confirmer(() => agir([['BulkUpdateRecord', TABLE, actifs, { Envoyer: actifs.map(() => true) }]],
     `Envoi demandé pour ${actifs.length} adresse(s).`), `Envoyer le lien à ${actifs.length} adresse(s) ?`);
@@ -129,9 +149,8 @@ function demarrer() {
     return;
   }
   grist.ready({ requiredAccess: 'full' });
-  grist.onRecords(async (recs) => {
-    destinataires = recs || [];
-    try { await lireModeles(); } catch (e) { afficher('Accordez l\'accès complet au widget (panneau de droite).', 'erreur'); return; }
+  grist.onRecords(async () => {
+    try { await lireDestinataires(); await lireModeles(); } catch (e) { afficher('Accordez l\'accès complet au widget (panneau de droite).', 'erreur'); return; }
     lister();
     if ($('etat').textContent === 'Chargement…' || $('etat').textContent.startsWith('Liez')) afficher('');
   });
