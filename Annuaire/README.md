@@ -275,7 +275,7 @@ Le widget d'une cible qui perd l'autorisation vide ces colonnes à sa mise à jo
 
 ## Presets et accès
 
-Un preset (ligne de `Exports`, affichée « Exports (Presets) ») décrit le contenu servi ; chaque accès (ligne de `Cibles`) suit un ou plusieurs presets : une table « Annuaire [preset] » par preset dans le widget de la cible, un lien .xlsx par preset pour l'export. Le filtrage est fait par n8n : rien hors preset ne quitte le document central.
+Un preset (ligne de `Exports`, affichée « Exports (Presets) ») décrit le contenu servi ; chaque accès (ligne de `Cibles`) suit un ou plusieurs presets : une table par preset dans le widget de la cible (bouton « Annuaire [preset] », seul endroit où ce libellé est employé), un lien .xlsx par preset pour l'export. Le filtrage est fait par n8n : rien hors preset ne quitte le document central.
 
 - `D1`, `D2` : 1er et 2d degré. `X` (automatique) : établissements hors degré, selon les types cochés (`Medico_social`, `Social`, `Penitentiaire`, `Administratif`).
 - `Public`, `Prive` : secteurs.
