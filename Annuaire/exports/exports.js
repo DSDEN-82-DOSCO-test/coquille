@@ -18,7 +18,9 @@ let aConfirmer = null;
 let nbAcces = new Map();
 
 const ligne = () => lignes.find((r) => r.id === choisi);
-const ref = (v) => (typeof v === 'number' ? v : Array.isArray(v) && v[0] === 'R' ? v[2] : 0) || 0;
+const refs = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'number') : typeof v === 'number' && v ? [v] : []);
+// Table créée chez les cibles, fixée à la création du preset (un renommage ne la change pas)
+const nomTable = (libelle) => 'Annuaire_' + (libelle.normalize('NFD').replace(/[^ -~]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'preset');
 
 function contenu(r) {
   const t = [r.D1 && '1D', r.D2 && '2D', ...Object.keys(HORS).filter((k) => r[k]).map((k) => HORS[k])].filter(Boolean);
@@ -70,6 +72,7 @@ function remplir() {
   form.elements.Libelle.removeAttribute('aria-invalid');
   for (const k of CASES) form.elements[k].checked = r[k] === true;
   $('bloc-suppr').hidden = neuf;
+  $('table').textContent = neuf ? 'Table chez les cibles : fixée à la création, d\'après le nom.' : `Table chez les cibles : ${r.Table || nomTable(r.Libelle || '')}`;
   modifie = false;
 }
 
@@ -85,7 +88,7 @@ async function compterAcces() {
   try {
     const t = await grist.docApi.fetchTable('Cibles');
     nbAcces = new Map();
-    for (const v of t.Preset || []) { const id = ref(v); if (id) nbAcces.set(id, (nbAcces.get(id) || 0) + 1); }
+    for (const v of t.Preset || []) for (const id of refs(v)) nbAcces.set(id, (nbAcces.get(id) || 0) + 1);
   } catch (e) { nbAcces = new Map(); }
 }
 
@@ -123,6 +126,7 @@ async function enregistrer(ev) {
   const valeurs = { Libelle: libelle };
   for (const k of CASES) valeurs[k] = form.elements[k].checked;
   if (!valeurs.Ouverts && !valeurs.Fermes) { afficher('Cochez Ouverts, Fermés ou les deux.', 'erreur'); return; }
+  if (choisi === NOUVEAU || !ligne().Table) valeurs.Table = nomTable(libelle);
   if (choisi === NOUVEAU) {
     const res = await agir([['AddRecord', TABLE, null, valeurs]], 'Preset créé.');
     if (res) retour();

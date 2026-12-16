@@ -2,12 +2,8 @@
 'use strict';
 
 const WEBHOOK = 'https://n8n.incubateur.education.gouv.fr/webhook/67d3ad6f-e527-4ec7-8e18-9b2bcc18683e';
-// Tables proposées selon le preset de la cible : toutes, ouverts seuls, fermés seuls
-const TABLES = [
-  { id: 'Annuaire_etablissements', nom: 'ouverts et fermés', bouton: 'ajout-tous', garder: () => true, permis: (p) => p.ouverts && p.fermes },
-  { id: 'Annuaire_etablissements_ouverts', nom: 'ouverts', bouton: 'ajout-ouverts', garder: (l) => l.Etat !== 'Fermé', permis: (p) => p.ouverts },
-  { id: 'Annuaire_etablissements_fermes', nom: 'fermés', bouton: 'ajout-fermes', garder: (l) => l.Etat === 'Fermé', permis: (p) => p.fermes },
-];
+// Une table par preset de l'accès, nommée par n8n (« Annuaire_<preset> »)
+const TABLE_RE = /^[A-Za-z][A-Za-z0-9_]{0,70}$/;
 // Colonnes de la table locale, dans l'ordre : [id local, colonne source, type, libellé, contact ou contact caché]
 const COLONNES = [
   ['Degre', 'Degre', 'Text'], ['Type_etab', 'Type_etab', 'Text'], ['Secteur', 'Secteur', 'Text'],
@@ -57,18 +53,26 @@ async function lireAnnuaire() {
     credentials: 'omit',
     referrerPolicy: 'no-referrer',
   });
-  if (!rep.ok) throw new Error('Lien invalide ou désactivé. Contactez le gestionnaire de l\'annuaire.');
-  const data = await rep.json();
-  if (!data || !Array.isArray(data.lignes)) throw new Error('Réponse inattendue.');
-  // Périmètre du preset, appliqué par n8n ; repris ici pour les boutons et les colonnes vidées
-  const p = { caches: data.caches === true, contacts: data.contacts === true, ouverts: data.ouverts === true, fermes: data.fermes === true };
-  const permis = (k) => !k || (k === 'cache' ? p.caches : p.contacts);
-  const lignes = new Map();
-  for (const r of data.lignes) {
-    if (!r || !UAI_RE.test(String(r.UAI))) continue;
-    lignes.set(r.UAI, Object.fromEntries(COLONNES.map(([id, src, type, , k]) => [id, permis(k) ? nettoyer(r[src], type) : null])));
+  if (!rep.ok) {
+    // Adresse du gestionnaire renvoyée avec le refus, affichée en texte brut
+    let contact = '';
+    try { const r = await rep.json(); contact = /^[^\s@<>]{1,64}@[^\s@<>]{1,190}$/.test(String(r.contact || '')) ? r.contact : ''; } catch (e) { contact = ''; }
+    throw new Error('Lien invalide ou désactivé. Contactez le gestionnaire de l\'annuaire' + (contact ? ' : ' + contact : '') + '.');
   }
-  return { lignes, p };
+  const data = await rep.json();
+  if (!data || !Array.isArray(data.lignes) || !Array.isArray(data.presets)) throw new Error('Réponse inattendue.');
+  // Lignes brutes, puis une vue par preset (UAI retenus, contacts permis), filtrage fait par n8n
+  const brutes = new Map();
+  for (const r of data.lignes) if (r && UAI_RE.test(String(r.UAI))) brutes.set(r.UAI, r);
+  return data.presets.filter((p) => p && TABLE_RE.test(String(p.table)) && Array.isArray(p.uai)).slice(0, 20).map((p) => {
+    const permis = (k) => !k || (k === 'cache' ? p.caches === true : p.contacts === true);
+    const lignes = new Map();
+    for (const u of p.uai) {
+      const r = brutes.get(u);
+      if (r) lignes.set(u, Object.fromEntries(COLONNES.map(([id, src, type, , k]) => [id, permis(k) ? nettoyer(r[src], type) : null])));
+    }
+    return { id: String(p.table), nom: String(p.nom || '').slice(0, 100), caches: p.caches === true, lignes };
+  });
 }
 
 // Crée la table si demandé, puis les colonnes manquantes, sans toucher aux autres
@@ -104,8 +108,9 @@ async function enLots(table, action, ids, lignes, cles) {
 }
 
 // Met une table à jour d'après l'annuaire reçu ; renvoie le nombre de lignes concernées
-async function majTable(t, source, caches, tables) {
-  await preparerTable(t.id, caches, tables);
+async function majTable(t, tables) {
+  const source = t.lignes;
+  await preparerTable(t.id, t.caches, tables);
   const local = await grist.docApi.fetchTable(t.id);
   // Contacts déjà présents mais plus autorisés : vidés
   const cles = COLONNES.map((c) => c[0]).filter((k) => k in local);
@@ -113,7 +118,6 @@ async function majTable(t, source, caches, tables) {
   const gardes = new Set();
   const ajouts = [], majIds = [], majs = [];
   for (const [uai, ligne] of source) {
-    if (!t.garder(ligne)) continue;
     gardes.add(uai);
     const i = index.get(uai);
     if (i === undefined) { ajouts.push(ligne); continue; }
@@ -124,7 +128,7 @@ async function majTable(t, source, caches, tables) {
   }
   await enLots(t.id, 'BulkAddRecord', [], ajouts, cles);
   await enLots(t.id, 'BulkUpdateRecord', majIds, majs, cles);
-  // Lignes sorties du périmètre (changement d'état ou de preset) retirées, sauf réponse vide
+  // Lignes sorties du preset (changement d'état ou de réglage) retirées, sauf réponse vide
   if (source.size) {
     const retraits = (local.UAI || []).map((u, i) => [u, local.id[i]]).filter(([u]) => !gardes.has(u)).map(([, id]) => id);
     for (let i = 0; i < retraits.length; i += LOT) {
@@ -134,39 +138,48 @@ async function majTable(t, source, caches, tables) {
   return gardes.size;
 }
 
-// Boutons « Ajouter » : seulement les annuaires permis par le preset et absents du document
-function boutons(tables, actif, p) {
-  for (const t of TABLES) {
-    const b = document.getElementById(t.bouton);
-    if (p) b.hidden = !t.permis(p);
-    b.disabled = !actif || tables.includes(t.id);
+// Boutons « Ajouter » : un par preset, désactivé si sa table existe déjà
+function boutons(tables, actif, presets) {
+  const zone = document.getElementById('ajouts');
+  if (presets) {
+    zone.replaceChildren();
+    for (const p of presets) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'bouton bouton-secondaire';
+      b.dataset.table = p.id;
+      b.textContent = 'Annuaire ' + (p.nom || p.id);
+      b.addEventListener('click', () => mettreAJour(p.id));
+      zone.appendChild(b);
+    }
   }
-  bouton.disabled = !actif || !TABLES.some((t) => tables.includes(t.id));
+  for (const b of zone.querySelectorAll('button')) b.disabled = !actif || tables.includes(b.dataset.table);
+  bouton.disabled = !actif || ![...zone.querySelectorAll('button')].some((b) => tables.includes(b.dataset.table));
 }
 
 // Met à jour les tables présentes, et ajoute celle demandée
 async function mettreAJour(ajout) {
   let tables = await grist.docApi.listTables();
-  let p = null;
+  let presets = null;
   boutons(tables, false);
   afficher('Lecture de l\'annuaire…');
   try {
-    const rep = await lireAnnuaire();
-    p = rep.p;
-    const cibles = TABLES.filter((t) => tables.includes(t.id) || (t.id === ajout && t.permis(p)));
+    presets = await lireAnnuaire();
+    if (!presets.length) throw new Error('Aucun annuaire n\'est prévu pour ce lien.');
+    const cibles = presets.filter((t) => tables.includes(t.id) || t.id === ajout);
     if (!cibles.length) {
       afficher('Choisissez l\'annuaire à ajouter à ce document.');
       return;
     }
     afficher('Mise à jour en cours…');
     const bilan = [];
-    for (const t of cibles) bilan.push(`${t.nom} : ${await majTable(t, rep.lignes, p.caches, tables)}`);
+    for (const t of cibles) bilan.push(`${t.nom} : ${await majTable(t, tables)}`);
     afficher(`Annuaire à jour (${bilan.join(' ; ')} établissements).`, 'ok');
   } catch (e) {
     afficher(e && e.message ? e.message : 'Erreur inattendue.', 'erreur');
   } finally {
     tables = await grist.docApi.listTables();
-    boutons(tables, !!p, p);
+    boutons(tables, !!presets, presets);
   }
 }
 
@@ -182,7 +195,6 @@ function demarrer() {
     return;
   }
   bouton.addEventListener('click', () => mettreAJour());
-  for (const t of TABLES) document.getElementById(t.bouton).addEventListener('click', () => mettreAJour(t.id));
   afficher('Accordez l\'accès complet au widget (panneau de droite) pour activer la mise à jour.');
   // Mise à jour automatique des tables présentes à l'ouverture, une fois l'accès complet accordé
   grist.docApi.listTables().then(() => mettreAJour(), () => {});

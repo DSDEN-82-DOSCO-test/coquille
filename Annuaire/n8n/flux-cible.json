@@ -109,7 +109,7 @@
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// Accès actif au widget, avec un preset actif, non expiré\nconst t = $('Valider jeton').first().json.t;\nconst c = $('Lire cible').all().map((i) => i.json).find((r) => String(r.Jeton ?? '').toLowerCase() === t);\nconst p = c && $input.all().map((i) => i.json).find((r) => r.id === c.Preset);\nconst usage = c ? String(c.Usage || 'Widget') : '';\nconst exp = c && c.Expire_le ? (typeof c.Expire_le === 'number' ? c.Expire_le * 1000 : Date.parse(c.Expire_le)) : null;\nconst ok = !!c && c.Actif === true && !!p && p.Actif === true && ['Widget', 'Les deux'].includes(usage)\n  && (exp === null || (isFinite(exp) && exp + 86400000 > Date.now()));\nif (!ok) return [{ json: { ok: false, rowId: 0 } }];\nconst b = (k) => p[k] === true;\nconst types = ['Medico_social', 'Social', 'Penitentiaire', 'Administratif'].filter(b);\nreturn [{ json: {\n  ok: true, rowId: c.id,\n  caches: b('Contacts_caches'), contacts: b('Avec_contacts'),\n  d1: b('D1'), d2: b('D2'), x: types.length > 0,\n  types: types.map((k) => ({ Medico_social: 'Médico-social', Penitentiaire: 'Pénitentiaire' }[k] || k)),\n  secteurs: [b('Public') && 'Public', b('Prive') && 'Privé'].filter(Boolean),\n  ouverts: b('Ouverts'), fermes: b('Fermes'),\n} }];\n"
+        "jsCode": "// Accès actif au widget, non expiré, avec au moins un preset actif\nconst t = $('Valider jeton').first().json.t;\nconst c = $('Lire cible').all().map((i) => i.json).find((r) => String(r.Jeton ?? '').toLowerCase() === t);\nconst usage = c ? String(c.Usage || 'Widget') : '';\nconst exp = c && c.Expire_le ? (typeof c.Expire_le === 'number' ? c.Expire_le * 1000 : Date.parse(c.Expire_le)) : null;\nconst valide = !!c && c.Actif === true && ['Widget', 'Les deux'].includes(usage)\n  && (exp === null || (isFinite(exp) && exp + 86400000 > Date.now()));\n// Presets de l'accès (liste de références Grist : ['L', id, …])\nconst ids = c && Array.isArray(c.Preset) ? c.Preset.filter((x) => typeof x === 'number') : (c && typeof c.Preset === 'number' ? [c.Preset] : []);\nconst tous = $input.all().map((i) => i.json);\nconst sans = (s) => String(s ?? '').normalize('NFD').replace(/[^ -~]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);\nconst vus = new Set();\nconst presets = ids.map((id) => tous.find((r) => r.id === id)).filter((p) => p && p.Actif === true).map((p) => {\n  const b = (k) => p[k] === true;\n  const types = ['Medico_social', 'Social', 'Penitentiaire', 'Administratif'].filter(b);\n  // Table de la cible : colonne Table du preset, à défaut dérivée du nom ; unique pour l'accès\n  let table = /^[A-Za-z][A-Za-z0-9_]{0,60}$/.test(String(p.Table ?? '')) ? String(p.Table) : 'Annuaire_' + (sans(p.Libelle) || p.id);\n  if (vus.has(table.toLowerCase())) table += '_' + p.id;\n  vus.add(table.toLowerCase());\n  return {\n    nom: String(p.Libelle || 'preset ' + p.id).slice(0, 100), table,\n    caches: b('Contacts_caches'), contacts: b('Avec_contacts'),\n    d1: b('D1'), d2: b('D2'), x: types.length > 0,\n    types: types.map((k) => ({ Medico_social: 'Médico-social', Penitentiaire: 'Pénitentiaire' }[k] || k)),\n    secteurs: [b('Public') && 'Public', b('Prive') && 'Privé'].filter(Boolean),\n    ouverts: b('Ouverts'), fermes: b('Fermes'),\n  };\n});\nif (!valide || !presets.length) return [{ json: { ok: false, rowId: 0 } }];\nreturn [{ json: { ok: true, rowId: c.id, presets } }];\n"
       }
     },
     {
@@ -211,7 +211,7 @@
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// Annuaire au format commun, limité au preset de la cible (seules les colonnes prévues sont transmises)\nconst p = $('Vérifier cible').first().json;\nconst BASE = ['Degre','Type_etab','Secteur','Contrat_prive','Etat','Commune','UAI','Sigle','Patronyme','Nom','Nom_court','Nom_court_commune','Nom_concatene','Circonscription','Circonscription_UAI','Dispositifs','Code_postal','Code_INSEE','Adresse','Date_ouverture','Date_fermeture','Date_maj','Latitude','Longitude','Commentaire'];\nconst cols = BASE\n  .concat(p.contacts ? ['Tel_API', 'Mail_API', 'Contact_mail_gest'] : [])\n  .concat(p.caches ? ['Mail_IEN', 'Mail_CPC_num', 'Mail_secretaire_circo', 'Mail_CPE'] : []);\nconst garder = (r) => {\n  if (!/^\\d{7}[A-Z]$/.test(String(r.UAI ?? ''))) return false;\n  if (r.Secteur && !p.secteurs.includes(r.Secteur)) return false;\n  if (r.Etat === 'Fermé' ? !p.fermes : !p.ouverts) return false;\n  if (r.Degre === '1D') return p.d1;\n  if (r.Degre === '2D') return p.d2;\n  return p.x && p.types.includes(r.Type_etab);\n};\n// Dispositifs : références remplacées par leurs codes\nconst codes = new Map($input.all().map((i) => [i.json.id, String(i.json.Code ?? '')]));\nconst dispositifs = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'number').map((x) => codes.get(x)).filter(Boolean).join(', ') : '');\nconst lignes = $('Lire Annuaire').all()\n  .map((i) => i.json)\n  .filter(garder)\n  .map((r) => Object.fromEntries(cols.map((k) => [k, k === 'Dispositifs' ? dispositifs(r[k]) : r[k] ?? null])));\nreturn [{ json: { lignes, caches: p.caches, contacts: p.contacts, ouverts: p.ouverts, fermes: p.fermes } }];\n"
+        "jsCode": "// Annuaire au format commun, limité aux presets de la cible (seules les colonnes prévues sont transmises)\nconst presets = $('Vérifier cible').first().json.presets;\nconst BASE = ['Degre','Type_etab','Secteur','Contrat_prive','Etat','Commune','UAI','Sigle','Patronyme','Nom','Nom_court','Nom_court_commune','Nom_concatene','Circonscription','Circonscription_UAI','Dispositifs','Code_postal','Code_INSEE','Adresse','Date_ouverture','Date_fermeture','Date_maj','Latitude','Longitude','Commentaire'];\nconst cols = BASE\n  .concat(presets.some((p) => p.contacts) ? ['Tel_API', 'Mail_API', 'Contact_mail_gest'] : [])\n  .concat(presets.some((p) => p.caches) ? ['Mail_IEN', 'Mail_CPC_num', 'Mail_secretaire_circo', 'Mail_CPE'] : []);\nconst garder = (p, r) => {\n  if (r.Secteur && !p.secteurs.includes(r.Secteur)) return false;\n  if (r.Etat === 'Fermé' ? !p.fermes : !p.ouverts) return false;\n  if (r.Degre === '1D') return p.d1;\n  if (r.Degre === '2D') return p.d2;\n  return p.x && p.types.includes(r.Type_etab);\n};\n// Dispositifs : références remplacées par leurs codes\nconst codes = new Map($input.all().map((i) => [i.json.id, String(i.json.Code ?? '')]));\nconst dispositifs = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'number').map((x) => codes.get(x)).filter(Boolean).join(', ') : '');\nconst sortie = presets.map((p) => ({ nom: p.nom, table: p.table, contacts: p.contacts, caches: p.caches, uai: [] }));\nconst lignes = [];\nfor (const { json: r } of $('Lire Annuaire').all()) {\n  if (!/^\\d{7}[A-Z]$/.test(String(r.UAI ?? ''))) continue;\n  let pris = false;\n  presets.forEach((p, i) => { if (garder(p, r)) { sortie[i].uai.push(r.UAI); pris = true; } });\n  if (pris) lignes.push(Object.fromEntries(cols.map((k) => [k, k === 'Dispositifs' ? dispositifs(r[k]) : r[k] ?? null])));\n}\nreturn [{ json: { lignes, presets: sortie } }];\n"
       }
     },
     {
@@ -250,12 +250,12 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        1344,
+        1568,
         96
       ],
       "parameters": {
         "respondWith": "json",
-        "responseBody": "{\"erreur\":\"Lien invalide ou désactivé.\"}",
+        "responseBody": "={{ JSON.stringify({ erreur: 'Lien invalide ou désactivé.', contact: /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\\.[A-Za-z]{2,}$/.test(String($json.Mail_reponse ?? '')) ? $json.Mail_reponse : '' }) }}",
         "options": {
           "responseCode": 404,
           "responseHeaders": {
@@ -312,6 +312,29 @@
       "position": [
         784,
         -200
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "gristApi": {
+          "name": "Compte de service Grist (Read)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "docId": "ID_DOCUMENT_CENTRAL",
+        "tableId": "Parametres",
+        "returnAll": false,
+        "limit": 1
+      },
+      "name": "Lire contact",
+      "type": "n8n-nodes-base.grist",
+      "typeVersion": 1,
+      "position": [
+        1344,
+        96
       ],
       "executeOnce": true,
       "alwaysOutputData": true,
@@ -411,7 +434,7 @@
         ],
         [
           {
-            "node": "Jeton refusé",
+            "node": "Lire contact",
             "type": "main",
             "index": 0
           }
@@ -429,7 +452,7 @@
         ],
         [
           {
-            "node": "Jeton refusé",
+            "node": "Lire contact",
             "type": "main",
             "index": 0
           }
@@ -452,6 +475,17 @@
         [
           {
             "node": "Vérifier cible",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire contact": {
+      "main": [
+        [
+          {
+            "node": "Jeton refusé",
             "type": "main",
             "index": 0
           }

@@ -579,6 +579,14 @@
      }
     },
     {
+     "id": "Table",
+     "fields": {
+      "type": "Text",
+      "label": "Table",
+      "widgetOptions": "{\"textColor\": \"#8A8A8A\"}"
+     }
+    },
+    {
      "id": "Actif",
      "fields": {
       "type": "Bool"
@@ -692,7 +700,9 @@
     {
      "id": "Preset",
      "fields": {
-      "type": "Ref:Exports"
+      "type": "RefList:Exports",
+      "label": "Presets",
+      "untieColIdFromLabel": true
      }
     },
     {
@@ -724,7 +734,7 @@
      "fields": {
       "type": "Text",
       "isFormula": true,
-      "formula": "if $Usage not in (\"Export xlsx\", \"Les deux\") or not $Jeton:\n  return \"\"\nbase = (Parametres.lookupOne().Url_export or \"\").strip()\nreturn base + \"?t=\" + $Jeton if base.startswith(\"https://\") else \"\"",
+      "formula": "if $Usage not in (\"Export xlsx\", \"Les deux\") or not $Jeton:\n  return \"\"\nbase = (Parametres.lookupOne().Url_export or \"\").strip()\nif not base.startswith(\"https://\"):\n  return \"\"\nreturn \"\\n\".join(base + \"?t=\" + $Jeton + \"&p=\" + str(p.id) for p in $Preset if p.Actif)",
       "widgetOptions": "{\"textColor\": \"#8A8A8A\"}"
      }
     },
@@ -739,6 +749,13 @@
      "fields": {
       "type": "Date",
       "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
+     }
+    },
+    {
+     "id": "Envoi_bilan",
+     "fields": {
+      "type": "Text",
+      "label": "Bilan du dernier envoi"
      }
     },
     {
@@ -760,7 +777,7 @@
      "fields": {
       "type": "Text",
       "isFormula": true,
-      "formula": "if not $Actif:\n  return \"Désactivée\"\nif not $Preset or not $Preset.Actif:\n  return \"Sans preset actif\"\nif $Expire_le and $Expire_le < TODAY():\n  return \"Expirée\"\nif not $Dernier_appel:\n  return \"Jamais connectée\"\nif (TODAY() - $Dernier_appel).days > 365:\n  return \"Inactive\"\nreturn \"Active\""
+      "formula": "if not $Actif:\n  return \"Désactivée\"\nif not any(p.Actif for p in $Preset):\n  return \"Sans preset actif\"\nif $Expire_le and $Expire_le < TODAY():\n  return \"Expirée\"\nif not $Dernier_appel:\n  return \"Jamais connectée\"\nif (TODAY() - $Dernier_appel).days > 365:\n  return \"Inactive\"\nreturn \"Active\""
      }
     }
    ]
