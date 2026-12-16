@@ -577,7 +577,7 @@
    ]
   },
   {
-   "id": "Exports_Presets_",
+   "id": "Exports",
    "columns": [
     {
      "id": "Libelle",
@@ -695,12 +695,12 @@
    ]
   },
   {
-   "id": "Exports_Destinataires_",
+   "id": "Destinataires_exports",
    "columns": [
     {
      "id": "Export",
      "fields": {
-      "type": "Ref:Exports_Presets_",
+      "type": "Ref:Exports",
       "label": "Modèle d'export"
      }
     },

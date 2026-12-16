@@ -5,19 +5,19 @@ Annuaire des établissements du département, centralisé dans un document Grist
 ## Contenu
 
 - `grist/structure.json` : création de toutes les tables du document central en un appel ; `grist/donnees-initiales.json` : lignes de `Parametres` et `Dispositifs`.
-- `grist/*.csv` : modèles des tables du document central (`Parametres`, `Annuaire`, `Regroupements`, `Relations`, `Dispositifs`, `Exports_Presets_`, `Cibles`, `Journal_sauvegardes`).
+- `grist/*.csv` : modèles des tables du document central (`Parametres`, `Annuaire`, `Regroupements`, `Relations`, `Dispositifs`, `Exports`, `Cibles`, `Journal_sauvegardes`).
 - `n8n/maj-annuelle.json` : mise à jour annuelle (1er septembre, 3 h) de `Annuaire` et du rattachement daté des écoles à leur circonscription (`Relations`).
 - `widget/` : widget personnalisé Grist installé dans chaque document cible (publié par GitHub Pages).
 - `reglages/` : page de réglages du document central (widget lié à `Parametres`) : saisie contrôlée des paramètres et importation manuelle depuis l'API.
-- `exports/` : page de gestion des modèles d'export .xlsx du document central (widget lié à `Exports_Presets_`).
-- `destinataires/` : second widget de la même page, lié à `Exports_Destinataires_` : adresses auxquelles envoyer un modèle.
+- `exports/` : page de gestion des modèles d'export .xlsx du document central (widget lié à `Exports`).
+- `destinataires/` : second widget de la même page, lié à `Destinataires_exports` : adresses auxquelles envoyer un modèle.
 - `n8n/envoi-export.json` : envoi par e-mail du lien personnel d'export d'un destinataire.
 - `copier-lien/` : widget du document central qui copie le lien d'export de la ligne sélectionnée.
 - `n8n/cloture-relations.json` : clôture automatique du lien précédent quand une relation commence.
 - `n8n/flux-cible.json` : fournit l'annuaire au widget d'une cible, sur présentation de son jeton.
 - `n8n/envoi-lien.json` : envoi par e-mail du lien personnel du widget et des étapes d'installation.
 - `n8n/suivi-cibles.json` : relance et désactivation annuelles des cibles inactives.
-- `n8n/export-xlsx.json` : lien de téléchargement .xlsx paramétré par `Exports_Presets_`.
+- `n8n/export-xlsx.json` : lien de téléchargement .xlsx paramétré par `Exports`.
 
 ## Sources
 
@@ -85,7 +85,7 @@ API tabulaire data.gouv.fr, sans clé :
 | Journal_sauvegardes | `Date` / `Statut` | Date / Choix : Réussie, Échec |
 | Journal_sauvegardes | `Fichiers`, `Detail` | Texte |
 
-   `Exports_Presets_.Lien` : `"<URL du webhook>?t=" + $Jeton`. `Jeton` (Exports_Presets_, Cibles) et `Lien` sont en gris. Pour copier un lien d'un clic, ajouter le widget personnalisé `copier-lien/` lié à `Exports_Presets_` (accès en lecture, colonne associée `Lien`). Valeurs par défaut conseillées : `D1`, `D2`, `Public`, `Prive` cochés. En import CSV : `Regroupements` avant `Relations`, `Code` en Texte, lignes d'exemple à supprimer.
+   `Exports.Lien` : `"<URL du webhook>?t=" + $Jeton`. `Jeton` (Exports, Cibles) et `Lien` sont en gris. Pour copier un lien d'un clic, ajouter le widget personnalisé `copier-lien/` lié à `Exports` (accès en lecture, colonne associée `Lien`). Valeurs par défaut conseillées : `D1`, `D2`, `Public`, `Prive` cochés. En import CSV : `Regroupements` avant `Relations`, `Code` en Texte, lignes d'exemple à supprimer.
 2. Renseigner `Parametres` : `Code_departement` sur 3 caractères (ex. `082`, `02A`) ; `Prefixe_UAI`, 3 premiers chiffres des UAI du département (ex. `082`, `620` pour la Corse-du-Sud, `720` pour la Haute-Corse) ; adresse d'expédition et adresse de réponse du gestionnaire (fonctionnelles, la seconde reçoit aussi le bilan annuel) ; domaines de messagerie autorisés, séparés par des virgules ; adresse publique du widget ; seuil d'alerte du témoin de sauvegarde, en jours (8 conseillé) ; `Date_observation` vide, sauf pour consulter le réseau à une autre date.
 3. Dans les paramètres du document, créer un webhook Grist : table `Cibles`, événements `add` et `update`, colonne de déclenchement `Envoyer_modele`, URL du webhook du workflow `envoi-lien`. Créer un webhook pour l'importation manuelle : table `Parametres`, événement `update`, colonne de déclenchement `Import_demande`, URL du webhook « Webhook Grist Parametres » du workflow `maj-annuelle`. Créer un autre webhook : table `Relations`, événements `add` et `update`, sans colonne de déclenchement, URL du webhook du workflow `cloture-relations`.
 4. Importer les workflows dans n8n, choisir les identifiants Grist (lecture pour les lectures, éditeur pour les écritures), remplacer `ID_DOCUMENT_CENTRAL` par l'identifiant du document central et les chemins des webhooks par des UUID. Reporter le chemin du webhook `flux-cible` dans `widget/widget.js` et l'origine de publication du widget dans l'option CORS de ce webhook.
@@ -280,7 +280,7 @@ Le widget d'une cible qui perd l'autorisation vide ces colonnes à sa mise à jo
 
 ## Export .xlsx
 
-Une ligne de `Exports_Presets_` par destinataire ; communiquer la valeur de `Lien`.
+Une ligne de `Exports` par destinataire ; communiquer la valeur de `Lien`.
 
 - `Avec_contacts` : ajoute téléphone, mail et contacts saisis.
 - `D1`, `D2` : 1er et 2d degré. `X` (automatique) : établissements hors degré, selon les types cochés (`Medico_social`, `Social`, `Penitentiaire`, `Administratif`).
@@ -288,15 +288,15 @@ Une ligne de `Exports_Presets_` par destinataire ; communiquer la valeur de `Lie
 - `Ouverts`, `Fermes` : établissements ouverts, fermés ou les deux (colonnes `Etat` et `Date_fermeture` dans le fichier).
 - Décocher `Actif` ou dépasser `Expire_le` rend le lien inutilisable (réponse 404).
 
-Page de gestion : widget personnalisé, URL `<racine GitHub Pages>/Annuaire/exports/`, lié à la table `Exports_Presets_`, accès complet. Elle affiche soit la liste des modèles (nom, contenu, état), soit le formulaire d'un modèle. « Nouveau modèle d'export » ouvre un formulaire prérempli des valeurs conseillées ; la ligne n'est créée qu'au clic sur « Créer le modèle ». Elle modifie le contenu et l'expiration, copie le lien, télécharge le fichier, renouvelle le jeton (l'ancien lien cesse de fonctionner) et supprime un lien, avec confirmation pour ces deux dernières actions. Elle remplace le widget `copier-lien/`.
+Page de gestion : widget personnalisé, URL `<racine GitHub Pages>/Annuaire/exports/`, lié à la table `Exports`, accès complet. Elle affiche soit la liste des modèles (nom, contenu, état), soit le formulaire d'un modèle. « Nouveau modèle d'export » ouvre un formulaire prérempli des valeurs conseillées ; la ligne n'est créée qu'au clic sur « Créer le modèle ». Elle modifie le contenu et l'expiration, copie le lien, télécharge le fichier, renouvelle le jeton (l'ancien lien cesse de fonctionner) et supprime un lien, avec confirmation pour ces deux dernières actions. Elle remplace le widget `copier-lien/`.
 
 ### Destinataires des exports
 
-Noms des tables : « Exports (Presets) » (identifiant `Exports_Presets_`) et « Exports (Destinataires) » (identifiant `Exports_Destinataires_`) ; widgets et workflows utilisent l'identifiant.
+Noms affichés : « Exports (Presets) » et « Exports (Destinataires) » ; les identifiants restent `Exports` et `Destinataires_exports`, utilisés par les widgets et les workflows.
 
-Table `Exports_Destinataires_` : `Export` (Référence vers `Exports_Presets_`, le modèle), `Mail`, `Actif`, `Jeton` (UUID), `Lien` (formule : adresse du modèle avec le jeton du destinataire), `Envoyer`, `Envoye_le`. Chaque adresse a son propre lien, désactivable ou renouvelable sans toucher aux autres ; le contenu du fichier et l'expiration suivent le modèle. Le workflow d'export accepte le jeton du modèle ou celui d'un destinataire actif.
+Table `Destinataires_exports` : `Export` (Référence vers `Exports`, le modèle), `Mail`, `Actif`, `Jeton` (UUID), `Lien` (formule : adresse du modèle avec le jeton du destinataire), `Envoyer`, `Envoye_le`. Chaque adresse a son propre lien, désactivable ou renouvelable sans toucher aux autres ; le contenu du fichier et l'expiration suivent le modèle. Le workflow d'export accepte le jeton du modèle ou celui d'un destinataire actif.
 
-Widget personnalisé, URL `<racine GitHub Pages>/Annuaire/destinataires/`, à ajouter sur la même page que les exports, lié à `Exports_Destinataires_`, accès complet : choix du modèle, ajout d'adresses en lot (contrôlées, doublons ignorés), sélection puis Envoyer le lien, Activer / désactiver, Renouveler le lien, Supprimer (confirmation pour l'envoi, le renouvellement et la suppression). Envoyer coche `Envoyer` ; un webhook Grist (table `Exports_Destinataires_`, événements `add` et `update`, colonne de déclenchement `Envoyer`) déclenche `envoi-export`, qui relit tout dans Grist, envoie le lien (copie à `Mail_reponse`), puis décoche la case et date l'envoi.
+Widget personnalisé, URL `<racine GitHub Pages>/Annuaire/destinataires/`, à ajouter sur la même page que les exports, lié à `Destinataires_exports`, accès complet : choix du modèle, ajout d'adresses en lot (contrôlées, doublons ignorés), sélection puis Envoyer le lien, Activer / désactiver, Renouveler le lien, Supprimer (confirmation pour l'envoi, le renouvellement et la suppression). Envoyer coche `Envoyer` ; un webhook Grist (table `Destinataires_exports`, événements `add` et `update`, colonne de déclenchement `Envoyer`) déclenche `envoi-export`, qui relit tout dans Grist, envoie le lien (copie à `Mail_reponse`), puis décoche la case et date l'envoi.
 
 ## Table Cibles
 
@@ -339,7 +339,7 @@ Le document central est sauvegardé par le workflow de sauvegarde commun aux doc
 - chaque passage ajoute une ligne à `Journal_sauvegardes` ; un échec est signalé par e-mail à l'administrateur ;
 - test de restauration chaque trimestre dans un document de test.
 
-Pas de copie de secours pour les gestionnaires : les données publiques se rechargent depuis data.gouv.fr et chaque cible garde ses tables d'annuaire. La sauvegarde protège les saisies manuelles, `Cibles` et `Exports_Presets_`, qui contiennent des jetons : le dossier du Nuage n'est jamais partagé.
+Pas de copie de secours pour les gestionnaires : les données publiques se rechargent depuis data.gouv.fr et chaque cible garde ses tables d'annuaire. La sauvegarde protège les saisies manuelles, `Cibles` et `Exports`, qui contiennent des jetons : le dossier du Nuage n'est jamais partagé.
 
 Formule de `Temoin_sauvegarde` (mettre la cellule en rouge quand elle ne commence pas par « Dernière ») :
 
