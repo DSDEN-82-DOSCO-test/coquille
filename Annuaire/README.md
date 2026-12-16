@@ -292,6 +292,8 @@ Page de gestion : widget personnalisé, URL `<racine GitHub Pages>/Annuaire/expo
 
 ### Destinataires des exports
 
+Noms affichés : « Exports (Presets) » et « Exports (Destinataires) » ; les identifiants restent `Exports` et `Destinataires_exports`, utilisés par les widgets et les workflows.
+
 Table `Destinataires_exports` : `Export` (Référence vers `Exports`, le modèle), `Mail`, `Actif`, `Jeton` (UUID), `Lien` (formule : adresse du modèle avec le jeton du destinataire), `Envoyer`, `Envoye_le`. Chaque adresse a son propre lien, désactivable ou renouvelable sans toucher aux autres ; le contenu du fichier et l'expiration suivent le modèle. Le workflow d'export accepte le jeton du modèle ou celui d'un destinataire actif.
 
 Widget personnalisé, URL `<racine GitHub Pages>/Annuaire/destinataires/`, à ajouter sur la même page que les exports, lié à `Destinataires_exports`, accès complet : choix du modèle, ajout d'adresses en lot (contrôlées, doublons ignorés), sélection puis Envoyer le lien, Activer / désactiver, Renouveler le lien, Supprimer (confirmation pour l'envoi, le renouvellement et la suppression). Envoyer coche `Envoyer` ; un webhook Grist (table `Destinataires_exports`, événements `add` et `update`, colonne de déclenchement `Envoyer`) déclenche `envoi-export`, qui relit tout dans Grist, envoie le lien (copie à `Mail_reponse`), puis décoche la case et date l'envoi.
