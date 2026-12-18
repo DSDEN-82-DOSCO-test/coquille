@@ -31,7 +31,7 @@ const LOT = 500;
 
 const etat = document.getElementById('etat');
 const bouton = document.getElementById('maj');
-const afficher = (texte, classe) => { etat.textContent = texte; etat.className = classe || ''; };
+const afficher = (texte, classe) => { etat.textContent = texte; etat.className = 'etat ' + (classe || ''); };
 
 // Jeton lu dans l'ancre de l'URL (#t=...), jamais transmis à l'hébergeur du widget
 const jeton = (new URLSearchParams(location.hash.slice(1)).get('t') || '').toLowerCase();

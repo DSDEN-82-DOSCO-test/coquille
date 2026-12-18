@@ -28,9 +28,37 @@ const CHAMPS = {
   Date_observation: (v) => { if (v === '') return null; const s = Date.parse(v + 'T00:00:00Z') / 1000; return Number.isFinite(s) ? s : undefined; },
 };
 
+// Message d'erreur propre à chaque champ
+const ERREURS = {
+  Code_departement: 'Saisissez 3 caractères : 082, 02A ou 02B par exemple.',
+  Prefixe_UAI: 'Saisissez 3 chiffres.',
+  UAI_exclus: 'Chaque UAI compte 7 chiffres et une lettre, séparés par des virgules.',
+  Mail_expediteur: 'Saisissez une adresse au format nom@domaine.fr.',
+  Mail_reponse: 'Saisissez une adresse au format nom@domaine.fr, ou laissez vide.',
+  Domaines_mail: 'Saisissez au moins un domaine, exemple : ac-academie.fr.',
+  Url_widget: 'Saisissez une adresse commençant par https://.',
+  Url_export: 'Saisissez une adresse commençant par https://, ou laissez vide.',
+  Date_observation: 'Saisissez une date valide, ou laissez vide.',
+};
+
 const $ = (id) => document.getElementById(id);
 const form = $('form');
-const afficher = (texte, classe) => { $('etat').textContent = texte; $('etat').className = classe || ''; };
+const afficher = (texte, classe) => { $('etat').textContent = texte; $('etat').className = 'etat ' + (classe || ''); };
+
+// Erreur affichée sous le champ et liée par aria-describedby (pas seulement en couleur)
+function signaler(k, message) {
+  const champ = form.elements[k];
+  const id = 'e-' + k;
+  $(id)?.remove();
+  champ.setAttribute('aria-invalid', String(!!message));
+  champ.setAttribute('aria-describedby', 'a-' + k + (message ? ' ' + id : ''));
+  if (!message) return;
+  const p = document.createElement('p');
+  p.id = id;
+  p.className = 'champ-erreur';
+  p.textContent = message;
+  champ.after(p);
+}
 let ligne = null;
 let modifie = false;
 
@@ -43,7 +71,7 @@ function remplir() {
   for (const k of Object.keys(CHAMPS)) {
     const v = ligne[k];
     form.elements[k].value = v === null || v === undefined ? '' : (k === 'Date_observation' ? (sec(v) === null ? '' : enDate(sec(v))) : String(v));
-    form.elements[k].removeAttribute('aria-invalid');
+    signaler(k, '');
   }
   modifie = false;
   $('enregistrer').disabled = true;
@@ -71,13 +99,17 @@ function recevoir(lignes) {
 async function enregistrer(ev) {
   ev.preventDefault();
   const valeurs = {};
-  let ok = true;
+  const fautifs = [];
   for (const [k, controle] of Object.entries(CHAMPS)) {
     const v = controle(form.elements[k].value.trim());
-    form.elements[k].setAttribute('aria-invalid', String(v === undefined));
-    if (v === undefined) ok = false; else valeurs[k] = v;
+    signaler(k, v === undefined ? ERREURS[k] : '');
+    if (v === undefined) fautifs.push(k); else valeurs[k] = v;
   }
-  if (!ok) { afficher('Champs à corriger (en rouge).', 'erreur'); return; }
+  if (fautifs.length) {
+    afficher(`${fautifs.length} champ(s) à corriger : voir le message sous chaque champ.`, 'erreur');
+    form.elements[fautifs[0]].focus();
+    return;
+  }
   // Formulaire rafraîchi par onRecords avec les valeurs normalisées
   modifie = false;
   try {
@@ -91,8 +123,9 @@ async function enregistrer(ev) {
 // Importation : la case Import_demande déclenche le webhook Grist vers n8n
 function confirmation(visible) {
   $('importer').hidden = visible;
-  $('confirmer').hidden = !visible;
-  $('renoncer').hidden = !visible;
+  $('confirmation').hidden = !visible;
+  // Focus sur la question à l'ouverture, retour au bouton à la fermeture
+  (visible ? $('question') : $('importer')).focus();
 }
 
 async function importer() {

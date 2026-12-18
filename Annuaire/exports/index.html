@@ -2,70 +2,91 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://grist.numerique.gouv.fr https://docs.getgrist.com; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Presets de l'annuaire</title>
-  <link rel="stylesheet" href="../../commun.css">
-  <link rel="stylesheet" href="../reglages/reglages.css?v=2">
-  <link rel="stylesheet" href="exports.css?v=3">
+  <link rel="stylesheet" href="../../commun.css?v=2">
   <script src="https://grist.numerique.gouv.fr/grist-plugin-api.js"></script>
-  <script src="exports.js?v=11" defer></script>
+  <script src="exports.js?v=12" defer></script>
 </head>
 <body>
-  <h1>Presets de l'annuaire</h1>
-  <p id="etat" role="status">Chargement…</p>
+  <main class="page">
+    <h1>Presets de l'annuaire</h1>
+    <p id="etat" class="etat" role="status">Chargement…</p>
 
-  <section id="vue-liste">
-    <h2>Presets</h2>
-    <table>
-      <thead><tr><th>Preset</th><th>Contenu</th><th>État</th><th>Accès</th></tr></thead>
-      <tbody id="liste"></tbody>
-    </table>
-    <button id="nouveau" class="bouton bouton-secondaire" type="button" disabled>Nouveau preset</button>
-  </section>
+    <section id="vue-liste" aria-labelledby="t-liste">
+      <h2 id="t-liste">Presets</h2>
+      <div class="tableau" role="region" aria-label="Tableau des presets" tabindex="0">
+        <table>
+          <caption class="sr-only">Presets : nom (bouton d'ouverture), contenu, état et nombre d'accès</caption>
+          <thead><tr><th scope="col">Preset</th><th scope="col">Contenu</th><th scope="col">État</th><th scope="col">Accès</th></tr></thead>
+          <tbody id="liste"></tbody>
+        </table>
+      </div>
+      <div class="actions">
+        <button id="nouveau" class="bouton bouton-secondaire" type="button" disabled>Nouveau preset</button>
+      </div>
+    </section>
 
-  <form id="form" novalidate hidden>
-    <section>
-      <h2 id="titre">Preset</h2>
-      <label>Nom du preset (usage, sans nom de personne) <input name="Libelle" maxlength="100" required></label>
-      <label class="case"><input name="Actif" type="checkbox"> Actif (décoché : tous ses accès sont suspendus)</label>
-      <p id="table" class="mention"></p>
-    </section>
-    <section>
-      <h2>Contenu</h2>
-      <fieldset><legend>Degrés</legend>
-        <label class="case"><input name="D1" type="checkbox"> 1er degré</label>
-        <label class="case"><input name="D2" type="checkbox"> 2d degré</label>
-      </fieldset>
-      <fieldset><legend>Hors degré</legend>
-        <label class="case"><input name="Medico_social" type="checkbox"> Médico-social</label>
-        <label class="case"><input name="Social" type="checkbox"> Social</label>
-        <label class="case"><input name="Penitentiaire" type="checkbox"> Pénitentiaire</label>
-        <label class="case"><input name="Administratif" type="checkbox"> Administratif</label>
-      </fieldset>
-      <fieldset><legend>Secteurs</legend>
-        <label class="case"><input name="Public" type="checkbox"> Public</label>
-        <label class="case"><input name="Prive" type="checkbox"> Privé</label>
-      </fieldset>
-      <fieldset><legend>Établissements</legend>
-        <label class="case"><input name="Ouverts" type="checkbox"> Ouverts</label>
-        <label class="case"><input name="Fermes" type="checkbox"> Fermés</label>
-        <label class="case"><input name="Communes" type="checkbox"> Communes sans école publique 1D</label>
-      </fieldset>
-      <label class="case"><input name="Avec_contacts" type="checkbox"> Téléphone et e-mails des établissements</label>
-      <label class="case"><input name="Contacts_caches" type="checkbox"> Contacts cachés (widget seulement, jamais dans l'export)</label>
-    </section>
-    <p id="bloc-suppr">
-      <button id="supprimer" class="bouton bouton-secondaire" type="button">Supprimer le preset</button>
-    </p>
-    <p id="confirmation" hidden>
-      <span id="question"></span>
-      <button id="oui" class="bouton" type="button">Confirmer</button>
-      <button id="non" class="bouton bouton-secondaire" type="button">Annuler</button>
-    </p>
-    <button id="enregistrer" class="bouton" type="submit">Enregistrer</button>
-    <button id="annuler" class="bouton bouton-secondaire" type="button">Retour à la liste</button>
-  </form>
+    <form id="form" novalidate hidden>
+      <section aria-labelledby="titre">
+        <h2 id="titre" tabindex="-1">Preset</h2>
+        <div class="champs">
+          <div class="champ"><label for="Libelle">Nom du preset <span class="obligatoire">*</span></label><span class="champ-aide" id="a-Libelle">Usage, sans nom de personne ; 100 caractères au plus. Champ obligatoire.</span>
+            <input id="Libelle" name="Libelle" maxlength="100" required aria-describedby="a-Libelle"></div>
+        </div>
+        <label class="case" for="Actif"><input id="Actif" name="Actif" type="checkbox"> Actif (décoché : tous ses accès sont suspendus)</label>
+        <p id="table" class="mention"></p>
+      </section>
+      <section aria-labelledby="t-contenu">
+        <h2 id="t-contenu">Contenu</h2>
+        <fieldset class="groupe"><legend>Degrés</legend>
+          <div class="cases">
+            <label class="case" for="D1"><input id="D1" name="D1" type="checkbox"> 1er degré</label>
+            <label class="case" for="D2"><input id="D2" name="D2" type="checkbox"> 2d degré</label>
+          </div>
+        </fieldset>
+        <fieldset class="groupe"><legend>Hors degré</legend>
+          <div class="cases">
+            <label class="case" for="Medico_social"><input id="Medico_social" name="Medico_social" type="checkbox"> Médico-social</label>
+            <label class="case" for="Social"><input id="Social" name="Social" type="checkbox"> Social</label>
+            <label class="case" for="Penitentiaire"><input id="Penitentiaire" name="Penitentiaire" type="checkbox"> Pénitentiaire</label>
+            <label class="case" for="Administratif"><input id="Administratif" name="Administratif" type="checkbox"> Administratif</label>
+          </div>
+        </fieldset>
+        <fieldset class="groupe"><legend>Secteurs</legend>
+          <div class="cases">
+            <label class="case" for="Public"><input id="Public" name="Public" type="checkbox"> Public</label>
+            <label class="case" for="Prive"><input id="Prive" name="Prive" type="checkbox"> Privé</label>
+          </div>
+        </fieldset>
+        <fieldset class="groupe"><legend>Établissements (au moins un choix)</legend>
+          <div class="cases">
+            <label class="case" for="Ouverts"><input id="Ouverts" name="Ouverts" type="checkbox"> Ouverts</label>
+            <label class="case" for="Fermes"><input id="Fermes" name="Fermes" type="checkbox"> Fermés</label>
+            <label class="case" for="Communes"><input id="Communes" name="Communes" type="checkbox"> Communes sans école publique 1D</label>
+          </div>
+        </fieldset>
+        <fieldset class="groupe"><legend>Contacts</legend>
+          <div class="cases">
+            <label class="case" for="Avec_contacts"><input id="Avec_contacts" name="Avec_contacts" type="checkbox"> Téléphone et e-mails des établissements</label>
+            <label class="case" for="Contacts_caches"><input id="Contacts_caches" name="Contacts_caches" type="checkbox"> Contacts cachés (widget seulement, jamais dans l'export)</label>
+          </div>
+        </fieldset>
+      </section>
+      <div id="confirmation" class="confirmation" role="group" aria-labelledby="question" hidden>
+        <span id="question" tabindex="-1"></span>
+        <button id="oui" class="bouton" type="button">Confirmer</button>
+        <button id="non" class="bouton bouton-secondaire" type="button">Annuler</button>
+      </div>
+      <div class="actions">
+        <button id="enregistrer" class="bouton" type="submit">Enregistrer</button>
+        <button id="annuler" class="bouton bouton-secondaire" type="button">Retour à la liste</button>
+        <button id="supprimer" class="bouton bouton-secondaire" type="button">Supprimer le preset</button>
+      </div>
+    </form>
+  </main>
 </body>
 </html>
