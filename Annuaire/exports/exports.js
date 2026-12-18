@@ -10,7 +10,7 @@ const HORS = { Medico_social: 'médico-social', Social: 'social', Penitentiaire:
 
 const $ = (id) => document.getElementById(id);
 const form = $('form');
-const afficher = (texte, classe) => { $('etat').textContent = texte; $('etat').className = classe || ''; };
+const afficher = (texte, classe) => { $('etat').textContent = texte; $('etat').className = 'etat ' + (classe || ''); };
 let lignes = [];
 let choisi = null;
 let modifie = false;
@@ -41,23 +41,43 @@ function vue() {
   form.hidden = !edition;
 }
 
-// Liste reconstruite sans HTML injecté (textContent)
+// Liste reconstruite sans HTML injecté (textContent) ; le nom est un bouton qui ouvre le preset
 function lister() {
   const corps = $('liste');
   corps.replaceChildren();
   for (const r of lignes) {
     const tr = document.createElement('tr');
-    tr.tabIndex = 0;
-    for (const v of [r.Libelle || '(sans nom)', contenu(r), statut(r), String(nbAcces.get(r.id) || 0)]) {
+    const th = document.createElement('th');
+    th.scope = 'row';
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'lien';
+    b.dataset.id = String(r.id);
+    b.textContent = r.Libelle || '(sans nom)';
+    b.addEventListener('click', () => { choisi = r.id; remplir(); afficher(''); $('titre').focus(); });
+    th.appendChild(b);
+    tr.appendChild(th);
+    for (const v of [contenu(r), statut(r), String(nbAcces.get(r.id) || 0)]) {
       const td = document.createElement('td');
       td.textContent = v;
       tr.appendChild(td);
     }
-    const ouvrir = () => { choisi = r.id; remplir(); afficher(''); };
-    tr.addEventListener('click', ouvrir);
-    tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') ouvrir(); });
     corps.appendChild(tr);
   }
+}
+
+// Erreur du nom affichée sous le champ (pas seulement en couleur)
+function signaler(message) {
+  const champ = form.elements.Libelle;
+  $('e-Libelle')?.remove();
+  champ.setAttribute('aria-invalid', String(!!message));
+  champ.setAttribute('aria-describedby', 'a-Libelle' + (message ? ' e-Libelle' : ''));
+  if (!message) return;
+  const p = document.createElement('p');
+  p.id = 'e-Libelle';
+  p.className = 'champ-erreur';
+  p.textContent = message;
+  champ.after(p);
 }
 
 function remplir() {
@@ -69,19 +89,22 @@ function remplir() {
   $('titre').textContent = neuf ? 'Nouveau preset' : (r.Libelle || 'Preset');
   $('enregistrer').textContent = neuf ? 'Créer le preset' : 'Enregistrer';
   form.elements.Libelle.value = r.Libelle || '';
-  form.elements.Libelle.removeAttribute('aria-invalid');
+  signaler('');
   for (const k of CASES) form.elements[k].checked = r[k] === true;
-  $('bloc-suppr').hidden = neuf;
+  $('supprimer').hidden = neuf;
   $('table').textContent = neuf ? 'Table chez les cibles : fixée à la création, d\'après le nom.' : `Table chez les cibles : ${r.Table || nomTable(r.Libelle || '')}`;
   modifie = false;
 }
 
+// Retour à la liste, focus sur le preset quitté (ou sur « Nouveau preset »)
 function retour() {
+  const quitte = choisi;
   choisi = null;
   modifie = false;
   confirmer(null);
   vue();
   lister();
+  (document.querySelector(`#liste button[data-id="${Number(quitte)}"]`) || $('nouveau')).focus();
 }
 
 async function compterAcces() {
@@ -121,11 +144,11 @@ async function enregistrer(ev) {
   ev.preventDefault();
   const libelle = form.elements.Libelle.value.trim().replace(/\s+/g, ' ');
   const ok = libelle.length > 0 && libelle.length <= 100;
-  form.elements.Libelle.setAttribute('aria-invalid', String(!ok));
-  if (!ok) { afficher('Indiquez le nom du preset.', 'erreur'); return; }
+  signaler(ok ? '' : 'Indiquez le nom du preset (100 caractères au plus).');
+  if (!ok) { afficher('Nom du preset à corriger.', 'erreur'); form.elements.Libelle.focus(); return; }
   const valeurs = { Libelle: libelle };
   for (const k of CASES) valeurs[k] = form.elements[k].checked;
-  if (!valeurs.Ouverts && !valeurs.Fermes && !valeurs.Communes) { afficher('Cochez Ouverts, Fermés ou Communes sans école.', 'erreur'); return; }
+  if (!valeurs.Ouverts && !valeurs.Fermes && !valeurs.Communes) { afficher('Cochez Ouverts, Fermés ou Communes sans école.', 'erreur'); form.elements.Ouverts.focus(); return; }
   if (choisi === NOUVEAU || !ligne().Table) valeurs.Table = nomTable(libelle);
   if (choisi === NOUVEAU) {
     const res = await agir([['AddRecord', TABLE, null, valeurs]], 'Preset créé.');
@@ -139,14 +162,18 @@ async function enregistrer(ev) {
 function nouveau() {
   choisi = NOUVEAU;
   remplir();
+  $('titre').focus();
   afficher('Réglez le preset puis cliquez sur « Créer le preset » ; sans validation, rien n\'est ajouté.');
 }
 
 // Actions sensibles : confirmation dans la page (pas de boîte de dialogue)
 function confirmer(action, question) {
+  const ouvert = !$('confirmation').hidden;
   aConfirmer = action;
   $('confirmation').hidden = !action;
   $('question').textContent = question || '';
+  // Focus sur la question à l'ouverture, retour au bouton à la fermeture
+  if (action) $('question').focus(); else if (ouvert && !form.hidden) $('supprimer').focus();
 }
 
 function demarrer() {

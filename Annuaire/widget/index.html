@@ -2,23 +2,27 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://grist.numerique.gouv.fr https://docs.getgrist.com; style-src 'self'; font-src 'self'; img-src 'self'; connect-src https://n8n.incubateur.education.gouv.fr; base-uri 'none'; form-action 'none'">
   <title>Annuaire des établissements</title>
-  <link rel="stylesheet" href="../../commun.css">
-  <link rel="stylesheet" href="widget.css?v=6">
+  <link rel="stylesheet" href="../../commun.css?v=2">
   <script src="https://grist.numerique.gouv.fr/grist-plugin-api.js"></script>
-  <script src="widget.js?v=8" defer></script>
+  <script src="widget.js?v=9" defer></script>
 </head>
 <body>
-  <h1>Annuaire des établissements</h1>
-  <p id="etat">Chargement…</p>
-  <div class="ajouts">
-    <span>Ajouter :</span>
-    <span id="ajouts"></span>
-  </div>
-  <button id="maj" class="bouton" type="button" disabled>Mettre à jour l'annuaire</button>
-  <p class="mention">Chaque annuaire ajouté a sa propre table, tenue à jour automatiquement à l'ouverture de cette page : elle ne garde que les établissements prévus pour vous. Les colonnes ajoutées par vos soins ne sont jamais modifiées.</p>
+  <main class="page">
+    <h1>Annuaire des établissements</h1>
+    <p id="etat" class="etat" role="status">Chargement…</p>
+    <div class="actions" role="group" aria-labelledby="ajouts-titre">
+      <span id="ajouts-titre">Ajouter :</span>
+      <span id="ajouts" class="actions"></span>
+    </div>
+    <div class="actions">
+      <button id="maj" class="bouton" type="button" disabled>Mettre à jour l'annuaire</button>
+    </div>
+    <p class="mention">Chaque annuaire ajouté a sa propre table, tenue à jour automatiquement à l'ouverture de cette page : elle ne garde que les établissements prévus pour vous. Les colonnes ajoutées par vos soins ne sont jamais modifiées.</p>
+  </main>
 </body>
 </html>

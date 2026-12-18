@@ -1,6 +1,0 @@
-/* Widgets Grist de l'Annuaire : mise en page seule, le reste vient de commun.css */
-body { margin: 16px; }
-h1 { font-size: 1.1rem; margin: 0 0 12px; }
-.mention { margin-top: 16px; }
-.ajouts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
-[hidden] { display: none !important; }

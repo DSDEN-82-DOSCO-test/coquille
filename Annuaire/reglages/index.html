@@ -2,52 +2,79 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://grist.numerique.gouv.fr https://docs.getgrist.com; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Réglages de l'annuaire</title>
-  <link rel="stylesheet" href="../../commun.css">
-  <link rel="stylesheet" href="reglages.css?v=1">
+  <link rel="stylesheet" href="../../commun.css?v=2">
   <script src="https://grist.numerique.gouv.fr/grist-plugin-api.js"></script>
-  <script src="reglages.js?v=4" defer></script>
+  <script src="reglages.js?v=5" defer></script>
 </head>
 <body>
-  <h1>Réglages de l'annuaire</h1>
-  <p id="etat" role="status">Chargement…</p>
+  <main class="page">
+    <h1>Réglages de l'annuaire</h1>
+    <p id="etat" class="etat" role="status">Chargement…</p>
 
-  <section>
-    <h2>Importation depuis l'API data.gouv.fr</h2>
-    <p>Automatique chaque 1er septembre à 3 h. Dernière importation manuelle ou automatique : <span id="import-etat">—</span></p>
-    <p id="import-bilan" class="mention"></p>
-    <button id="importer" class="bouton" type="button" disabled>Importation manuelle depuis l'API</button>
-    <button id="confirmer" class="bouton" type="button" hidden>Confirmer l'importation</button>
-    <button id="renoncer" class="bouton bouton-secondaire" type="button" hidden>Annuler</button>
-  </section>
+    <section aria-labelledby="t-import">
+      <h2 id="t-import">Importation depuis l'API data.gouv.fr</h2>
+      <p>Automatique chaque 1er septembre à 3 h. Dernière importation manuelle ou automatique : <span id="import-etat">—</span></p>
+      <p id="import-bilan" class="mention"></p>
+      <div class="actions">
+        <button id="importer" class="bouton" type="button" disabled>Importation manuelle depuis l'API</button>
+      </div>
+      <div id="confirmation" class="confirmation" role="group" aria-labelledby="question" hidden>
+        <span id="question" tabindex="-1">Lancer l'importation depuis l'API ? Elle dure quelques minutes.</span>
+        <button id="confirmer" class="bouton" type="button">Confirmer l'importation</button>
+        <button id="renoncer" class="bouton bouton-secondaire" type="button">Annuler</button>
+      </div>
+    </section>
 
-  <form id="form" novalidate>
-    <section>
-      <h2>Département</h2>
-      <label>Code département (3 caractères) <input name="Code_departement" maxlength="3" required></label>
-      <label>Préfixe des UAI (3 chiffres) <input name="Prefixe_UAI" maxlength="3" inputmode="numeric" required></label>
-      <label>UAI exclus (séparés par des virgules) <input name="UAI_exclus"></label>
-    </section>
-    <section>
-      <h2>Messagerie</h2>
-      <label>Adresse d'expédition <input name="Mail_expediteur" type="email" required></label>
-      <label>Adresse de réponse (reçoit les copies et le bilan annuel) <input name="Mail_reponse" type="email"></label>
-      <label>Domaines autorisés des cibles (séparés par des virgules) <input name="Domaines_mail" required></label>
-    </section>
-    <section>
-      <h2>Adresses des accès</h2>
-      <label>Adresse publique du widget <input name="Url_widget" type="url" required></label>
-      <label>Adresse du webhook d'export .xlsx (base des liens d'export) <input name="Url_export" type="url"></label>
-    </section>
-    <section>
-      <h2>Consultation à une date</h2>
-      <label>Date d'observation (vide : aujourd'hui) <input name="Date_observation" type="date"></label>
-    </section>
-    <button id="enregistrer" class="bouton" type="submit" disabled>Enregistrer</button>
-    <button id="annuler" class="bouton bouton-secondaire" type="button" disabled>Annuler les modifications</button>
-  </form>
+    <form id="form" novalidate>
+      <p class="mention">Les champs marqués d'un astérisque (<span class="obligatoire">*</span>) sont obligatoires.</p>
+      <section aria-labelledby="t-dept">
+        <h2 id="t-dept">Département</h2>
+        <div class="champs">
+          <div class="champ"><label for="Code_departement">Code département <span class="obligatoire">*</span></label><span class="champ-aide" id="a-Code_departement">3 caractères, exemple : 082, 02A</span>
+            <input id="Code_departement" name="Code_departement" maxlength="3" required aria-describedby="a-Code_departement"></div>
+          <div class="champ"><label for="Prefixe_UAI">Préfixe des UAI <span class="obligatoire">*</span></label><span class="champ-aide" id="a-Prefixe_UAI">3 chiffres, exemple : 082 (620 pour 2A)</span>
+            <input id="Prefixe_UAI" name="Prefixe_UAI" maxlength="3" inputmode="numeric" required aria-describedby="a-Prefixe_UAI"></div>
+          <div class="champ"><label for="UAI_exclus">UAI exclus</label><span class="champ-aide" id="a-UAI_exclus">Séparés par des virgules, exemple : 0820000A, 0820001B</span>
+            <input id="UAI_exclus" name="UAI_exclus" aria-describedby="a-UAI_exclus"></div>
+        </div>
+      </section>
+      <section aria-labelledby="t-mail">
+        <h2 id="t-mail">Messagerie</h2>
+        <div class="champs">
+          <div class="champ"><label for="Mail_expediteur">Adresse d'expédition <span class="obligatoire">*</span></label><span class="champ-aide" id="a-Mail_expediteur">Format : nom@domaine.fr</span>
+            <input id="Mail_expediteur" name="Mail_expediteur" type="email" required aria-describedby="a-Mail_expediteur"></div>
+          <div class="champ"><label for="Mail_reponse">Adresse de réponse</label><span class="champ-aide" id="a-Mail_reponse">Reçoit les copies et le bilan annuel. Format : nom@domaine.fr</span>
+            <input id="Mail_reponse" name="Mail_reponse" type="email" aria-describedby="a-Mail_reponse"></div>
+          <div class="champ"><label for="Domaines_mail">Domaines autorisés des cibles <span class="obligatoire">*</span></label><span class="champ-aide" id="a-Domaines_mail">Séparés par des virgules, exemple : ac-academie.fr</span>
+            <input id="Domaines_mail" name="Domaines_mail" required aria-describedby="a-Domaines_mail"></div>
+        </div>
+      </section>
+      <section aria-labelledby="t-url">
+        <h2 id="t-url">Adresses des accès</h2>
+        <div class="champs">
+          <div class="champ"><label for="Url_widget">Adresse publique du widget <span class="obligatoire">*</span></label><span class="champ-aide" id="a-Url_widget">Commence par https://</span>
+            <input id="Url_widget" name="Url_widget" type="url" required aria-describedby="a-Url_widget"></div>
+          <div class="champ"><label for="Url_export">Adresse du webhook d'export .xlsx</label><span class="champ-aide" id="a-Url_export">Base des liens d'export, commence par https://</span>
+            <input id="Url_export" name="Url_export" type="url" aria-describedby="a-Url_export"></div>
+        </div>
+      </section>
+      <section aria-labelledby="t-date">
+        <h2 id="t-date">Consultation à une date</h2>
+        <div class="champs">
+          <div class="champ"><label for="Date_observation">Date d'observation</label><span class="champ-aide" id="a-Date_observation">Vide : aujourd'hui</span>
+            <input id="Date_observation" name="Date_observation" type="date" aria-describedby="a-Date_observation"></div>
+        </div>
+      </section>
+      <div class="actions">
+        <button id="enregistrer" class="bouton" type="submit" disabled>Enregistrer</button>
+        <button id="annuler" class="bouton bouton-secondaire" type="button" disabled>Annuler les modifications</button>
+      </div>
+    </form>
+  </main>
 </body>
 </html>

@@ -12,7 +12,7 @@ const TOUS = 'tous';
 const SANS = 'sans';
 
 const $ = (id) => document.getElementById(id);
-const afficher = (texte, classe) => { $('etat').textContent = texte; $('etat').className = classe || ''; };
+const afficher = (texte, classe) => { $('etat').textContent = texte; $('etat').className = 'etat ' + (classe || ''); };
 let acces = [];
 let presets = [];
 let coches = new Set();
@@ -57,14 +57,16 @@ async function lire() {
   if (acces.some((a) => !refs(a.Preset).some(preset))) option(f, SANS, '(accès sans preset)');
   if ([...f.options].some((o) => o.value === avantF)) f.value = avantF;
   // Cases des presets, cochées conservées
-  const zone = $('presets');
+  const zone = $('cases-presets');
   const avant = new Set(choisis());
-  zone.querySelectorAll('label').forEach((l) => l.remove());
+  zone.replaceChildren();
   for (const p of presets) {
     const l = document.createElement('label');
     l.className = 'case';
     const c = document.createElement('input');
     c.type = 'checkbox';
+    c.id = 'preset-' + p.id;
+    l.htmlFor = c.id;
     c.value = String(p.id);
     c.checked = avant.has(p.id);
     l.append(c, ' ' + nom(p));
@@ -128,9 +130,9 @@ function reglages() {
   const u = $('usage').value;
   const v = $('expire').value;
   const exp = v ? Date.parse(v + 'T00:00:00Z') / 1000 : null;
-  if (!p.length) { afficher('Cochez au moins un preset.', 'erreur'); return null; }
+  if (!p.length) { afficher('Cochez au moins un preset.', 'erreur'); $('cases-presets').querySelector('input')?.focus(); return null; }
   if (!USAGES.includes(u)) { afficher('Choisissez un usage.', 'erreur'); return null; }
-  if (v && !Number.isFinite(exp)) { afficher('Date d\'expiration invalide.', 'erreur'); return null; }
+  if (v && !Number.isFinite(exp)) { afficher('Date d\'expiration invalide.', 'erreur'); $('expire').focus(); return null; }
   return { Preset: ['L', ...p], Usage: u, Expire_le: exp };
 }
 
@@ -146,7 +148,10 @@ async function ajouter(ev) {
     const nom = parts.join(' ').replace(/\s+/g, ' ').slice(0, 100);
     if (!MAIL.test(mail)) fausses.push(mail || brut); else saisies.push({ nom, mail });
   }
-  if (!saisies.length || fausses.length) { afficher(fausses.length ? `Adresses invalides : ${fausses.join(', ')}` : 'Saisissez au moins une adresse.', 'erreur'); return; }
+  const champ = $('adresses');
+  const invalide = !saisies.length || fausses.length > 0;
+  champ.setAttribute('aria-invalid', String(invalide));
+  if (invalide) { afficher(fausses.length ? `Adresses invalides : ${fausses.join(', ')}` : 'Saisissez au moins une adresse.', 'erreur'); champ.focus(); return; }
   if (saisies.length > MAX_AJOUT) { afficher(`${MAX_AJOUT} accès au plus par ajout.`, 'erreur'); return; }
   // Doublon : même adresse, mêmes presets et même usage
   const cle = (m) => `${m}|${r.Preset.slice(1).sort().join(',')}|${r.Usage}`;
@@ -165,10 +170,15 @@ async function ajouter(ev) {
 }
 
 // Actions sur la sélection, confirmées dans la page (pas de boîte de dialogue)
+let declencheur = null;
 function confirmer(action, question) {
+  const ouvert = !$('confirmation').hidden;
+  if (action && !ouvert) declencheur = document.activeElement;
   aConfirmer = action;
   $('confirmation').hidden = !action;
   $('question').textContent = question || '';
+  // Focus sur la question à l'ouverture, retour au bouton déclencheur à la fermeture
+  if (action) $('question').focus(); else if (ouvert && declencheur && !declencheur.disabled) declencheur.focus();
 }
 
 function surSelection(champs, ok) {
