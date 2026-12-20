@@ -45,19 +45,16 @@ const $ = (id) => document.getElementById(id);
 const form = $('form');
 const afficher = (texte, classe) => { $('etat').textContent = texte; $('etat').className = 'etat ' + (classe || ''); };
 
-// Erreur affichée sous le champ et liée par aria-describedby (pas seulement en couleur)
+// Erreur du DSFR sous le champ, annoncée par la zone de messages liée
 function signaler(k, message) {
   const champ = form.elements[k];
-  const id = 'e-' + k;
-  $(id)?.remove();
+  champ.closest('.fr-input-group').classList.toggle('fr-input-group--error', !!message);
+  champ.classList.toggle('fr-input--error', !!message);
   champ.setAttribute('aria-invalid', String(!!message));
-  champ.setAttribute('aria-describedby', 'a-' + k + (message ? ' ' + id : ''));
-  if (!message) return;
   const p = document.createElement('p');
-  p.id = id;
-  p.className = 'champ-erreur';
+  p.className = 'fr-message fr-message--error';
   p.textContent = message;
-  champ.after(p);
+  $('m-' + k).replaceChildren(...(message ? [p] : []));
 }
 let ligne = null;
 let modifie = false;
