@@ -37,6 +37,21 @@ async function lireTable(nom) {
   return (t.id || []).map((_, i) => Object.fromEntries(cles.map((k) => [k, t[k][i]])));
 }
 
+// Case à cocher du DSFR (input puis libellé), placée dans l'élément conteneur
+function caseACocher(c, texte, conteneur, classe) {
+  const l = document.createElement('label');
+  l.className = 'fr-label';
+  l.htmlFor = c.id;
+  l.textContent = texte;
+  const g = document.createElement('div');
+  g.className = 'fr-checkbox-group fr-checkbox-group--sm';
+  g.append(c, l);
+  const d = document.createElement(conteneur);
+  d.className = classe;
+  d.appendChild(g);
+  return d;
+}
+
 function option(sel, valeur, texte) {
   const o = document.createElement('option');
   o.value = valeur;
@@ -57,20 +72,16 @@ async function lire() {
   if (acces.some((a) => !refs(a.Preset).some(preset))) option(f, SANS, '(accès sans preset)');
   if ([...f.options].some((o) => o.value === avantF)) f.value = avantF;
   // Cases des presets, cochées conservées
-  const zone = $('cases-presets');
+  const zone = $('presets');
   const avant = new Set(choisis());
-  zone.replaceChildren();
+  zone.querySelectorAll('.fr-fieldset__element').forEach((e) => e.remove());
   for (const p of presets) {
-    const l = document.createElement('label');
-    l.className = 'case';
     const c = document.createElement('input');
     c.type = 'checkbox';
     c.id = 'preset-' + p.id;
-    l.htmlFor = c.id;
     c.value = String(p.id);
     c.checked = avant.has(p.id);
-    l.append(c, ' ' + nom(p));
-    zone.appendChild(l);
+    zone.appendChild(caseACocher(c, nom(p), 'div', 'fr-fieldset__element fr-fieldset__element--inline'));
   }
   $('ajouter').disabled = !presets.length;
   if (!presets.length) afficher('Créez d\'abord un preset dans la page des exports.');
@@ -83,14 +94,12 @@ function lister() {
   coches = new Set([...coches].filter((id) => liste.some((a) => a.id === id)));
   for (const a of liste) {
     const tr = document.createElement('tr');
-    const td0 = document.createElement('td');
     const c = document.createElement('input');
     c.type = 'checkbox';
+    c.id = 'acces-' + a.id;
     c.checked = coches.has(a.id);
-    c.setAttribute('aria-label', 'Sélectionner ' + (a.Mail_contact || ''));
     c.addEventListener('change', () => { if (c.checked) coches.add(a.id); else coches.delete(a.id); boutons(); });
-    td0.appendChild(c);
-    tr.appendChild(td0);
+    tr.appendChild(caseACocher(c, 'Sélectionner ' + (a.Mail_contact || ''), 'td', 'fr-cell--fixed'));
     const noms = refs(a.Preset).map(preset).filter(Boolean).map((p) => p.Libelle).join(', ');
     const statut = String(a.Statut || (a.Actif ? 'Active' : 'Désactivée'));
     const envoi = a.Envoyer_modele ? 'Envoi en cours' : String(a.Envoi_bilan || (enClair(a.Modele_envoye_le) ? 'Envoyé le ' + enClair(a.Modele_envoye_le) : 'jamais'));
@@ -122,6 +131,18 @@ async function agir(actions, ok) {
   }
 }
 
+// Erreur du DSFR sous le champ, annoncée par la zone de messages liée
+function signaler(id, message) {
+  const champ = $(id);
+  champ.closest('.fr-input-group').classList.toggle('fr-input-group--error', !!message);
+  champ.classList.toggle('fr-input--error', !!message);
+  champ.setAttribute('aria-invalid', String(!!message));
+  const p = document.createElement('p');
+  p.className = 'fr-message fr-message--error';
+  p.textContent = message;
+  $('m-' + id).replaceChildren(...(message ? [p] : []));
+}
+
 const choisis = () => [...document.querySelectorAll('#presets input:checked')].map((c) => Number(c.value)).filter((id) => preset(id));
 
 // Réglages communs du formulaire : presets, usage, expiration
@@ -130,7 +151,7 @@ function reglages() {
   const u = $('usage').value;
   const v = $('expire').value;
   const exp = v ? Date.parse(v + 'T00:00:00Z') / 1000 : null;
-  if (!p.length) { afficher('Cochez au moins un preset.', 'erreur'); $('cases-presets').querySelector('input')?.focus(); return null; }
+  if (!p.length) { afficher('Cochez au moins un preset.', 'erreur'); $('presets').querySelector('input')?.focus(); return null; }
   if (!USAGES.includes(u)) { afficher('Choisissez un usage.', 'erreur'); return null; }
   if (v && !Number.isFinite(exp)) { afficher('Date d\'expiration invalide.', 'erreur'); $('expire').focus(); return null; }
   return { Preset: ['L', ...p], Usage: u, Expire_le: exp };
@@ -148,10 +169,9 @@ async function ajouter(ev) {
     const nom = parts.join(' ').replace(/\s+/g, ' ').slice(0, 100);
     if (!MAIL.test(mail)) fausses.push(mail || brut); else saisies.push({ nom, mail });
   }
-  const champ = $('adresses');
   const invalide = !saisies.length || fausses.length > 0;
-  champ.setAttribute('aria-invalid', String(invalide));
-  if (invalide) { afficher(fausses.length ? `Adresses invalides : ${fausses.join(', ')}` : 'Saisissez au moins une adresse.', 'erreur'); champ.focus(); return; }
+  signaler('adresses', invalide ? (fausses.length ? `Adresses invalides : ${fausses.join(', ')}` : 'Saisissez au moins une adresse.') : '');
+  if (invalide) { $('adresses').focus(); return; }
   if (saisies.length > MAX_AJOUT) { afficher(`${MAX_AJOUT} accès au plus par ajout.`, 'erreur'); return; }
   // Doublon : même adresse, mêmes presets et même usage
   const cle = (m) => `${m}|${r.Preset.slice(1).sort().join(',')}|${r.Usage}`;

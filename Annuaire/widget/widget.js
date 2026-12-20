@@ -153,7 +153,7 @@ function boutons(tables, actif, presets) {
     for (const p of presets) {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'bouton bouton-secondaire';
+      b.className = 'fr-btn fr-btn--sm fr-btn--secondary';
       b.dataset.table = p.id;
       b.textContent = 'Annuaire ' + (p.nom || p.id);
       b.addEventListener('click', () => mettreAJour(p.id));

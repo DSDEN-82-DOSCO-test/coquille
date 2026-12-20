@@ -13,6 +13,7 @@
   ============================================================
 -->
 
+<link rel="stylesheet" href="../vendor/dsfr/dsfr.min.css">
 <link rel="stylesheet" href="../commun.css">
 <link rel="stylesheet" href="presentation.css">
 </head>
@@ -83,13 +84,13 @@
     <button class="nav-btn" id="btn-prev" title="Précédent" aria-label="Enregistrement précédent">&#8592;</button>
     <div id="timer-pie" title="Temps restant avant masquage" aria-label="Minuteur"></div>
     <button class="ctrl-btn" id="btn-toggle" title="Afficher / Masquer" aria-label="Afficher ou masquer les avis">
-      <i class="ico ico-voir" aria-hidden="true"></i>
+      <i class="fr-icon-eye-line fr-icon--sm" aria-hidden="true"></i>
     </button>
     <button class="ctrl-btn" id="btn-fullscreen" title="Plein écran (Échap pour quitter)" aria-label="Basculer le plein écran">
-      <i class="ico ico-plein-ecran" aria-hidden="true"></i>
+      <i class="fr-icon-fullscreen-line fr-icon--sm" aria-hidden="true"></i>
     </button>
     <button class="ctrl-btn" id="btn-reload" title="Recharger les données" aria-label="Recharger les données">
-      <i class="ico ico-actualiser" aria-hidden="true"></i>
+      <i class="fr-icon-refresh-line fr-icon--sm" aria-hidden="true"></i>
     </button>
     <button class="nav-btn" id="btn-next" title="Suivant" aria-label="Enregistrement suivant">&#8594;</button>
   </div>
@@ -193,12 +194,12 @@ document.getElementById('btn-toggle').addEventListener('click', () => {
   if (timerRunning) {
     stopTimer();
     applyMask(true);
-    document.getElementById('btn-toggle').querySelector('i').className = 'ico ico-voir';
+    document.getElementById('btn-toggle').querySelector('i').className = 'fr-icon-eye-line fr-icon--sm';
   } else {
     applyMask(false);
     resetTimer();
     startTimer();
-    document.getElementById('btn-toggle').querySelector('i').className = 'ico ico-masquer';
+    document.getElementById('btn-toggle').querySelector('i').className = 'fr-icon-eye-off-line fr-icon--sm';
   }
 });
 
@@ -237,7 +238,7 @@ function isFullscreen() {
 
 function updateFsIcon() {
   const icon = fsBtn.querySelector('i');
-  icon.className = isFullscreen() ? 'ico ico-quitter-plein-ecran' : 'ico ico-plein-ecran';
+  icon.className = isFullscreen() ? 'fr-icon-fullscreen-exit-line fr-icon--sm' : 'fr-icon-fullscreen-line fr-icon--sm';
   fsBtn.title = isFullscreen() ? 'Quitter le plein écran (Échap)' : 'Plein écran (Échap pour quitter)';
 }
 

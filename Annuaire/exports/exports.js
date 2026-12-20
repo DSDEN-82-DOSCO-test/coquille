@@ -51,7 +51,7 @@ function lister() {
     th.scope = 'row';
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'lien';
+    b.className = 'fr-link';
     b.dataset.id = String(r.id);
     b.textContent = r.Libelle || '(sans nom)';
     b.addEventListener('click', () => { choisi = r.id; remplir(); afficher(''); $('titre').focus(); });
@@ -66,18 +66,16 @@ function lister() {
   }
 }
 
-// Erreur du nom affichée sous le champ (pas seulement en couleur)
+// Erreur du DSFR sous le nom, annoncée par la zone de messages liée
 function signaler(message) {
   const champ = form.elements.Libelle;
-  $('e-Libelle')?.remove();
+  champ.closest('.fr-input-group').classList.toggle('fr-input-group--error', !!message);
+  champ.classList.toggle('fr-input--error', !!message);
   champ.setAttribute('aria-invalid', String(!!message));
-  champ.setAttribute('aria-describedby', 'a-Libelle' + (message ? ' e-Libelle' : ''));
-  if (!message) return;
   const p = document.createElement('p');
-  p.id = 'e-Libelle';
-  p.className = 'champ-erreur';
+  p.className = 'fr-message fr-message--error';
   p.textContent = message;
-  champ.after(p);
+  $('m-Libelle').replaceChildren(...(message ? [p] : []));
 }
 
 function remplir() {
