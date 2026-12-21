@@ -147,8 +147,8 @@ Une ligne par UAI (format `0000000A` ; les lignes sans UAI valide sont ignorées
 
 ## Mairies
 
-Une ligne par commune du département, pour les publipostages, clé `Code_insee` (texte). La mise à jour annuelle l'alimente :
-- `adresse_postale` (lignes séparées, « CP VILLE » en dernière ligne), `Code_postal`, `Telephone`, `Mail` : API Annuaire de l'administration (Service-Public), service local de type mairie ;
+Une ligne par commune du département, pour les publipostages, clé `code_insee` (texte). La mise à jour annuelle l'alimente :
+- `adresse_postale` (lignes séparées, « CP VILLE » en dernière ligne), `code_postal`, `Telephone`, `Mail` : API Annuaire de l'administration (Service-Public), service local de type mairie ;
 - `nom`, `prenom`, `titre` (Madame ou Monsieur, d'après le sexe) : Répertoire national des élus, fichier des maires (data.gouv, mis à jour chaque trimestre) ;
 - `commune` : nom du COG ; `lieu`, `fonction`, `titre_abrege`, `titre_complet` : formules (« Mairie de / d' / du / des … », « Monsieur le maire »…).
 
