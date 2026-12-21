@@ -273,21 +273,27 @@
      }
     },
     {
-     "id": "Mail_IEN",
+     "id": "Saisie_mail_IEN",
      "fields": {
-      "type": "Text"
+      "type": "Text",
+      "label": "Mail IEN (saisie circo)",
+      "untieColIdFromLabel": true
      }
     },
     {
-     "id": "Mail_CPC_num",
+     "id": "Saisie_mail_CPC_num",
      "fields": {
-      "type": "Text"
+      "type": "Text",
+      "label": "Mail CPC num (saisie circo)",
+      "untieColIdFromLabel": true
      }
     },
     {
-     "id": "Mail_secretaire_circo",
+     "id": "Saisie_mail_secretaire_circo",
      "fields": {
-      "type": "Text"
+      "type": "Text",
+      "label": "Mail secrétaire circo (saisie circo)",
+      "untieColIdFromLabel": true
      }
     },
     {
@@ -359,7 +365,7 @@
      "fields": {
       "type": "Text",
       "isFormula": true,
-      "formula": "if $Type_etab == \"Commune sans école\":\n  return $Commune\nimport re, unicodedata\nnom = ($Nom or \"\").strip()\ncle = unicodedata.normalize(\"NFKD\", nom).encode(\"ascii\", \"ignore\").decode().lower()\n# Sigle + Patronyme ; à défaut Sigle seul (nom réduit au type) ou Sigle + Nom\nif $Patronyme:\n  return \" \".join(x for x in [$Sigle, $Patronyme] if x)\nif $Sigle and (nom.upper() == ($Nature or \"\").upper() or re.match(r\"(ecole|college|lycee|section|maison familiale|institut medico|itep|institut d.education motrice)\", cle)):\n  return $Sigle\nreturn \" \".join(x for x in [$Sigle, nom] if x)",
+      "formula": "if $Type_etab == \"Commune sans école\":\n  return $Commune\nimport re, unicodedata\nnom = ($Nom or \"\").strip()\ncle = unicodedata.normalize(\"NFKD\", nom).encode(\"ascii\", \"ignore\").decode().lower()\n# Sigle + Patronyme ; à défaut Sigle seul (nom réduit au type) ou Sigle + Nom\nif $Denomination_complementaire:\n  return \" \".join(x for x in [$Sigle, $Denomination_complementaire] if x)\nif $Sigle and (nom.upper() == ($Nature or \"\").upper() or re.match(r\"(ecole|college|lycee|section|maison familiale|institut medico|itep|institut d.education motrice)\", cle)):\n  return $Sigle\nreturn \" \".join(x for x in [$Sigle, nom] if x)",
       "label": "Nom court"
      }
     },
@@ -368,7 +374,7 @@
      "fields": {
       "type": "Text",
       "isFormula": true,
-      "formula": "# Nom court + commune (entre parenthèses s'il y a un patronyme), sans commune pour les services administratifs\nif $Type_etab == \"Commune sans école\":\n  return $Commune\ncommune = \"\" if $Type_etab == \"Administratif\" else ($Commune or \"\").strip()\nif commune and $Patronyme:\n  commune = \"(%s)\" % commune\nreturn \" \".join(x for x in [$Nom_court, commune] if x)",
+      "formula": "# Nom court + commune (entre parenthèses s'il y a un patronyme), sans commune pour les services administratifs\nif $Type_etab == \"Commune sans école\":\n  return $Commune\ncommune = \"\" if $Type_etab == \"Administratif\" else ($Commune or \"\").strip()\nif commune and $Denomination_complementaire:\n  commune = \"(%s)\" % commune\nreturn \" \".join(x for x in [$Nom_court, commune] if x)",
       "label": "Nom court (avec commune)"
      }
     },
@@ -377,7 +383,7 @@
      "fields": {
       "type": "Bool",
       "isFormula": true,
-      "formula": "import re\ndom = [d.strip().lower() for d in (Parametres.lookupOne().Domaines_mail or \"\").split(\",\") if d.strip()]\ndef ok(m):\n  return not m or bool(re.match(r\"^[A-Za-z0-9._%+-]{1,64}@([A-Za-z0-9.-]{1,190}\\.[A-Za-z]{2,})$\", m)) and m.split(\"@\")[1].lower() in dom\ncirco = ($Nature or \"\") == \"CIRCONSCRIPTION\" or $Type_etab == \"Administratif\"\nmails_circo = [$Mail_IEN, $Mail_CPC_num, $Mail_secretaire_circo]\nreturn all(ok(m) for m in mails_circo + [$Mail_CPE]) and (circo or not any(mails_circo)) and ($Degre == \"2D\" or not $Mail_CPE)"
+      "formula": "import re\ndom = [d.strip().lower() for d in (Parametres.lookupOne().Domaines_mail or \"\").split(\",\") if d.strip()]\ndef ok(m):\n  return not m or bool(re.match(r\"^[A-Za-z0-9._%+-]{1,64}@([A-Za-z0-9.-]{1,190}\\.[A-Za-z]{2,})$\", m)) and m.split(\"@\")[1].lower() in dom\ncirco = ($Nature or \"\") == \"CIRCONSCRIPTION\" or $Type_etab == \"Administratif\"\nmails_circo = [$Saisie_mail_IEN, $Saisie_mail_CPC_num, $Saisie_mail_secretaire_circo]\nreturn all(ok(m) for m in mails_circo + [$Mail_CPE]) and (circo or not any(mails_circo)) and ($Degre == \"2D\" or not $Mail_CPE)"
      }
     },
     {
@@ -405,11 +411,13 @@
      }
     },
     {
-     "id": "Patronyme",
+     "id": "Denomination_complementaire",
      "fields": {
       "type": "Text",
       "isFormula": true,
-      "formula": "import re, unicodedata\nnom = ($Nom or \"\").strip()\ncle = unicodedata.normalize(\"NFKD\", nom).encode(\"ascii\", \"ignore\").decode().lower()\nif len(cle) != len(nom) or nom.upper() == ($Nature or \"\").upper():\n  return \"\"\nmotifs = [\n  r\"ecole (maternelle|elementaire|primaire)( d'application)?\",\n  r\"lycee( (d.?enseignement )?general, technologique et professionnel agricole| d'enseignement agricole| d.?enseignement general( et technologique)?| professionnel| polyvalent| general et technologique| general| technologique| agricole)?\",\n  r\"college\",\n  r\"section (d.?)?enseignement general et professionnel adapte( du college)?\",\n  r\"section (d.?)?enseignement general et technologique( du lycee( professionnel| polyvalent)?)?\",\n  r\"section (d.?)?enseignement professionnel( du lycee( professionnel| polyvalent)?)?\",\n  r\"groupe scolaire\",\n  r\"maison familiale rurale\",\n  r\"institut medico[- ]educatif\",\n  r\"itep\",\n  r\"institut d'education motrice( de)?\",\n  r\"circonscription d'inspection du 1er degre( de| d')?\",\n  r\"direction des services departementaux de l'education nationale( du| de la| de l'| des| de)?\",\n  r\"centre d'information et d'orientation( de| d')?\",\n]\n# Mentions de secteur et de contrat retirées (elles figurent dans le sigle)\nfor motif in motifs:\n  m = re.match(motif + r\"(( publique?| privee?| pirvee?| hors contrat| sous contrat| lycee des metiers)*)\\b\", cle)\n  if m:\n    reste = nom[m.end():].strip(\" -',\")\n    return re.sub(r\"^(de |d')\", \"\", reste)\nreturn \"\""
+      "formula": "import re, unicodedata\nnom = ($Nom or \"\").strip()\ncle = unicodedata.normalize(\"NFKD\", nom).encode(\"ascii\", \"ignore\").decode().lower()\nif len(cle) != len(nom) or nom.upper() == ($Nature or \"\").upper():\n  return \"\"\nmotifs = [\n  r\"ecole (maternelle|elementaire|primaire)( d'application)?\",\n  r\"lycee( (d.?enseignement )?general, technologique et professionnel agricole| d'enseignement agricole| d.?enseignement general( et technologique)?| professionnel| polyvalent| general et technologique| general| technologique| agricole)?\",\n  r\"college\",\n  r\"section (d.?)?enseignement general et professionnel adapte( du college)?\",\n  r\"section (d.?)?enseignement general et technologique( du lycee( professionnel| polyvalent)?)?\",\n  r\"section (d.?)?enseignement professionnel( du lycee( professionnel| polyvalent)?)?\",\n  r\"groupe scolaire\",\n  r\"maison familiale rurale\",\n  r\"institut medico[- ]educatif\",\n  r\"itep\",\n  r\"institut d'education motrice( de)?\",\n  r\"circonscription d'inspection du 1er degre( de| d')?\",\n  r\"direction des services departementaux de l'education nationale( du| de la| de l'| des| de)?\",\n  r\"centre d'information et d'orientation( de| d')?\",\n]\n# Mentions de secteur et de contrat retirées (elles figurent dans le sigle)\nfor motif in motifs:\n  m = re.match(motif + r\"(( publique?| privee?| pirvee?| hors contrat| sous contrat| lycee des metiers)*)\\b\", cle)\n  if m:\n    reste = nom[m.end():].strip(\" -',\")\n    return re.sub(r\"^(de |d')\", \"\", reste)\nreturn \"\"",
+      "label": "Dénomination complémentaire",
+      "untieColIdFromLabel": true
      }
     },
     {
@@ -425,8 +433,52 @@
      "fields": {
       "type": "Text",
       "isFormula": true,
-      "formula": "import unicodedata\ndef rang(v, l):\n  return \"%02d\" % (l.index(v) if v in l else len(l))\ncommune = unicodedata.normalize(\"NFKD\", $Commune or \"\").encode(\"ascii\", \"ignore\").decode().upper()\nhc = \"1\" if ($Contrat_prive or \"\").upper() == \"HORS CONTRAT\" else \"0\"\nparts = [rang($Degre, [\"1D\", \"2D\", \"N/A\"]), rang($Secteur, [\"Public\", \"Privé\"]), hc,\n  rang($Type_etab, [\"Ecole\", \"Collège\", \"Lycée\", \"Médico-social\", \"Pénitentiaire\", \"Social\", \"Administratif\"]),\n  commune, ($Patronyme or \"\").upper(), $Sigle or \"\", $UAI or \"\"]\nreturn \" | \".join(parts)",
+      "formula": "import unicodedata\ndef rang(v, l):\n  return \"%02d\" % (l.index(v) if v in l else len(l))\ncommune = unicodedata.normalize(\"NFKD\", $Commune or \"\").encode(\"ascii\", \"ignore\").decode().upper()\nhc = \"1\" if ($Contrat_prive or \"\").upper() == \"HORS CONTRAT\" else \"0\"\nparts = [rang($Degre, [\"1D\", \"2D\", \"N/A\"]), rang($Secteur, [\"Public\", \"Privé\"]), hc,\n  rang($Type_etab, [\"Ecole\", \"Collège\", \"Lycée\", \"Médico-social\", \"Pénitentiaire\", \"Social\", \"Administratif\"]),\n  commune, ($Denomination_complementaire or \"\").upper(), $Sigle or \"\", $UAI or \"\"]\nreturn \" | \".join(parts)",
       "widgetOptions": "{\"textColor\": \"#8A8A8A\"}"
+     }
+    },
+    {
+     "id": "Tel_circo",
+     "fields": {
+      "type": "Text",
+      "isFormula": true,
+      "formula": "c = Annuaire.lookupOne(UAI=$Circonscription_UAI) if $Circonscription_UAI else None\nreturn c.Tel_API if c else \"\"",
+      "label": "Tél circo",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Mail_circo",
+     "fields": {
+      "type": "Text",
+      "isFormula": true,
+      "formula": "c = Annuaire.lookupOne(UAI=$Circonscription_UAI) if $Circonscription_UAI else None\nreturn c.Mail_API if c else \"\"",
+      "label": "E-mail circo",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Mail_IEN",
+     "fields": {
+      "type": "Text",
+      "isFormula": true,
+      "formula": "# Valeur de la ligne, sinon celle de la circonscription\nc = Annuaire.lookupOne(UAI=$Circonscription_UAI) if $Circonscription_UAI else None\nreturn $Saisie_mail_IEN or (c.Saisie_mail_IEN if c else \"\")"
+     }
+    },
+    {
+     "id": "Mail_CPC_num",
+     "fields": {
+      "type": "Text",
+      "isFormula": true,
+      "formula": "# Valeur de la ligne, sinon celle de la circonscription\nc = Annuaire.lookupOne(UAI=$Circonscription_UAI) if $Circonscription_UAI else None\nreturn $Saisie_mail_CPC_num or (c.Saisie_mail_CPC_num if c else \"\")"
+     }
+    },
+    {
+     "id": "Mail_secretaire_circo",
+     "fields": {
+      "type": "Text",
+      "isFormula": true,
+      "formula": "# Valeur de la ligne, sinon celle de la circonscription\nc = Annuaire.lookupOne(UAI=$Circonscription_UAI) if $Circonscription_UAI else None\nreturn $Saisie_mail_secretaire_circo or (c.Saisie_mail_secretaire_circo if c else \"\")"
      }
     }
    ]
@@ -683,10 +735,75 @@
      }
     },
     {
-     "id": "Contacts_caches",
+     "id": "Contacts_tel",
      "fields": {
       "type": "Bool",
-      "label": "Contacts cachés"
+      "label": "Contacts : tél",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Contacts_mail",
+     "fields": {
+      "type": "Bool",
+      "label": "Contacts : e-mail",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Contacts_sup",
+     "fields": {
+      "type": "Bool",
+      "label": "Contacts supplémentaires",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Sup_tel_circo",
+     "fields": {
+      "type": "Bool",
+      "label": "Tél circo",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Sup_mail_circo",
+     "fields": {
+      "type": "Bool",
+      "label": "E-mail circo",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Sup_mails_directs",
+     "fields": {
+      "type": "Bool",
+      "label": "E-mails directs circo",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Sup_mail_gest",
+     "fields": {
+      "type": "Bool",
+      "label": "E-mail gest. établ",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Sup_mail_cpe",
+     "fields": {
+      "type": "Bool",
+      "label": "E-mail CPE",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "GPS",
+     "fields": {
+      "type": "Bool",
+      "label": "Coordonnées GPS",
+      "untieColIdFromLabel": true
      }
     }
    ]
