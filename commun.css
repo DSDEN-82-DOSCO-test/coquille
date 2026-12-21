@@ -36,3 +36,9 @@
 .fr-icon-refresh-line::before { -webkit-mask-image: url(vendor/dsfr/icons/system/refresh-line.svg); mask-image: url(vendor/dsfr/icons/system/refresh-line.svg); }
 .fr-icon-fullscreen-line::before { -webkit-mask-image: url(vendor/dsfr/icons/media/fullscreen-line.svg); mask-image: url(vendor/dsfr/icons/media/fullscreen-line.svg); }
 .fr-icon-fullscreen-exit-line::before { -webkit-mask-image: url(vendor/icones/fullscreen-exit-line.svg); mask-image: url(vendor/icones/fullscreen-exit-line.svg); }
+
+/* Page à deux colonnes : liste à gauche, actions à droite ; une colonne sur petit écran */
+.page--large { max-width: 80rem; }
+.colonnes { display: grid; gap: 0 1.5rem; }
+@media (min-width: 48em) { .colonnes { grid-template-columns: minmax(16rem, 22rem) 1fr; } }
+.liste-acces .fr-checkbox-group { margin-bottom: .5rem; }

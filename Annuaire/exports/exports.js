@@ -135,7 +135,7 @@ async function recevoir(recs) {
   lister();
   $('nouveau').disabled = false;
   if ($('etat').textContent === 'Chargement…' || $('etat').textContent.startsWith('Liez')) {
-    afficher(lignes.length ? 'Choisissez un preset pour le modifier.' : 'Aucun preset.');
+    afficher(lignes.length ? '' : 'Aucun preset.');
   }
 }
 

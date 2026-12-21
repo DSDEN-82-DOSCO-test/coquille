@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="../../vendor/dsfr/dsfr.min.css?v=1.15.4">
   <link rel="stylesheet" href="../../commun.css?v=3">
   <script src="https://grist.numerique.gouv.fr/grist-plugin-api.js"></script>
-  <script src="exports.js?v=15" defer></script>
+  <script src="exports.js?v=16" defer></script>
 </head>
 <body>
   <main class="page">
@@ -19,10 +19,11 @@
 
     <section id="vue-liste" aria-labelledby="t-liste">
       <h2 id="t-liste" class="fr-h6">Presets</h2>
+      <p>Les presets permettent de paramétrer une configuration d'annuaire qui peut servir à différents destinataires. Pour créer un preset, cliquer sur « Nouveau preset ». Pour modifier un preset existant, cliquer sur son nom ci-dessous, modifier puis cliquer sur « Enregistrer ».</p>
       <div class="fr-table fr-table--sm fr-table--no-caption"><div class="fr-table__wrapper">
         <div class="fr-table__container" role="region" aria-label="Tableau des presets" tabindex="0"><div class="fr-table__content"><table>
-          <caption>Presets : nom (bouton d'ouverture), contenu, état et nombre d'accès</caption>
-          <thead><tr><th scope="col">Preset</th><th scope="col">Contenu</th><th scope="col">État</th><th scope="col">Accès</th></tr></thead>
+          <caption>Presets : nom (bouton d'ouverture), données sélectionnées, état et nombre d'accès reliés</caption>
+          <thead><tr><th scope="col">Preset</th><th scope="col">Données sélectionnées</th><th scope="col">État</th><th scope="col">Nb d'accès reliés</th></tr></thead>
           <tbody id="liste"></tbody>
         </table></div></div>
       </div></div>
