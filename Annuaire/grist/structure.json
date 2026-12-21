@@ -807,13 +807,13 @@
      }
     },
     {
-     "id": "code_postal",
+     "id": "Code_postal",
      "fields": {
       "type": "Text"
      }
     },
     {
-     "id": "code_insee",
+     "id": "Code_insee",
      "fields": {
       "type": "Text"
      }
