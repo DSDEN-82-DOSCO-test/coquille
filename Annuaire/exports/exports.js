@@ -138,9 +138,13 @@ async function compterAcces() {
   } catch (e) { nbAcces = new Map(); }
 }
 
-async function recevoir(recs) {
+// Table lue en entier : onRecords ne transmet que les colonnes affichées dans la vue
+async function recevoir() {
+  let t;
+  try { t = await grist.docApi.fetchTable(TABLE); } catch (e) { afficher('Lecture impossible : ' + raison(e), 'erreur'); return; }
   await compterAcces();
-  lignes = (recs || []).slice().sort((a, b) => String(a.Libelle || '').localeCompare(String(b.Libelle || ''), 'fr'));
+  const cles = Object.keys(t);
+  lignes = (t.id || []).map((_, i) => Object.fromEntries(cles.map((k) => [k, t[k][i]]))).sort((a, b) => String(a.Libelle || '').localeCompare(String(b.Libelle || ''), 'fr'));
   if (typeof choisi === 'number' && !ligne()) choisi = null;
   if (!modifie) remplir();
   vue();
@@ -182,11 +186,11 @@ async function enregistrer(ev) {
   if (choisi === NOUVEAU || !ligne().Table) valeurs.Table = nomTable(libelle);
   if (choisi === NOUVEAU) {
     const res = await agir([['AddRecord', TABLE, null, valeurs]], 'Preset créé.');
-    if (res) retour();
+    if (res) { await recevoir(); retour(); }
     return;
   }
   const res = await agir([['UpdateRecord', TABLE, choisi, valeurs]], 'Preset enregistré.');
-  if (res) retour();
+  if (res) { await recevoir(); retour(); }
 }
 
 function nouveau() {
@@ -222,7 +226,7 @@ function demarrer() {
   $('annuler').addEventListener('click', () => { retour(); afficher(''); });
   $('nouveau').addEventListener('click', nouveau);
   $('supprimer').addEventListener('click', () => confirmer(
-    async () => { if (await agir([['RemoveRecord', TABLE, choisi]], 'Preset supprimé.')) retour(); },
+    async () => { if (await agir([['RemoveRecord', TABLE, choisi]], 'Preset supprimé.')) { await recevoir(); retour(); } },
     `Supprimer ce preset ? Ses ${nbAcces.get(choisi) || 0} accès ne fonctionneront plus.`));
   $('oui').addEventListener('click', () => { const a = aConfirmer; confirmer(null); if (a) a(); });
   $('non').addEventListener('click', () => confirmer(null));
