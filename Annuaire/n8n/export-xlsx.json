@@ -83,7 +83,7 @@
       "alwaysOutputData": true,
       "credentials": {
         "gristApi": {
-          "name": "Compte de service Grist (Read)"
+          "name": "GRIST · Annuaire · Lecture"
         }
       },
       "executeOnce": true
@@ -146,7 +146,7 @@
       },
       "credentials": {
         "gristApi": {
-          "name": "Compte de service Grist (Read)"
+          "name": "GRIST · Annuaire · Lecture"
         }
       }
     },
@@ -272,7 +272,7 @@
       },
       "credentials": {
         "gristApi": {
-          "name": "Compte de service Grist (Read)"
+          "name": "GRIST · Annuaire · Lecture"
         }
       }
     },
@@ -301,7 +301,7 @@
       ],
       "credentials": {
         "gristApi": {
-          "name": "Compte de service (Editeur)"
+          "name": "GRIST · Annuaire · Écriture"
         }
       }
     },
@@ -323,7 +323,7 @@
       "alwaysOutputData": true,
       "credentials": {
         "gristApi": {
-          "name": "Compte de service Grist (Read)"
+          "name": "GRIST · Annuaire · Lecture"
         }
       }
     },
@@ -346,7 +346,7 @@
       "executeOnce": true,
       "credentials": {
         "gristApi": {
-          "name": "Compte de service Grist (Read)"
+          "name": "GRIST · Annuaire · Lecture"
         }
       }
     },
@@ -368,7 +368,7 @@
       "executeOnce": true,
       "credentials": {
         "gristApi": {
-          "name": "Compte de service Grist (Read)"
+          "name": "GRIST · Annuaire · Lecture"
         }
       }
     }
