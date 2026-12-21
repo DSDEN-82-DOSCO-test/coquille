@@ -22,6 +22,15 @@ const COLONNES = [
   ['Date_ouverture', 'Date_ouverture', 'Date'], ['Date_fermeture', 'Date_fermeture', 'Date'], ['Date_maj', 'Date_maj', 'Date'],
   ['Latitude', 'Latitude', 'Numeric'], ['Longitude', 'Longitude', 'Numeric'], ['Commentaire', 'Commentaire', 'Text'],
 ];
+// Colonnes d'une table de mairies (preset « Mairies »), clé « M » + code INSEE
+const COLONNES_MAIRIES = [
+  ['Code_INSEE', 'code_insee', 'Text', 'Code INSEE'], ['Commune', 'commune', 'Text'], ['Lieu', 'lieu', 'Text'],
+  ['Adresse_postale', 'adresse_postale', 'Text', 'Adresse postale'], ['Code_postal', 'code_postal', 'Text', 'Code postal'],
+  ['Titre', 'titre', 'Text'], ['Titre_abrege', 'titre_abrege', 'Text', 'Titre abrégé'], ['Titre_complet', 'titre_complet', 'Text', 'Titre complet'],
+  ['Prenom', 'prenom', 'Text', 'Prénom'], ['Nom', 'nom', 'Text'], ['Fonction', 'fonction', 'Text'],
+  ['Telephone', 'Telephone', 'Text', 'Téléphone', 'contact'], ['Email', 'Mail', 'Text', 'E-mail', 'contact'],
+  ['Date_maj', 'Date_maj', 'Date'],
+];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // Clé d'une ligne : UAI, ou « C » + code INSEE pour les communes sans école (UAI générique)
 const CLE_RE = /^(\d{7}[A-Z]|C(\d{5}|2[AB]\d{3}))$/;
@@ -70,20 +79,26 @@ async function lireAnnuaire() {
     const k = r ? cle(r.Type_etab, r.UAI, r.Code_INSEE) : '';
     if (CLE_RE.test(k)) brutes.set(k, r);
   }
+  for (const r of Array.isArray(data.mairies) ? data.mairies : []) {
+    const k = r ? 'M' + String(r.code_insee ?? '') : '';
+    if (/^M(\d{5}|2[AB]\d{3})$/.test(k)) brutes.set(k, r);
+  }
   return data.presets.filter((p) => p && TABLE_RE.test(String(p.table)) && Array.isArray(p.uai)).slice(0, 20).map((p) => {
+    const mairies = p.mairies === true;
+    const cols = mairies ? COLONNES_MAIRIES : COLONNES;
     const permis = (k) => !k || (k === 'cache' ? p.caches === true : p.contacts === true);
     const lignes = new Map();
     for (const u of p.uai) {
       const r = brutes.get(u);
-      if (r) lignes.set(u, Object.fromEntries(COLONNES.map(([id, src, type, , k]) => [id, permis(k) ? nettoyer(r[src], type) : null])));
+      if (r && u.startsWith('M') === mairies) lignes.set(u, Object.fromEntries(cols.map(([id, src, type, , k]) => [id, permis(k) ? nettoyer(r[src], type) : null])));
     }
-    return { id: String(p.table), nom: String(p.nom || '').slice(0, 100), caches: p.caches === true, lignes };
+    return { id: String(p.table), nom: String(p.nom || '').slice(0, 100), caches: p.caches === true, mairies, cols, lignes };
   });
 }
 
 // Crée la table si demandé, puis les colonnes manquantes, sans toucher aux autres
-async function preparerTable(table, caches, tables) {
-  const attendues = COLONNES.filter((c) => c[4] !== 'cache' || caches).map(([id, , type, label]) => [id, type, label]);
+async function preparerTable(table, caches, tables, cols) {
+  const attendues = cols.filter((c) => c[4] !== 'cache' || caches).map(([id, , type, label]) => [id, type, label]);
   const info = ([id, type, label]) => ({
     type, isFormula: false, label: label || id, untieColIdFromLabel: true,
     ...(type === 'Date' ? { widgetOptions: JSON.stringify({ dateFormat: 'DD/MM/YY', isCustomDateFormat: true }) } : {}),
@@ -116,11 +131,11 @@ async function enLots(table, action, ids, lignes, cles) {
 // Met une table à jour d'après l'annuaire reçu ; renvoie le nombre de lignes concernées
 async function majTable(t, tables) {
   const source = t.lignes;
-  await preparerTable(t.id, t.caches, tables);
+  await preparerTable(t.id, t.caches, tables, t.cols);
   const local = await grist.docApi.fetchTable(t.id);
   // Contacts déjà présents mais plus autorisés : vidés
-  const cles = COLONNES.map((c) => c[0]).filter((k) => k in local);
-  const cleLocale = (i) => cle(local.Type_etab?.[i], local.UAI?.[i], local.Code_INSEE?.[i]);
+  const cles = t.cols.map((c) => c[0]).filter((k) => k in local);
+  const cleLocale = (i) => (t.mairies ? 'M' + String(local.Code_INSEE?.[i] ?? '') : cle(local.Type_etab?.[i], local.UAI?.[i], local.Code_INSEE?.[i]));
   const index = new Map((local.id || []).map((_, i) => [cleLocale(i), i]));
   const gardes = new Set();
   const ajouts = [], majIds = [], majs = [];

@@ -676,6 +676,13 @@
      }
     },
     {
+     "id": "Mairies",
+     "fields": {
+      "type": "Bool",
+      "label": "Mairies"
+     }
+    },
+    {
      "id": "Contacts_caches",
      "fields": {
       "type": "Bool",
@@ -786,6 +793,116 @@
       "type": "Text",
       "isFormula": true,
       "formula": "if not $Actif:\n  return \"Désactivée\"\nif not any(p.Actif for p in $Preset):\n  return \"Sans preset actif\"\nif $Expire_le and $Expire_le < TODAY():\n  return \"Expirée\"\nif not $Dernier_appel:\n  return \"Jamais connectée\"\nif (TODAY() - $Dernier_appel).days > 365:\n  return \"Inactive\"\nreturn \"Active\""
+     }
+    }
+   ]
+  },
+  {
+   "id": "Mairies",
+   "columns": [
+    {
+     "id": "commune",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "code_postal",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "code_insee",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "lieu",
+     "fields": {
+      "type": "Text",
+      "isFormula": true,
+      "formula": "# Mairie de / d' / du / des + commune\nc = ($commune or \"\").strip()\nif c.startswith(\"Les \"):\n  p = \"des \" + c[4:]\nelif c.startswith(\"Le \"):\n  p = \"du \" + c[3:]\nelif c.startswith(\"L'\"):\n  p = \"de l'\" + c[2:]\nelif c[:1].upper() in \"AEIOUYHÂÊÎÔÛÉÈ\":\n  p = \"d'\" + c\nelse:\n  p = \"de \" + c\nreturn \"Mairie \" + p if c else \"\""
+     }
+    },
+    {
+     "id": "adresse_postale",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "titre",
+     "fields": {
+      "type": "Choice",
+      "widgetOptions": "{\"choices\": [\"Madame\", \"Monsieur\"]}"
+     }
+    },
+    {
+     "id": "titre_abrege",
+     "fields": {
+      "type": "Text",
+      "isFormula": true,
+      "formula": "return {\"Madame\": \"Mme\", \"Monsieur\": \"M.\"}.get($titre, \"\")"
+     }
+    },
+    {
+     "id": "titre_complet",
+     "fields": {
+      "type": "Text",
+      "isFormula": true,
+      "formula": "return {\"Madame\": \"Madame la maire\", \"Monsieur\": \"Monsieur le maire\"}.get($titre, \"\")"
+     }
+    },
+    {
+     "id": "prenom",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "nom",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "fonction",
+     "fields": {
+      "type": "Text",
+      "isFormula": true,
+      "formula": "# Maire de / d' / du / des + commune\nc = ($commune or \"\").strip()\nif c.startswith(\"Les \"):\n  p = \"des \" + c[4:]\nelif c.startswith(\"Le \"):\n  p = \"du \" + c[3:]\nelif c.startswith(\"L'\"):\n  p = \"de l'\" + c[2:]\nelif c[:1].upper() in \"AEIOUYHÂÊÎÔÛÉÈ\":\n  p = \"d'\" + c\nelse:\n  p = \"de \" + c\nreturn \"Maire \" + p if c else \"\""
+     }
+    },
+    {
+     "id": "Telephone",
+     "fields": {
+      "type": "Text",
+      "label": "Téléphone",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Mail",
+     "fields": {
+      "type": "Text",
+      "label": "E-mail",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Source",
+     "fields": {
+      "type": "Choice",
+      "widgetOptions": "{\"choices\": [\"API\", \"manuelle\"]}"
+     }
+    },
+    {
+     "id": "Date_maj",
+     "fields": {
+      "type": "Date",
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
      }
     }
    ]

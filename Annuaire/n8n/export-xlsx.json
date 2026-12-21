@@ -98,7 +98,7 @@
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// Accès actif à l'export, non expiré, et preset demandé parmi les siens et actif\nconst { t, p: demande } = $('Valider jeton').first().json;\nconst c = $('Lire accès').all().map((i) => i.json).find((r) => String(r.Jeton ?? '').toLowerCase() === t);\nconst ids = c ? (Array.isArray(c.Preset) ? c.Preset : [c.Preset]).filter((x) => typeof x === 'number') : [];\nconst id = demande || (ids.length === 1 ? ids[0] : 0);\nconst p = ids.includes(id) ? $('Lire profil').all().map((i) => i.json).find((r) => r.id === id) : null;\nconst exp = c && c.Expire_le ? (typeof c.Expire_le === 'number' ? c.Expire_le * 1000 : Date.parse(c.Expire_le)) : null;\nconst ok = !!c && c.Actif === true && !!p && p.Actif === true && ['Export xlsx', 'Les deux'].includes(String(c.Usage || ''))\n  && (exp === null || (isFinite(exp) && exp + 86400000 > Date.now()));\nif (!ok) return [{ json: { ok: false, rowId: 0 } }];\nconst b = (k) => p[k] === true;\nconst types = ['Medico_social', 'Social', 'Penitentiaire', 'Administratif'].filter(b);\n// Jamais de contacts cachés dans l'export, quel que soit le preset\nreturn [{ json: {\n  ok: true, rowId: c.id,\n  contacts: b('Avec_contacts'),\n  d1: b('D1'), d2: b('D2'), x: types.length > 0,\n  types: types.map((k) => ({ Medico_social: 'Médico-social', Penitentiaire: 'Pénitentiaire' }[k] || k)),\n  secteurs: [b('Public') && 'Public', b('Prive') && 'Privé'].filter(Boolean),\n  ouverts: b('Ouverts'), fermes: b('Fermes'), communes: b('Communes'),\n} }];\n"
+        "jsCode": "// Accès actif à l'export, non expiré, et preset demandé parmi les siens et actif\nconst { t, p: demande } = $('Valider jeton').first().json;\nconst c = $('Lire accès').all().map((i) => i.json).find((r) => String(r.Jeton ?? '').toLowerCase() === t);\nconst ids = c ? (Array.isArray(c.Preset) ? c.Preset : [c.Preset]).filter((x) => typeof x === 'number') : [];\nconst id = demande || (ids.length === 1 ? ids[0] : 0);\nconst p = ids.includes(id) ? $('Lire profil').all().map((i) => i.json).find((r) => r.id === id) : null;\nconst exp = c && c.Expire_le ? (typeof c.Expire_le === 'number' ? c.Expire_le * 1000 : Date.parse(c.Expire_le)) : null;\nconst ok = !!c && c.Actif === true && !!p && p.Actif === true && ['Export xlsx', 'Les deux'].includes(String(c.Usage || ''))\n  && (exp === null || (isFinite(exp) && exp + 86400000 > Date.now()));\nif (!ok) return [{ json: { ok: false, rowId: 0 } }];\nconst b = (k) => p[k] === true;\nconst types = ['Medico_social', 'Social', 'Penitentiaire', 'Administratif'].filter(b);\n// Jamais de contacts cachés dans l'export, quel que soit le preset\nreturn [{ json: {\n  ok: true, rowId: c.id,\n  contacts: b('Avec_contacts'),\n  d1: b('D1'), d2: b('D2'), x: types.length > 0,\n  types: types.map((k) => ({ Medico_social: 'Médico-social', Penitentiaire: 'Pénitentiaire' }[k] || k)),\n  secteurs: [b('Public') && 'Public', b('Prive') && 'Privé'].filter(Boolean),\n  ouverts: b('Ouverts'), fermes: b('Fermes'), communes: b('Communes'), mairies: b('Mairies'),\n} }];\n"
       }
     },
     {
@@ -160,7 +160,7 @@
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// Lignes de l'annuaire selon le profil\nconst p = $('Vérifier profil').first().json;\nconst UAI_RE = /^\\d{7}[A-Z]$/;\nconst simple = ['UAI', 'Nom', 'Degre', 'Type_etab', 'Secteur', 'Adresse', 'Code_postal', 'Commune', 'Code_INSEE', 'Circonscription', 'Etat', 'Date_fermeture'];\nconst contacts = ['Tel_API', 'Mail_API', 'Contact_mail_gest'];\nconst cols = p.contacts ? simple.concat(contacts) : simple;\nconst garder = (r) => {\n  // Communes sans école (UAI générique) : seulement si le preset les demande\n  if (r.Type_etab === 'Commune sans école') return p.communes && r.Etat !== 'Fermé';\n  if (!UAI_RE.test(String(r.UAI ?? ''))) return false;\n  if (r.Secteur && !p.secteurs.includes(r.Secteur)) return false;\n  if (r.Etat === 'Fermé' ? !p.fermes : !p.ouverts) return false;\n  if (r.Degre === '1D') return p.d1;\n  if (r.Degre === '2D') return p.d2;\n  return p.x && p.types.includes(r.Type_etab);\n};\n// Neutralise les formules à l'ouverture dans un tableur\nconst sur = (v) => (typeof v === 'string' && /^[=+\\-@]/.test(v) ? \"'\" + v : v ?? '');\n// Dates Grist (secondes) au format JJ/MM/AA\nconst jma = (s) => new Date(s * 1000).toISOString().slice(2, 10).split('-').reverse().join('/');\nconst val = (k, v) => (/^Date_/.test(k) && typeof v === 'number' ? jma(v) : sur(v));\nconst lignes = $input.all().map((i) => i.json).filter(garder)\n  .sort((a, b) => String(a.Cle_tri ?? '').localeCompare(String(b.Cle_tri ?? ''), 'fr'))\n  .map((r) => ({ json: Object.fromEntries(cols.map((k) => [k, val(k, r[k])])) }));\nreturn lignes.length ? lignes : [{ json: Object.fromEntries(cols.map((k) => [k, ''])) }];\n"
+        "jsCode": "// Lignes de l'annuaire selon le profil\nconst p = $('Vérifier profil').first().json;\nconst UAI_RE = /^\\d{7}[A-Z]$/;\nconst simple = ['UAI', 'Nom', 'Degre', 'Type_etab', 'Secteur', 'Adresse', 'Code_postal', 'Commune', 'Code_INSEE', 'Circonscription', 'Etat', 'Date_fermeture'];\nconst contacts = ['Tel_API', 'Mail_API', 'Contact_mail_gest'];\nconst cols = p.contacts ? simple.concat(contacts) : simple;\nconst garder = (r) => {\n  // Communes sans école (UAI générique) : seulement si le preset les demande\n  if (r.Type_etab === 'Commune sans école') return p.communes && r.Etat !== 'Fermé';\n  if (!UAI_RE.test(String(r.UAI ?? ''))) return false;\n  if (r.Secteur && !p.secteurs.includes(r.Secteur)) return false;\n  if (r.Etat === 'Fermé' ? !p.fermes : !p.ouverts) return false;\n  if (r.Degre === '1D') return p.d1;\n  if (r.Degre === '2D') return p.d2;\n  return p.x && p.types.includes(r.Type_etab);\n};\n// Neutralise les formules à l'ouverture dans un tableur\nconst sur = (v) => (typeof v === 'string' && /^[=+\\-@]/.test(v) ? \"'\" + v : v ?? '');\n// Dates Grist (secondes) au format JJ/MM/AA\nconst jma = (s) => new Date(s * 1000).toISOString().slice(2, 10).split('-').reverse().join('/');\nconst val = (k, v) => (/^Date_/.test(k) && typeof v === 'number' ? jma(v) : sur(v));\n// Preset « Mairies » : une ligne par mairie, à la place des établissements\nconst mairie = ['code_insee', 'commune', 'lieu', 'adresse_postale', 'code_postal', 'titre', 'titre_abrege', 'titre_complet', 'prenom', 'nom', 'fonction'];\nif (p.mairies) {\n  const mc = p.contacts ? mairie.concat(['Telephone', 'Mail']) : mairie;\n  const m = $('Lire mairies').all().map((i) => i.json).filter((r) => /^(\\d{5}|2[AB]\\d{3})$/.test(String(r.code_insee ?? '')))\n    .sort((a, b) => String(a.commune ?? '').localeCompare(String(b.commune ?? ''), 'fr'))\n    .map((r) => ({ json: Object.fromEntries(mc.map((k) => [k, val(k, r[k])])) }));\n  return m.length ? m : [{ json: Object.fromEntries(mc.map((k) => [k, ''])) }];\n}\nconst lignes = $('Lire Annuaire').all().map((i) => i.json).filter(garder)\n  .sort((a, b) => String(a.Cle_tri ?? '').localeCompare(String(b.Cle_tri ?? ''), 'fr'))\n  .map((r) => ({ json: Object.fromEntries(cols.map((k) => [k, val(k, r[k])])) }));\nreturn lignes.length ? lignes : [{ json: Object.fromEntries(cols.map((k) => [k, ''])) }];\n"
       }
     },
     {
@@ -305,6 +305,28 @@
           "name": "Compte de service (Editeur)"
         }
       }
+    },
+    {
+      "parameters": {
+        "docId": "ID_DOCUMENT_CENTRAL",
+        "operation": "getAll",
+        "returnAll": true,
+        "tableId": "Mairies"
+      },
+      "name": "Lire mairies",
+      "type": "n8n-nodes-base.grist",
+      "typeVersion": 1,
+      "position": [
+        1456,
+        -42
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "gristApi": {
+          "name": "Compte de service Grist (Read)"
+        }
+      }
     }
   ],
   "connections": {
@@ -356,7 +378,7 @@
       "main": [
         [
           {
-            "node": "Filtrer selon profil",
+            "node": "Lire mairies",
             "type": "main",
             "index": 0
           }
@@ -437,6 +459,17 @@
         [
           {
             "node": "Lire Annuaire",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire mairies": {
+      "main": [
+        [
+          {
+            "node": "Filtrer selon profil",
             "type": "main",
             "index": 0
           }
