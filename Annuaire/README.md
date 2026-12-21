@@ -143,7 +143,7 @@ Une ligne par UAI (format `0000000A` ; les lignes sans UAI valide sont ignorées
 - `Commentaire` : annotation saisie à la main (Texte), jamais écrasée, transmise aux cibles par le widget et l'export .xlsx : rien de confidentiel.
 - `Degre` et `Type_etab` sont calculés automatiquement ; cocher `Categorie_manuelle` pour conserver une correction.
 - Circonscriptions du 1er degré : la mise à jour crée leur ligne d'après les écoles (`Nature = CIRCONSCRIPTION`, type Administratif) ; une circonscription qui n'a plus d'école passe à `Etat = Fermé` (date du passage, à corriger au besoin). Une circonscription déjà fermée avant la mise en service (ex. `0820903L`) se saisit à la main (`Source = manuelle`, `Etat = Fermé`, `Date_fermeture`).
-- Communes sans école : chaque commune du département sans école publique du 1er degré ouverte a une ligne (`UAI` générique = code département + `00000`, `Degre = N/A`, `Type_etab = Commune sans école`, clé `Code_INSEE`), créée par la mise à jour d'après la liste des communes ; elle passe à `Etat = Fermé` si une école publique y ouvre. Servie seulement aux presets qui cochent `Communes` (clé « C » + code INSEE dans le widget).
+- Communes sans école : chaque commune du département sans école publique du 1er degré ouverte a une ligne (`UAI` générique = code département + `00000`, `Degre = N/A`, `Type_etab = Commune sans école`, clé `Code_INSEE`, `Nom` = « Commune sans école », `Commune` et `Code_postal` renseignés, `Nom_concatene` sans UAI), créée par la mise à jour d'après la liste des communes ; elle passe à `Etat = Fermé` si une école publique y ouvre. Servie seulement aux presets qui cochent `Communes` (clé « C » + code INSEE dans le widget).
 - `Circonscription_UAI` et `Circonscription` donnent le rattachement actuel ; l'historique est dans `Relations`. `Circonscription` est une formule : le `Nom_court` de la circonscription.
 - Fermetures : un établissement déjà présent qui figure dans la liste des fermés passe à `Etat = Fermé` avec sa `Date_fermeture` ; un établissement fermé absent est ajouté (`Etat = Fermé`, sans circonscription), pour l'historique. Aucune ligne n'est supprimée.
 - Exclusions : établissements d'enseignement supérieur (natures 400 à 499) et UAI listés dans `Parametres.UAI_exclus` (séparés par des virgules) ne sont ni ajoutés ni mis à jour ; une ligne déjà présente se supprime à la main.
@@ -151,9 +151,9 @@ Une ligne par UAI (format `0000000A` ; les lignes sans UAI valide sont ignorées
 ## Mairies
 
 Une ligne par commune du département, pour les publipostages, clé `code_insee` (texte). La mise à jour annuelle l'alimente :
-- `adresse_postale` (lignes séparées, « CP VILLE » en dernière ligne), `code_postal`, `Telephone`, `Mail` : API Annuaire de l'administration (Service-Public), service local de type mairie ;
+- `adresse_postale` (voie et compléments, lignes séparées, sans code postal ni commune), `code_postal`, `Telephone`, `Mail` : API Annuaire de l'administration (Service-Public), service local de type mairie ;
 - `nom`, `prenom`, `titre` (Madame ou Monsieur, d'après le sexe) : Répertoire national des élus, fichier des maires (data.gouv, mis à jour chaque trimestre) ;
-- `commune` : nom du COG ; `lieu`, `fonction`, `titre_abrege`, `titre_complet` : formules (« Mairie de / d' / du / des … », « Monsieur le maire »…).
+- `commune` : nom du COG en capitales accentuées ; `nom_commune` : même nom avec ses minuscules, lu par les formules ; `lieu`, `fonction`, `titre_abrege`, `titre_complet` : formules (« Mairie de / d' / du / des … », « Monsieur le maire »…).
 
 Une ligne `Source = manuelle` n'est jamais modifiée. Une source indisponible ne vide aucun champ. Les noms des maires restent dans Grist : ni dans le dépôt, ni dans les notes.
 
