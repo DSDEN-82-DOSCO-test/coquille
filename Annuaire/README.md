@@ -41,8 +41,9 @@ API tabulaire data.gouv.fr, sans clé :
 | Parametres | `Import_date` | Date et heure |
 | Parametres | `Import_bilan` | Texte (écrit par n8n) |
 | Annuaire | `UAI`, `Code_postal`, `Code_INSEE`, `Circonscription_UAI`, `Tel_API` | Texte |
-| Annuaire | `Mail_IEN`, `Mail_CPC_num`, `Mail_secretaire_circo`, `Mail_CPE` | Texte (contacts cachés) |
-| Annuaire | `Contacts_caches_ok` (à ajouter) | Formule : voir « Contacts cachés » |
+| Annuaire | `Saisie_mail_IEN`, `Saisie_mail_CPC_num`, `Saisie_mail_secretaire_circo`, `Mail_CPE` | Texte (adresses directes, saisies) |
+| Annuaire | `Tel_circo`, `Mail_circo`, `Mail_IEN`, `Mail_CPC_num`, `Mail_secretaire_circo` | Formules : contacts de la circonscription, voir « Adresses directes » |
+| Annuaire | `Contacts_caches_ok` (à ajouter) | Formule : voir « Adresses directes » |
 | Annuaire | `Degre` | Choix : 1D, 2D, N/A |
 | Annuaire | `Type_etab` | Choix : Ecole, Collège, Lycée, Médico-social, Social, Pénitentiaire, Administratif, À classer, Commune sans école |
 | Annuaire | `Etat` / `Source` | Choix : Ouvert, Fermé / API, manuelle |
@@ -52,7 +53,7 @@ API tabulaire data.gouv.fr, sans clé :
 | Annuaire | `Nom_concatene` (à ajouter, libellé « Nom concaténé ») | Formule : voir ci-dessous |
 | Annuaire | `Ouvert_obs`, `Circonscription_obs`, `Regroupements_obs` (à ajouter) | Formules : voir « Lecture à une date » |
 | Annuaire | `Date_ouverture`, `Date_fermeture`, `Date_maj` | Date (`DD/MM/YY`) |
-| Annuaire | `Patronyme`, `Sigle`, `Cle_tri` | Formules (voir `grist/structure.json`) |
+| Annuaire | `Denomination_complementaire` (« Dénomination complémentaire »), `Sigle`, `Cle_tri` | Formules (voir `grist/structure.json`) |
 | Sigles | `Nature`, `Sigle` | Texte |
 | Regroupements | `Code`, `Nom`, `MCS_origine` | Texte |
 | Regroupements | `Type_regroupement` | Choix : RPI, RPC, RASED |
@@ -69,7 +70,7 @@ API tabulaire data.gouv.fr, sans clé :
 | Relations | `Active_obs` (à ajouter) | Formule : voir « Lecture à une date » |
 | Dispositifs | `Code`, `Libelle` / `Actif` | Texte / Booléen |
 | Annuaire | `Dispositifs` | Référence multiple → Dispositifs (afficher `Code`) |
-| Exports | `Actif`, `Avec_contacts`, `Contacts_caches`, `D1`, `D2`, `Medico_social`, `Social`, `Penitentiaire`, `Administratif`, `Public`, `Prive`, `Ouverts`, `Fermes`, `Communes`, `Mairies` | Booléen |
+| Exports | `Actif`, `Avec_contacts`, `Contacts_tel`, `Contacts_mail`, `Contacts_sup`, `Sup_tel_circo`, `Sup_mail_circo`, `Sup_mails_directs`, `Sup_mail_gest`, `Sup_mail_cpe`, `GPS`, `D1`, `D2`, `Medico_social`, `Social`, `Penitentiaire`, `Administratif`, `Public`, `Prive`, `Ouverts`, `Fermes`, `Communes`, `Mairies` | Booléen |
 | Exports | `X` | Formule : `$Medico_social or $Social or $Penitentiaire or $Administratif` |
 | Cibles | `Actif`, `Envoyer_modele` | Booléen |
 | Cibles | `Preset` (libellé « Presets ») | Liste de références → Exports (afficher `Libelle`) |
@@ -128,7 +129,8 @@ return "%s (%s)" % (texte, $UAI) if texte and $UAI else texte or $UAI or ""
 Ordre d'affichage : trier la vue sur `Cle_tri` (masquée) = degré (1D, 2D, N/A), secteur (public, privé, vide), type (école, collège, lycée, médico-social, pénitentiaire, social, administratif), commune, patronyme, sigle, UAI. Le widget et l'export suivent le même ordre.
 
 - `Commune` : nom officiel du COG (API Découpage administratif, d'après `Code_INSEE`), en capitales accentuées.
-- `Patronyme` (formule) : nom propre extrait de `Nom` ; `Sigle` (formule) : d'après `Nature`, table `Sigles` (à compléter si une nature n'a pas de sigle). Écoles : E.P. (ou E.P.A.) si `Classes_maternelles` et `Classes_elementaires` (colonnes de l'API) sont cochées, d'après « École primaire » dans `Nom` à défaut ; suffixe collé PU ou PR pour E.M., E.E., E.P. (pas pour les écoles d'application). 2D privé : « PR » après le sigle (CLG PR, LP PR…). Privé hors contrat : « HC » en plus.
+- `Tel_API` et `Mairies.Telephone` : au format « 05 00 00 00 00 », dès l'importation et dans tout ce qui est servi.
+- `Denomination_complementaire` (formule) : nom propre extrait de `Nom` ; `Sigle` (formule) : d'après `Nature`, table `Sigles` (à compléter si une nature n'a pas de sigle). Écoles : E.P. (ou E.P.A.) si `Classes_maternelles` et `Classes_elementaires` (colonnes de l'API) sont cochées, d'après « École primaire » dans `Nom` à défaut ; suffixe collé PU ou PR pour E.M., E.E., E.P. (pas pour les écoles d'application). 2D privé : « PR » après le sigle (CLG PR, LP PR…). Privé hors contrat : « HC » en plus.
 - Dates au format JJ/MM/AA (`DD/MM/YY`) dans toutes les colonnes Date.
 
 Une ligne par UAI (format `0000000A` ; les lignes sans UAI valide sont ignorées par les workflows).
@@ -136,9 +138,9 @@ Une ligne par UAI (format `0000000A` ; les lignes sans UAI valide sont ignorées
 - `Source = API` : ligne mise à jour automatiquement.
 - `Source = manuelle` : établissement absent de l'API (circonscriptions du 2d degré, services de la DSDEN, SESSAD, CMPP…), jamais modifié par les workflows.
 - `Contact_mail_gest` : saisi à la main, jamais écrasé. Adresse fonctionnelle uniquement.
-- Contacts cachés, saisis à la main et jamais écrasés : `Mail_IEN`, `Mail_CPC_num`, `Mail_secretaire_circo` (circonscriptions), `Mail_CPE` (établissements du 2d degré). Jamais dans les exports .xlsx ; transmis par le widget aux seules cibles dont le preset coche `Contacts_caches`. Voir « Contacts cachés ».
+- Adresses directes, saisies à la main et jamais écrasées : `Saisie_mail_IEN`, `Saisie_mail_CPC_num`, `Saisie_mail_secretaire_circo` (sur la ligne de la circonscription), `Mail_CPE` (établissements du 2d degré). Servies selon le preset. Voir « Adresses directes ».
 - `Dispositifs` : saisis à la main (REP, REP+, UPE2A, ULIS, DAR, UEEA, UEMA, moins de 3 ans…), choisis parmi la table `Dispositifs` que l'on complète librement ; jamais écrasés et transmis aux cibles sous forme de codes séparés par des virgules.
-- `Commentaire` : annotation saisie à la main (Texte), jamais écrasée, transmise aux cibles par le widget (pas dans l'export .xlsx) : rien de confidentiel.
+- `Commentaire` : annotation saisie à la main (Texte), jamais écrasée, transmise aux cibles par le widget et l'export .xlsx : rien de confidentiel.
 - `Degre` et `Type_etab` sont calculés automatiquement ; cocher `Categorie_manuelle` pour conserver une correction.
 - Circonscriptions du 1er degré : la mise à jour crée leur ligne d'après les écoles (`Nature = CIRCONSCRIPTION`, type Administratif) ; une circonscription qui n'a plus d'école passe à `Etat = Fermé` (date du passage, à corriger au besoin). Une circonscription déjà fermée avant la mise en service (ex. `0820903L`) se saisit à la main (`Source = manuelle`, `Etat = Fermé`, `Date_fermeture`).
 - Communes sans école : chaque commune du département sans école publique du 1er degré ouverte a une ligne (`UAI` générique = code département + `00000`, `Degre = N/A`, `Type_etab = Commune sans école`, clé `Code_INSEE`), créée par la mise à jour d'après la liste des communes ; elle passe à `Etat = Fermé` si une école publique y ouvre. Servie seulement aux presets qui cochent `Communes` (clé « C » + code INSEE dans le widget).
@@ -268,9 +270,13 @@ return ", ".join(sorted(x.Regroupement.Code for x in r if x.Regroupement and x.A
 
 Ces colonnes restent dans le document central : le widget transmet l'état actuel.
 
-## Contacts cachés
+## Adresses directes
 
-Adresses directes, souvent nominatives : à masquer dans les vues du document central et à réserver aux gestionnaires par une règle d'accès Grist sur ces quatre colonnes (lecture : propriétaires et compte de service en lecture). Formule de `Contacts_caches_ok` (Booléen, à mettre en rouge quand faux) :
+Adresses directes, souvent nominatives : à masquer dans les vues du document central et à réserver aux gestionnaires par une règle d'accès Grist sur `Saisie_mail_IEN`, `Saisie_mail_CPC_num`, `Saisie_mail_secretaire_circo`, `Mail_IEN`, `Mail_CPC_num`, `Mail_secretaire_circo` et `Mail_CPE` (lecture : propriétaires et compte de service en lecture).
+
+Les adresses de l'IEN, du CPC numérique et du secrétariat se saisissent une fois, sur la ligne de la circonscription. Les colonnes `Mail_IEN`, `Mail_CPC_num`, `Mail_secretaire_circo`, `Tel_circo` et `Mail_circo` (formules) les reprennent pour chaque école d'après `Circonscription_UAI` ; `Tel_circo` et `Mail_circo` lisent `Tel_API` et `Mail_API` de la circonscription.
+
+ Formule de `Contacts_caches_ok` (Booléen, à mettre en rouge quand faux) :
 
 ```python
 import re
@@ -278,7 +284,7 @@ dom = [d.strip().lower() for d in (Parametres.lookupOne().Domaines_mail or "").s
 def ok(m):
   return not m or bool(re.match(r"^[A-Za-z0-9._%+-]{1,64}@([A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,})$", m)) and m.split("@")[1].lower() in dom
 circo = ($Nature or "") == "CIRCONSCRIPTION" or $Type_etab == "Administratif"
-mails_circo = [$Mail_IEN, $Mail_CPC_num, $Mail_secretaire_circo]
+mails_circo = [$Saisie_mail_IEN, $Saisie_mail_CPC_num, $Saisie_mail_secretaire_circo]
 return all(ok(m) for m in mails_circo + [$Mail_CPE]) and (circo or not any(mails_circo)) and ($Degre == "2D" or not $Mail_CPE)
 ```
 
@@ -294,13 +300,24 @@ Un preset (ligne de `Exports`, affichée « Exports (Presets) ») décrit le con
 - `Communes` : communes sans école publique 1D (lignes `Commune sans école`), absentes des autres presets.
 - `Mairies` : le preset sert la table `Mairies` (une ligne par commune) à la place des établissements ; téléphone et e-mail de la mairie selon `Avec_contacts`.
 - `Table` : identifiant de la table créée chez les cibles (`Annuaire_` + nom du preset), fixé à la création ; renommer le preset ne le change pas.
-- `Avec_contacts` : téléphone et e-mails des établissements.
-- `Contacts_caches` : contacts cachés, pour le widget seulement ; jamais dans l'export.
+- `Avec_contacts` : contacts des établissements ou des mairies ; `Contacts_tel` et `Contacts_mail` précisent lesquels (aucun coché : les deux).
+- `Contacts_sup` : contacts supplémentaires. 1er degré (`D1` coché) : `Sup_tel_circo`, `Sup_mail_circo`, `Sup_mails_directs` (IEN, secrétariat, CPC numérique). 2d degré (`D2` coché) : `Sup_mail_gest` (`Contact_mail_gest`), `Sup_mail_cpe`. Dans l'export .xlsx, les adresses directes et celle du CPE ne sont servies qu'aux destinataires d'un domaine de `Parametres.Domaines_mail`.
+- `GPS` : colonnes `Latitude` et `Longitude`.
 - Décocher `Actif` suspend tous les accès du preset (réponse 404).
 
 Page des presets : widget personnalisé, URL `<racine GitHub Pages>/Annuaire/exports/`, lié à `Exports`, accès complet. Elle affiche soit la liste (nom, contenu, état, nombre d'accès), soit le formulaire d'un preset ; la ligne n'est créée qu'au clic sur « Créer le preset ». Suppression avec confirmation.
 
 Page des accès : widget personnalisé, URL `<racine GitHub Pages>/Annuaire/acces/`, sur la même page, lié à `Cibles`, accès complet : filtre par preset, ajout en lot (une ligne par accès, « adresse » ou « nom ; adresse », avec presets cochés, usage et expiration ; doublons ignorés), sélection puis Envoyer le lien, Appliquer presets, usage et expiration, Activer / désactiver, Renouveler le lien, Supprimer (confirmation sauf pour l'activation).
+
+## Export .xlsx
+
+Classeur au style des trames (tableau filtrable, en-têtes gris, dates JJ/MM/AA), produit par le nœud « Créer xlsx ». Colonnes définies dans « Filtrer selon profil », selon les degrés du preset :
+
+- 1D seul : sans `Degre`, `Contact_mail_gest` ni `Mail_CPE` ;
+- 2D seul : sans `Degre`, circonscription, classes ni contacts de circonscription ;
+- 1D et 2D, ou hors degré seul : toutes les colonnes.
+
+Les colonnes de contacts et de coordonnées n'apparaissent que si le preset les inclut. Latitude et longitude sont en texte, avec un point décimal.
 
 ## Table Cibles
 
@@ -349,7 +366,7 @@ if (TODAY() - $Dernier_appel).days > 365:
 return "Active"
 ```
 
-Nouvel accès : l'ajouter dans la page des accès, le sélectionner puis « Envoyer le lien ». Un webhook Grist (table `Cibles`, colonne `Envoyer_modele`) déclenche `envoi-lien`, qui relit tout dans Grist et envoie selon l'usage le lien du widget (domaines autorisés seulement) et les liens .xlsx (copie à `Mail_reponse`), puis écrit le compte rendu dans `Envoi_bilan` (envoyé, motif du refus ou échec de la messagerie). Pour le widget, le contact reçoit son lien personnel (`Url_widget#t=Jeton`) et les étapes : ajouter une page avec un widget personnalisé, coller le lien, accorder l'accès complet. Le widget ne crée aucune table d'office : la cible choisit, sous « Ajouter : », un ou plusieurs boutons « Annuaire [preset] », un par preset de son accès, chacun créant sa table (`Exports.Table`). Colonnes et libellés définis dans `COLONNES` de `widget.js` : `Tel_API` → Téléphone, `Mail_API` → Email établ, `Contact_mail_gest` → Email gest, vides si le preset exclut les contacts ; contacts cachés → Email IEN, CPC num, Secr. Circo, VieSco, seulement si le preset les inclut ; chaque table présente est mise à jour à chaque ouverture de la page. Chaque table retire les établissements sortis de son preset (changement d'état ou de réglage) ; une référence vers une ligne retirée devient vide. `Commentaire` reprend les annotations du gestionnaire central destinées aux cibles (ex. « Établissement labellisé en 2025 ») : rien de confidentiel ni de nominatif. Les colonnes ajoutées par l'utilisateur ne sont jamais modifiées. L'ordre des colonnes est fixé à la création de la table : pour l'appliquer à une table existante, la supprimer puis relancer le widget.
+Nouvel accès : l'ajouter dans la page des accès, le sélectionner puis « Envoyer le lien ». Un webhook Grist (table `Cibles`, colonne `Envoyer_modele`) déclenche `envoi-lien`, qui relit tout dans Grist et envoie selon l'usage le lien du widget (domaines autorisés seulement) et les liens .xlsx (copie à `Mail_reponse`), puis écrit le compte rendu dans `Envoi_bilan` (envoyé, motif du refus ou échec de la messagerie). Pour le widget, le contact reçoit son lien personnel (`Url_widget#t=Jeton`) et les étapes : ajouter une page avec un widget personnalisé, coller le lien, accorder l'accès complet. Le widget ne crée aucune table d'office : la cible choisit, sous « Ajouter : », un ou plusieurs boutons « Annuaire [preset] », un par preset de son accès, chacun créant sa table (`Exports.Table`). Colonnes et libellés définis dans `COLONNES` de `widget.js` : `Tel_API` → Téléphone, `Mail_API` → Email établ, vides si le preset exclut les contacts ; contacts supplémentaires → Email gest, Tél circo, Email circo, IEN, CPC num, Secr. Circo, VieSco, et coordonnées GPS : colonnes créées seulement si le preset les inclut ; chaque table présente est mise à jour à chaque ouverture de la page. Chaque table retire les établissements sortis de son preset (changement d'état ou de réglage) ; une référence vers une ligne retirée devient vide. `Commentaire` reprend les annotations du gestionnaire central destinées aux cibles (ex. « Établissement labellisé en 2025 ») : rien de confidentiel ni de nominatif. Les colonnes ajoutées par l'utilisateur ne sont jamais modifiées. L'ordre des colonnes est fixé à la création de la table : pour l'appliquer à une table existante, la supprimer puis relancer le widget.
 
 Suivi annuel : le 1er juillet, les accès sans appel ni téléchargement depuis 12 mois sont relancés par e-mail ; le 31 août, ceux restés sans appel sont désactivés. Le gestionnaire reçoit un bilan. La suppression des lignes reste manuelle ; pour réactiver un accès, recocher `Actif`.
 
@@ -359,7 +376,7 @@ Pas de sauvegarde externe : les données publiques se rechargent depuis data.gou
 
 ## Sécurité
 
-- Contenu filtré par n8n selon le preset de chaque accès ; contacts cachés exclus des exports .xlsx, transmis au seul widget dont le preset les inclut.
+- Contenu filtré par n8n selon le preset de chaque accès ; adresses directes servies selon le preset, et dans l'export .xlsx aux seuls destinataires des domaines autorisés.
 - Aucun accès aux documents cibles : le widget lit l'annuaire et écrit uniquement dans sa propre table.
 - Webhook du flux cible : lecture seule, jeton UUID actif d'usage Widget ou Les deux requis (refus : 404 avec la seule adresse fonctionnelle `Mail_reponse`), transmis dans le corps de la requête (jamais dans l'URL) ; CORS limité à l'origine du widget ; exécutions réussies non conservées.
 - Widget : jeton lu dans l'ancre de l'URL (non transmis à l'hébergeur), politique de sécurité du contenu restrictive, données contrôlées (UAI, types, longueur) et affichées sans HTML.

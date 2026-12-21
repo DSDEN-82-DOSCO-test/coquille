@@ -49,3 +49,7 @@
 /* Volet latéral : fond alternatif du DSFR */
 .volet { padding: 1rem; border-top: 0; background-color: var(--background-alt-grey); }
 .aide-sous { margin: .5rem 0 0; }
+/* Options dépendant d'une coche */
+.sous-options { margin: .5rem 0 0 .5rem; padding-left: .75rem; border-left: 2px solid var(--border-default-grey); }
+.sous-options .fr-fieldset { margin-bottom: 0; }
+.sous-options .fr-fieldset__legend { margin-bottom: 0; padding-bottom: .5rem; }

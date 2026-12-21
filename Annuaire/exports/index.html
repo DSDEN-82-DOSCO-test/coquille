@@ -8,9 +8,9 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://grist.numerique.gouv.fr https://docs.getgrist.com; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
   <title>Presets de l'annuaire</title>
   <link rel="stylesheet" href="../../vendor/dsfr/dsfr.min.css?v=1.15.4">
-  <link rel="stylesheet" href="../../commun.css?v=3">
+  <link rel="stylesheet" href="../../commun.css?v=4">
   <script src="https://grist.numerique.gouv.fr/grist-plugin-api.js"></script>
-  <script src="exports.js?v=16" defer></script>
+  <script src="exports.js?v=17" defer></script>
 </head>
 <body>
   <main class="page">
@@ -71,8 +71,34 @@
         </fieldset>
         </div>
         <fieldset class="fr-fieldset"><legend class="fr-fieldset__legend fr-fieldset__legend--regular">Contacts</legend>
-          <div class="fr-fieldset__element fr-fieldset__element--inline"><div class="fr-checkbox-group fr-checkbox-group--sm"><input id="Avec_contacts" name="Avec_contacts" type="checkbox"><label class="fr-label" for="Avec_contacts"><span id="contacts-de">Téléphone et e-mails des établissements</span></label></div></div>
-          <div id="bloc-caches" class="fr-fieldset__element fr-fieldset__element--inline"><div class="fr-checkbox-group fr-checkbox-group--sm"><input id="Contacts_caches" name="Contacts_caches" type="checkbox"><label class="fr-label" for="Contacts_caches">Contacts cachés (widget seulement, jamais dans l'export)</label></div></div>
+          <div class="fr-fieldset__element"><div class="champs">
+            <div>
+              <div class="fr-checkbox-group fr-checkbox-group--sm"><input id="Avec_contacts" name="Avec_contacts" type="checkbox" aria-controls="sous-contacts"><label class="fr-label" for="Avec_contacts">Avec contacts</label></div>
+              <div id="sous-contacts" class="sous-options" hidden><fieldset class="fr-fieldset"><legend class="fr-fieldset__legend fr-fieldset__legend--regular fr-text--sm">Contacts à inclure</legend>
+                <div class="fr-fieldset__element fr-fieldset__element--inline"><div class="fr-checkbox-group fr-checkbox-group--sm"><input id="Contacts_tel" name="Contacts_tel" type="checkbox"><label class="fr-label" for="Contacts_tel">Tél</label></div></div>
+                <div class="fr-fieldset__element fr-fieldset__element--inline"><div class="fr-checkbox-group fr-checkbox-group--sm"><input id="Contacts_mail" name="Contacts_mail" type="checkbox"><label class="fr-label" for="Contacts_mail">E-mail</label></div></div>
+              </fieldset></div>
+            </div>
+            <div id="bloc-sup">
+              <div class="fr-checkbox-group fr-checkbox-group--sm"><input id="Contacts_sup" name="Contacts_sup" type="checkbox" aria-controls="sous-sup"><label class="fr-label" for="Contacts_sup">Avec contacts supplémentaires</label></div>
+              <div id="sous-sup" class="sous-options" hidden>
+                <fieldset id="sup-1d" class="fr-fieldset"><legend class="fr-fieldset__legend fr-fieldset__legend--regular fr-text--sm">1er degré</legend>
+                  <div class="fr-fieldset__element fr-fieldset__element--inline"><div class="fr-checkbox-group fr-checkbox-group--sm"><input id="Sup_tel_circo" name="Sup_tel_circo" type="checkbox"><label class="fr-label" for="Sup_tel_circo">Tél circo</label></div></div>
+                  <div class="fr-fieldset__element fr-fieldset__element--inline"><div class="fr-checkbox-group fr-checkbox-group--sm"><input id="Sup_mail_circo" name="Sup_mail_circo" type="checkbox"><label class="fr-label" for="Sup_mail_circo">E-mail circo</label></div></div>
+                  <div class="fr-fieldset__element fr-fieldset__element--inline"><div class="fr-checkbox-group fr-checkbox-group--sm"><input id="Sup_mails_directs" name="Sup_mails_directs" type="checkbox"><label class="fr-label" for="Sup_mails_directs">E-mails directs circo<span class="fr-hint-text">IEN, secrétaire, CPC num</span></label></div></div>
+                </fieldset>
+                <fieldset id="sup-2d" class="fr-fieldset"><legend class="fr-fieldset__legend fr-fieldset__legend--regular fr-text--sm">2d degré</legend>
+                  <div class="fr-fieldset__element fr-fieldset__element--inline"><div class="fr-checkbox-group fr-checkbox-group--sm"><input id="Sup_mail_gest" name="Sup_mail_gest" type="checkbox"><label class="fr-label" for="Sup_mail_gest">E-mail gest. établ</label></div></div>
+                  <div class="fr-fieldset__element fr-fieldset__element--inline"><div class="fr-checkbox-group fr-checkbox-group--sm"><input id="Sup_mail_cpe" name="Sup_mail_cpe" type="checkbox"><label class="fr-label" for="Sup_mail_cpe">E-mail CPE</label></div></div>
+                </fieldset>
+                <p id="sup-aucun" class="mention">Cochez d'abord 1er degré ou 2d degré.</p>
+                <p class="mention">Les e-mails directs circo et CPE ne figurent dans l'export .xlsx que pour les destinataires des domaines de messagerie autorisés (page Réglages).</p>
+              </div>
+            </div>
+          </div></div>
+        </fieldset>
+        <fieldset id="bloc-gps" class="fr-fieldset"><legend class="fr-fieldset__legend fr-fieldset__legend--regular">Localisation</legend>
+          <div class="fr-fieldset__element fr-fieldset__element--inline"><div class="fr-checkbox-group fr-checkbox-group--sm"><input id="GPS" name="GPS" type="checkbox"><label class="fr-label" for="GPS">Coordonnées GPS<span class="fr-hint-text">Ajoute les colonnes Latitude et Longitude</span></label></div></div>
         </fieldset>
       </section>
       <div id="confirmation" class="confirmation" role="group" aria-labelledby="question" hidden>

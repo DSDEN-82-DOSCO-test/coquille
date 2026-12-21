@@ -1,2 +1,2 @@
-Libelle,Table,Actif,Avec_contacts,Contacts_caches,D1,D2,X,Medico_social,Social,Penitentiaire,Administratif,Public,Prive,Ouverts,Fermes,Communes,Mairies
-Exemple,Annuaire_Exemple,false,false,false,true,true,false,false,false,false,false,true,true,true,true,false,false
+Libelle,Table,Actif,Avec_contacts,Contacts_tel,Contacts_mail,Contacts_sup,Sup_tel_circo,Sup_mail_circo,Sup_mails_directs,Sup_mail_gest,Sup_mail_cpe,GPS,D1,D2,X,Medico_social,Social,Penitentiaire,Administratif,Public,Prive,Ouverts,Fermes,Communes,Mairies
+Exemple,Annuaire_Exemple,false,false,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,true,true,true,true,false,false

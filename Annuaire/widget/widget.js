@@ -4,23 +4,24 @@
 const WEBHOOK = 'https://n8n.incubateur.education.gouv.fr/webhook/67d3ad6f-e527-4ec7-8e18-9b2bcc18683e';
 // Une table par preset de l'accès, nommée par n8n (« Annuaire_<preset> »)
 const TABLE_RE = /^[A-Za-z][A-Za-z0-9_]{0,70}$/;
-// Colonnes de la table locale, dans l'ordre : [id local, colonne source, type, libellé, contact ou contact caché]
+// Colonnes de la table locale, dans l'ordre : [id local, colonne source, type, libellé, droit requis]
 const COLONNES = [
   ['Degre', 'Degre', 'Text'], ['Type_etab', 'Type_etab', 'Text'], ['Secteur', 'Secteur', 'Text'],
   ['Contrat_prive', 'Contrat_prive', 'Text'], ['Etat', 'Etat', 'Text'], ['Commune', 'Commune', 'Text'],
-  ['UAI', 'UAI', 'Text'], ['Sigle', 'Sigle', 'Text'], ['Patronyme', 'Patronyme', 'Text'], ['Nom', 'Nom', 'Text'],
+  ['UAI', 'UAI', 'Text'], ['Sigle', 'Sigle', 'Text'], ['Denomination_complementaire', 'Denomination_complementaire', 'Text', 'Dénomination complémentaire'], ['Nom', 'Nom', 'Text'],
   ['Nom_court', 'Nom_court', 'Text', 'Nom court'], ['Nom_court_commune', 'Nom_court_commune', 'Text', 'Nom court (avec commune)'],
   ['Nom_concatene', 'Nom_concatene', 'Text'],
   ['Circonscription', 'Circonscription', 'Text'], ['Circonscription_UAI', 'Circonscription_UAI', 'Text'],
   ['Dispositifs', 'Dispositifs', 'Text'], ['Code_postal', 'Code_postal', 'Text'], ['Code_INSEE', 'Code_INSEE', 'Text'],
-  ['Adresse', 'Adresse', 'Text'], ['Telephone', 'Tel_API', 'Text', 'Téléphone', 'contact'],
-  ['Email_etab', 'Mail_API', 'Text', 'Email établ', 'contact'], ['Email_gest', 'Contact_mail_gest', 'Text', 'Email gest', 'contact'],
-  // Contacts cachés : transmis seulement aux cibles autorisées dans le document central
-  ['Email_IEN', 'Mail_IEN', 'Text', 'Email IEN', 'cache'], ['Email_CPC_num', 'Mail_CPC_num', 'Text', 'Email CPC num', 'cache'],
-  ['Email_secr_circo', 'Mail_secretaire_circo', 'Text', 'Email Secr. Circo', 'cache'],
-  ['Email_VieSco', 'Mail_CPE', 'Text', 'Email VieSco', 'cache'],
+  ['Adresse', 'Adresse', 'Text'], ['Telephone', 'Tel_API', 'Text', 'Téléphone', 'tel'],
+  ['Email_etab', 'Mail_API', 'Text', 'Email établ', 'mail'], ['Email_gest', 'Contact_mail_gest', 'Text', 'Email gest', 'gest'],
+  // Contacts supplémentaires : colonnes créées seulement si le preset les prévoit
+  ['Tel_circo', 'Tel_circo', 'Text', 'Tél circo', 'tel_circo'], ['Email_circo', 'Mail_circo', 'Text', 'Email circo', 'mail_circo'],
+  ['Email_IEN', 'Mail_IEN', 'Text', 'Email IEN', 'directs'], ['Email_CPC_num', 'Mail_CPC_num', 'Text', 'Email CPC num', 'directs'],
+  ['Email_secr_circo', 'Mail_secretaire_circo', 'Text', 'Email Secr. Circo', 'directs'],
+  ['Email_VieSco', 'Mail_CPE', 'Text', 'Email VieSco', 'cpe'],
   ['Date_ouverture', 'Date_ouverture', 'Date'], ['Date_fermeture', 'Date_fermeture', 'Date'], ['Date_maj', 'Date_maj', 'Date'],
-  ['Latitude', 'Latitude', 'Numeric'], ['Longitude', 'Longitude', 'Numeric'], ['Commentaire', 'Commentaire', 'Text'],
+  ['Latitude', 'Latitude', 'Numeric', '', 'gps'], ['Longitude', 'Longitude', 'Numeric', '', 'gps'], ['Commentaire', 'Commentaire', 'Text'],
 ];
 // Colonnes d'une table de mairies (preset « Mairies »), clé « M » + code INSEE
 const COLONNES_MAIRIES = [
@@ -28,7 +29,7 @@ const COLONNES_MAIRIES = [
   ['Adresse_postale', 'adresse_postale', 'Text', 'Adresse postale'], ['Code_postal', 'code_postal', 'Text', 'Code postal'],
   ['Titre', 'titre', 'Text'], ['Titre_abrege', 'titre_abrege', 'Text', 'Titre abrégé'], ['Titre_complet', 'titre_complet', 'Text', 'Titre complet'],
   ['Prenom', 'prenom', 'Text', 'Prénom'], ['Nom', 'nom', 'Text'], ['Fonction', 'fonction', 'Text'],
-  ['Telephone', 'Telephone', 'Text', 'Téléphone', 'contact'], ['Email', 'Mail', 'Text', 'E-mail', 'contact'],
+  ['Telephone', 'Telephone', 'Text', 'Téléphone', 'tel'], ['Email', 'Mail', 'Text', 'E-mail', 'mail'],
   ['Date_maj', 'Date_maj', 'Date'],
 ];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -86,19 +87,21 @@ async function lireAnnuaire() {
   return data.presets.filter((p) => p && TABLE_RE.test(String(p.table)) && Array.isArray(p.uai)).slice(0, 20).map((p) => {
     const mairies = p.mairies === true;
     const cols = mairies ? COLONNES_MAIRIES : COLONNES;
-    const permis = (k) => !k || (k === 'cache' ? p.caches === true : p.contacts === true);
+    const droits = Array.isArray(p.droits) ? p.droits : [];
+    const permis = (k) => !k || droits.includes(k);
     const lignes = new Map();
     for (const u of p.uai) {
       const r = brutes.get(u);
       if (r && u.startsWith('M') === mairies) lignes.set(u, Object.fromEntries(cols.map(([id, src, type, , k]) => [id, permis(k) ? nettoyer(r[src], type) : null])));
     }
-    return { id: String(p.table), nom: String(p.nom || '').slice(0, 100), caches: p.caches === true, mairies, cols, lignes };
+    return { id: String(p.table), nom: String(p.nom || '').slice(0, 100), droits, mairies, cols, lignes };
   });
 }
 
 // Crée la table si demandé, puis les colonnes manquantes, sans toucher aux autres
-async function preparerTable(table, caches, tables, cols) {
-  const attendues = cols.filter((c) => c[4] !== 'cache' || caches).map(([id, , type, label]) => [id, type, label]);
+async function preparerTable(table, droits, tables, cols) {
+  // Téléphone et e-mail toujours créés, vides si non prévus
+  const attendues = cols.filter((c) => !c[4] || ['tel', 'mail', ...droits].includes(c[4])).map(([id, , type, label]) => [id, type, label]);
   const info = ([id, type, label]) => ({
     type, isFormula: false, label: label || id, untieColIdFromLabel: true,
     ...(type === 'Date' ? { widgetOptions: JSON.stringify({ dateFormat: 'DD/MM/YY', isCustomDateFormat: true }) } : {}),
@@ -107,7 +110,13 @@ async function preparerTable(table, caches, tables, cols) {
     await grist.docApi.applyUserActions([['AddTable', table, attendues.map((c) => ({ id: c[0], ...info(c) }))]]);
     return;
   }
-  const existantes = Object.keys(await grist.docApi.fetchTable(table));
+  let existantes = Object.keys(await grist.docApi.fetchTable(table));
+  // Ancien nom de la colonne : renommée pour garder les références de l'utilisateur
+  const [avant, apres] = ['Patronyme', 'Denomination_complementaire'];
+  if (existantes.includes(avant) && !existantes.includes(apres) && cols.some((c) => c[0] === apres)) {
+    await grist.docApi.applyUserActions([['RenameColumn', table, avant, apres], ['ModifyColumn', table, apres, { label: 'Dénomination complémentaire', untieColIdFromLabel: true }]]);
+    existantes = existantes.map((k) => (k === avant ? apres : k));
+  }
   const manquantes = attendues.filter(([id]) => !existantes.includes(id));
   if (manquantes.length) {
     await grist.docApi.applyUserActions(manquantes.map((c) => ['AddColumn', table, c[0], info(c)]));
@@ -131,7 +140,7 @@ async function enLots(table, action, ids, lignes, cles) {
 // Met une table à jour d'après l'annuaire reçu ; renvoie le nombre de lignes concernées
 async function majTable(t, tables) {
   const source = t.lignes;
-  await preparerTable(t.id, t.caches, tables, t.cols);
+  await preparerTable(t.id, t.droits, tables, t.cols);
   const local = await grist.docApi.fetchTable(t.id);
   // Contacts déjà présents mais plus autorisés : vidés
   const cles = t.cols.map((c) => c[0]).filter((k) => k in local);

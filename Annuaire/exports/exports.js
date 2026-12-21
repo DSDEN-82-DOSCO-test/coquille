@@ -5,9 +5,12 @@
 const raison = (e) => (e && e.message ? String(e.message).slice(0, 200) : 'accordez l\'accès complet au widget (panneau de droite).');
 
 const TABLE = 'Exports';
-const CASES = ['Actif', 'D1', 'D2', 'Medico_social', 'Social', 'Penitentiaire', 'Administratif', 'Public', 'Prive', 'Ouverts', 'Fermes', 'Communes', 'Avec_contacts', 'Contacts_caches'];
+const CASES = ['Actif', 'D1', 'D2', 'Medico_social', 'Social', 'Penitentiaire', 'Administratif', 'Public', 'Prive', 'Ouverts', 'Fermes', 'Communes', 'Avec_contacts', 'Contacts_tel', 'Contacts_mail', 'Contacts_sup', 'Sup_tel_circo', 'Sup_mail_circo', 'Sup_mails_directs', 'Sup_mail_gest', 'Sup_mail_cpe', 'GPS'];
+// Sous-options de contacts : coche principale, et degré requis pour les contacts supplémentaires
+const SOUS = ['Contacts_tel', 'Contacts_mail'];
+const SUP = { Sup_tel_circo: 'D1', Sup_mail_circo: 'D1', Sup_mails_directs: 'D1', Sup_mail_gest: 'D2', Sup_mail_cpe: 'D2' };
 // Critères d'établissements, sans objet pour un preset Mairies
-const ETAB = ['D1', 'D2', 'Medico_social', 'Social', 'Penitentiaire', 'Administratif', 'Public', 'Prive', 'Ouverts', 'Fermes', 'Communes', 'Contacts_caches'];
+const ETAB = ['D1', 'D2', 'Medico_social', 'Social', 'Penitentiaire', 'Administratif', 'Public', 'Prive', 'Ouverts', 'Fermes', 'Communes', 'Contacts_sup', ...Object.keys(SUP), 'GPS'];
 const HORS = { Medico_social: 'médico-social', Social: 'social', Penitentiaire: 'pénitentiaire', Administratif: 'administratif' };
 
 const $ = (id) => document.getElementById(id);
@@ -25,11 +28,12 @@ const refs = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'number') :
 const nomTable = (libelle) => 'Annuaire_' + (libelle.normalize('NFD').replace(/[^ -~]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'preset');
 
 function contenu(r) {
-  if (r.Mairies) return `mairies${r.Avec_contacts ? ' ; contacts' : ''}`;
+  const contacts = r.Avec_contacts ? ` ; contacts (${[r.Contacts_tel && 'tél', r.Contacts_mail && 'e-mail'].filter(Boolean).join(', ') || 'tél, e-mail'})` : '';
+  if (r.Mairies) return `mairies${contacts}`;
   const t = [r.D1 && '1D', r.D2 && '2D', ...Object.keys(HORS).filter((k) => r[k]).map((k) => HORS[k])].filter(Boolean);
   const s = [r.Public && 'public', r.Prive && 'privé'].filter(Boolean);
   const e = [r.Ouverts && 'ouverts', r.Fermes && 'fermés'].filter(Boolean);
-  return `${t.join(', ') || 'rien'} ; ${s.join(', ') || 'aucun secteur'} ; ${e.join(' et ') || 'aucun établissement'}${r.Communes ? ' ; communes sans école' : ''}${r.Avec_contacts ? ' ; contacts' : ''}${r.Contacts_caches ? ' ; contacts cachés' : ''}`;
+  return `${t.join(', ') || 'rien'} ; ${s.join(', ') || 'aucun secteur'} ; ${e.join(' et ') || 'aucun établissement'}${r.Communes ? ' ; communes sans école' : ''}${contacts}${r.Contacts_sup ? ' ; contacts supplémentaires' : ''}${r.GPS ? ' ; GPS' : ''}`;
 }
 
 const statut = (r) => (r.Actif ? 'Actif' : 'Désactivé');
@@ -92,6 +96,8 @@ function remplir() {
   form.elements.Libelle.value = r.Libelle || '';
   signaler('');
   for (const k of CASES) form.elements[k].checked = r[k] === true;
+  // Preset d'avant les sous-options : téléphone et e-mail
+  if (r.Avec_contacts && !r.Contacts_tel && !r.Contacts_mail) for (const k of SOUS) form.elements[k].checked = true;
   form.elements.type.value = r.Mairies === true ? 'mairies' : 'etab';
   basculer();
   $('supprimer').hidden = neuf;
@@ -99,12 +105,18 @@ function remplir() {
   modifie = false;
 }
 
-// Preset Mairies : critères d'établissements masqués
+// Sous-options montrées selon le type, les contacts et les degrés cochés
 function basculer() {
   const m = form.elements.type.value === 'mairies';
   $('bloc-etab').hidden = m;
-  $('bloc-caches').hidden = m;
-  $('contacts-de').textContent = 'Téléphone et e-mails ' + (m ? 'des mairies' : 'des établissements');
+  $('bloc-sup').hidden = m;
+  $('bloc-gps').hidden = m;
+  const coche = (k) => form.elements[k].checked;
+  $('sous-contacts').hidden = !coche('Avec_contacts');
+  $('sous-sup').hidden = !coche('Contacts_sup');
+  $('sup-1d').hidden = !coche('D1');
+  $('sup-2d').hidden = !coche('D2');
+  $('sup-aucun').hidden = coche('D1') || coche('D2');
 }
 
 // Retour à la liste, focus sur le preset quitté (ou sur « Nouveau preset »)
@@ -161,6 +173,11 @@ async function enregistrer(ev) {
   for (const k of CASES) valeurs[k] = form.elements[k].checked;
   valeurs.Mairies = form.elements.type.value === 'mairies';
   if (valeurs.Mairies) for (const k of ETAB) valeurs[k] = false;
+  // Sous-options masquées : jamais enregistrées
+  for (const k of SOUS) valeurs[k] = valeurs[k] && valeurs.Avec_contacts;
+  for (const [k, degre] of Object.entries(SUP)) valeurs[k] = valeurs[k] && valeurs.Contacts_sup && valeurs[degre];
+  if (valeurs.Avec_contacts && !SOUS.some((k) => valeurs[k])) { afficher('Contacts : cochez Tél ou E-mail.', 'erreur'); form.elements.Contacts_tel.focus(); return; }
+  if (valeurs.Contacts_sup && !Object.keys(SUP).some((k) => valeurs[k])) { afficher('Contacts supplémentaires : cochez au moins un contact, ou décochez l\'option.', 'erreur'); form.elements.Contacts_sup.focus(); return; }
   if (!valeurs.Mairies && !valeurs.Ouverts && !valeurs.Fermes && !valeurs.Communes) { afficher('Cochez Ouverts, Fermés ou Communes sans école.', 'erreur'); form.elements.Ouverts.focus(); return; }
   if (choisi === NOUVEAU || !ligne().Table) valeurs.Table = nomTable(libelle);
   if (choisi === NOUVEAU) {
@@ -197,7 +214,10 @@ function demarrer() {
   grist.ready({ requiredAccess: 'full' });
   grist.onRecords(recevoir);
   form.addEventListener('input', () => { modifie = true; });
-  form.addEventListener('change', (e) => { if (e.target.name === 'type') basculer(); });
+  form.addEventListener('change', (e) => {
+    if (e.target.name === 'Avec_contacts' && e.target.checked) for (const k of SOUS) form.elements[k].checked = true;
+    basculer();
+  });
   form.addEventListener('submit', enregistrer);
   $('annuler').addEventListener('click', () => { retour(); afficher(''); });
   $('nouveau').addEventListener('click', nouveau);
