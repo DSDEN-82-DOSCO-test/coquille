@@ -69,7 +69,7 @@ API tabulaire data.gouv.fr, sans clé :
 | Relations | `Active_obs` (à ajouter) | Formule : voir « Lecture à une date » |
 | Dispositifs | `Code`, `Libelle` / `Actif` | Texte / Booléen |
 | Annuaire | `Dispositifs` | Référence multiple → Dispositifs (afficher `Code`) |
-| Exports | `Actif`, `Avec_contacts`, `Contacts_caches`, `D1`, `D2`, `Medico_social`, `Social`, `Penitentiaire`, `Administratif`, `Public`, `Prive`, `Ouverts`, `Fermes`, `Communes` | Booléen |
+| Exports | `Actif`, `Avec_contacts`, `Contacts_caches`, `D1`, `D2`, `Medico_social`, `Social`, `Penitentiaire`, `Administratif`, `Public`, `Prive`, `Ouverts`, `Fermes`, `Communes`, `Mairies` | Booléen |
 | Exports | `X` | Formule : `$Medico_social or $Social or $Penitentiaire or $Administratif` |
 | Cibles | `Actif`, `Envoyer_modele` | Booléen |
 | Cibles | `Preset` (libellé « Presets ») | Liste de références → Exports (afficher `Libelle`) |
@@ -144,6 +144,15 @@ Une ligne par UAI (format `0000000A` ; les lignes sans UAI valide sont ignorées
 - `Circonscription_UAI` et `Circonscription` donnent le rattachement actuel ; l'historique est dans `Relations`. `Circonscription` est une formule : le `Nom_court` de la circonscription.
 - Fermetures : un établissement déjà présent qui figure dans la liste des fermés passe à `Etat = Fermé` avec sa `Date_fermeture` ; un établissement fermé absent est ajouté (`Etat = Fermé`, sans circonscription), pour l'historique. Aucune ligne n'est supprimée.
 - Exclusions : établissements d'enseignement supérieur (natures 400 à 499) et UAI listés dans `Parametres.UAI_exclus` (séparés par des virgules) ne sont ni ajoutés ni mis à jour ; une ligne déjà présente se supprime à la main.
+
+## Mairies
+
+Une ligne par commune du département, pour les publipostages, clé `code_insee` (texte). La mise à jour annuelle l'alimente :
+- `adresse_postale` (lignes séparées, « CP VILLE » en dernière ligne), `code_postal`, `Telephone`, `Mail` : API Annuaire de l'administration (Service-Public), service local de type mairie ;
+- `nom`, `prenom`, `titre` (Madame ou Monsieur, d'après le sexe) : Répertoire national des élus, fichier des maires (data.gouv, mis à jour chaque trimestre) ;
+- `commune` : nom du COG ; `lieu`, `fonction`, `titre_abrege`, `titre_complet` : formules (« Mairie de / d' / du / des … », « Monsieur le maire »…).
+
+Une ligne `Source = manuelle` n'est jamais modifiée. Une source indisponible ne vide aucun champ. Les noms des maires restent dans Grist : ni dans le dépôt, ni dans les notes.
 
 ## Regroupements
 
@@ -282,6 +291,7 @@ Un preset (ligne de `Exports`, affichée « Exports (Presets) ») décrit le con
 - `Public`, `Prive` : secteurs.
 - `Ouverts`, `Fermes` : établissements ouverts, fermés ou les deux.
 - `Communes` : communes sans école publique 1D (lignes `Commune sans école`), absentes des autres presets.
+- `Mairies` : le preset sert la table `Mairies` (une ligne par commune) à la place des établissements ; téléphone et e-mail de la mairie selon `Avec_contacts`.
 - `Table` : identifiant de la table créée chez les cibles (`Annuaire_` + nom du preset), fixé à la création ; renommer le preset ne le change pas.
 - `Avec_contacts` : téléphone et e-mails des établissements.
 - `Contacts_caches` : contacts cachés, pour le widget seulement ; jamais dans l'export.

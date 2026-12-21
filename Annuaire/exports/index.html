@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="../../vendor/dsfr/dsfr.min.css?v=1.15.4">
   <link rel="stylesheet" href="../../commun.css?v=3">
   <script src="https://grist.numerique.gouv.fr/grist-plugin-api.js"></script>
-  <script src="exports.js?v=13" defer></script>
+  <script src="exports.js?v=14" defer></script>
 </head>
 <body>
   <main class="page">
@@ -62,6 +62,9 @@
           <div class="fr-fieldset__element fr-fieldset__element--inline"><div class="fr-checkbox-group fr-checkbox-group--sm"><input id="Ouverts" name="Ouverts" type="checkbox"><label class="fr-label" for="Ouverts">Ouverts</label></div></div>
           <div class="fr-fieldset__element fr-fieldset__element--inline"><div class="fr-checkbox-group fr-checkbox-group--sm"><input id="Fermes" name="Fermes" type="checkbox"><label class="fr-label" for="Fermes">Fermés</label></div></div>
           <div class="fr-fieldset__element fr-fieldset__element--inline"><div class="fr-checkbox-group fr-checkbox-group--sm"><input id="Communes" name="Communes" type="checkbox"><label class="fr-label" for="Communes">Communes sans école publique 1D</label></div></div>
+        </fieldset>
+        <fieldset class="fr-fieldset"><legend class="fr-fieldset__legend fr-fieldset__legend--regular">Mairies</legend>
+          <div class="fr-fieldset__element"><div class="fr-checkbox-group fr-checkbox-group--sm"><input id="Mairies" name="Mairies" type="checkbox" aria-describedby="Mairies-aide"><label class="fr-label" for="Mairies">Mairies à la place des établissements (adresse postale, maire, titre)<span id="Mairies-aide" class="fr-hint-text">Les critères d'établissements sont alors ignorés.</span></label></div></div>
         </fieldset>
         <fieldset class="fr-fieldset"><legend class="fr-fieldset__legend fr-fieldset__legend--regular">Contacts</legend>
           <div class="fr-fieldset__element fr-fieldset__element--inline"><div class="fr-checkbox-group fr-checkbox-group--sm"><input id="Avec_contacts" name="Avec_contacts" type="checkbox"><label class="fr-label" for="Avec_contacts">Téléphone et e-mails des établissements</label></div></div>
