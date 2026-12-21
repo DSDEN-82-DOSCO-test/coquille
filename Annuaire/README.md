@@ -76,7 +76,8 @@ API tabulaire data.gouv.fr, sans clé :
 | Cibles | `Envoi_bilan` | Texte |
 | Exports | `Table` | Texte (rempli par la page des presets) |
 | Cibles | `Usage` | Choix : Widget, Export xlsx, Les deux |
-| Cibles | `Expire_le`, `Modele_envoye_le`, `Dernier_appel`, `Relance_le` | Date |
+| Cibles | `Expire_le`, `Dernier_appel`, `Relance_le` | Date |
+| Cibles | `Modele_envoye_le` | Date et heure (`DD/MM/YY [à] HH[h]mm`, Europe/Paris) |
 | Cibles | `Jeton` | Formule à l'ajout d'une ligne : `UUID()` |
 | Cibles | `Lien_export`, `Statut` | Formules : voir « Table Cibles » |
 
@@ -316,7 +317,7 @@ Une ligne par accès (affichée « Accès ») : un document Grist qui utilise le
 | `Jeton` | UUID propre à l'accès, contenu dans ses liens |
 | `Lien_export` | liens .xlsx, un par preset actif (usage Export xlsx ou Les deux) |
 | `Envoyer_modele` | coché par la page des accès ; remis à faux après envoi |
-| `Modele_envoye_le` | date du dernier envoi du lien |
+| `Modele_envoye_le` | date et heure du dernier envoi du lien |
 | `Envoi_bilan` | compte rendu du dernier envoi : « Envoyé le … » ou « Non envoyé : » + motif |
 | `Dernier_appel` | date du dernier appel du widget ou du dernier téléchargement |
 | `Relance_le` | date de la dernière relance pour inactivité |

@@ -762,8 +762,8 @@
     {
      "id": "Modele_envoye_le",
      "fields": {
-      "type": "Date",
-      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
+      "type": "DateTime:Europe/Paris",
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true, \"timeFormat\": \"[à] HH[h]mm\", \"isCustomTimeFormat\": true}"
      }
     },
     {
