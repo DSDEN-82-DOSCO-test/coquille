@@ -1,4 +1,4 @@
-// Widget Grist du document central : accès à l'annuaire (table Cibles), widget et export .xlsx
+// Widget Grist du document central : destinataires de l'annuaire (table Cibles), widget et export .xlsx
 'use strict';
 
 // Motif d'échec renvoyé par Grist (colonne absente, droits…), affiché en texte brut
@@ -42,27 +42,6 @@ async function lireTable(nom) {
   return (t.id || []).map((_, i) => Object.fromEntries(cles.map((k) => [k, t[k][i]])));
 }
 
-// Case à cocher du DSFR (input puis libellé, aide éventuelle), dans un conteneur
-function caseACocher(c, texte, aide, classe) {
-  const l = document.createElement('label');
-  l.className = 'fr-label';
-  l.htmlFor = c.id;
-  l.textContent = texte;
-  if (aide) {
-    const s = document.createElement('span');
-    s.className = 'fr-hint-text';
-    s.textContent = aide;
-    l.appendChild(s);
-  }
-  const g = document.createElement('div');
-  g.className = 'fr-checkbox-group fr-checkbox-group--sm';
-  g.append(c, l);
-  const d = document.createElement('div');
-  d.className = classe;
-  d.appendChild(g);
-  return d;
-}
-
 function option(sel, valeur, texte) {
   const o = document.createElement('option');
   o.value = valeur;
@@ -77,60 +56,78 @@ async function lire() {
     .sort((a, b) => a.Libelle.localeCompare(b.Libelle, 'fr'));
   const f = $('filtre'), avantF = f.value;
   f.replaceChildren();
-  option(f, TOUS, 'Tous les accès');
+  option(f, TOUS, 'Tous les destinataires');
   for (const p of presets) option(f, String(p.id), 'Preset : ' + nomPreset(p));
-  if (acces.some((a) => !refs(a.Preset).some(preset))) option(f, SANS, '(accès sans preset)');
+  if (acces.some((a) => !refs(a.Preset).some(preset))) option(f, SANS, '(destinataires sans preset)');
   if ([...f.options].some((o) => o.value === avantF)) f.value = avantF;
-  // Cases des presets : recréées, état repris de la sélection
-  const zone = $('presets');
-  zone.querySelectorAll('.fr-fieldset__element').forEach((e) => e.remove());
-  for (const p of presets) {
-    const c = document.createElement('input');
-    c.type = 'checkbox';
-    c.id = 'preset-' + p.id;
-    c.value = String(p.id);
-    zone.appendChild(caseACocher(c, nomPreset(p), '', 'fr-fieldset__element fr-fieldset__element--inline'));
-  }
+  // Valeurs proposées par l'auto-complétion des presets
+  $('liste-presets').replaceChildren(...presets.map((p) => { const o = document.createElement('option'); o.value = nomPreset(p); return o; }));
   if (!presets.length) afficher('Créez d\'abord un preset dans la page des presets.');
 }
 
 function lister() {
-  const zone = $('liste');
-  zone.replaceChildren();
+  const sel = $('liste');
+  sel.replaceChildren();
   const liste = visibles().sort((a, b) => String(a.Nom || a.Mail_contact || '').localeCompare(String(b.Nom || b.Mail_contact || ''), 'fr'));
   coches = new Set([...coches].filter((id) => liste.some((a) => a.id === id)));
   for (const a of liste) {
-    const c = document.createElement('input');
-    c.type = 'checkbox';
-    c.id = 'acces-' + a.id;
-    c.checked = coches.has(a.id);
-    c.addEventListener('change', () => { if (c.checked) coches.add(a.id); else coches.delete(a.id); selectionner(); });
-    const noms = refs(a.Preset).map(preset).filter(Boolean).map((p) => p.Libelle).join(', ');
     const statut = String(a.Statut || (a.Actif ? 'Active' : 'Désactivée'));
-    const envoi = a.Envoyer_modele ? 'envoi en cours' : String(a.Envoi_bilan || (enClair(a.Modele_envoye_le) ? 'Envoyé le ' + enClair(a.Modele_envoye_le) : 'jamais envoyé'));
-    const aide = [a.Nom ? a.Mail_contact : '', statut, a.Usage || 'Widget', 'presets : ' + (noms || 'aucun'), envoi,
-      'dernier appel : ' + (enClair(a.Dernier_appel) || 'jamais')].filter(Boolean).join(' · ');
-    zone.appendChild(caseACocher(c, a.Nom || a.Mail_contact || '(sans adresse)', aide, 'fr-fieldset__element'));
+    const o = document.createElement('option');
+    o.value = String(a.id);
+    o.textContent = [a.Nom, a.Mail_contact || '(sans adresse)'].filter(Boolean).join(' · ') + (statut === 'Active' ? '' : ` (${statut.toLowerCase()})`);
+    o.selected = coches.has(a.id);
+    sel.appendChild(o);
   }
-  if (!liste.length) {
-    const p = document.createElement('p');
-    p.className = 'mention';
-    p.textContent = 'Aucun accès.';
-    zone.appendChild(p);
-  }
-  $('tous').checked = liste.length > 0 && coches.size === liste.length;
-  $('tous').indeterminate = coches.size > 0 && coches.size < liste.length;
+  sel.size = Math.min(Math.max(liste.length, 4), 15);
+  $('tous').disabled = !liste.length;
   selectionner();
+}
+
+// Détail d'un destinataire, sous la liste
+function detail(a) {
+  const noms = refs(a.Preset).map(preset).filter(Boolean).map((p) => p.Libelle).join(', ');
+  const envoi = a.Envoyer_modele ? 'envoi en cours' : String(a.Envoi_bilan || (enClair(a.Modele_envoye_le) ? 'Envoyé le ' + enClair(a.Modele_envoye_le) : 'jamais envoyé'));
+  return [a.Mail_contact, String(a.Statut || (a.Actif ? 'Active' : 'Désactivée')), a.Usage || 'Widget', 'presets : ' + (noms || 'aucun'),
+    envoi, 'dernier appel : ' + (enClair(a.Dernier_appel) || 'jamais')].filter(Boolean).join(' · ');
+}
+
+// Presets retenus : id → 'tous' (tous les sélectionnés) ou 'certains' (laissé tel quel)
+let retenus = new Map();
+
+function etiquettes() {
+  const ul = $('presets');
+  ul.replaceChildren();
+  for (const [id, portee] of retenus) {
+    const p = preset(id);
+    if (!p) continue;
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'fr-tag fr-tag--sm fr-tag--dismiss';
+    b.textContent = nomPreset(p) + (portee === 'certains' ? ' (certains)' : '');
+    b.setAttribute('aria-label', 'Retirer ' + nomPreset(p));
+    b.addEventListener('click', () => { retenus.delete(id); etiquettes(); $('choix-preset').focus(); });
+    li.appendChild(b);
+    ul.appendChild(li);
+  }
 }
 
 // Boutons, usage, expiration et presets selon la sélection
 function selectionner() {
   const sel = selection();
   const n = sel.length;
-  $('nb-coches').textContent = n ? `${n} accès sélectionné(s)` : 'Aucun accès sélectionné';
-  for (const id of ['envoyer', 'basculer', 'renouveler', 'supprimer', 'appliquer', 'associer']) $(id).disabled = n === 0;
+  $('nb-coches').textContent = n ? `${n} destinataire(s) sélectionné(s)` : 'Aucun destinataire sélectionné';
+  $('detail').textContent = n === 1 ? detail(sel[0]) : '';
+  $('aucun').disabled = n === 0;
+  for (const id of ['envoyer', 'basculer', 'renouveler', 'supprimer', 'appliquer', 'associer', 'choix-preset']) $(id).disabled = n === 0;
   // Une ligne désactivée dans la sélection : le bouton les active toutes
   $('basculer').textContent = sel.some((a) => !a.Actif) ? 'Activer' : 'Désactiver';
+  retenus = new Map();
+  for (const p of presets) {
+    const k = sel.filter((a) => refs(a.Preset).includes(p.id)).length;
+    if (k) retenus.set(p.id, k === n ? 'tous' : 'certains');
+  }
+  etiquettes();
   if (!n) { expireMixte = false; $('expire-aide').textContent = 'Vide : sans limite'; return; }
   const usages = new Set(sel.map((a) => a.Usage || 'Widget'));
   $('usage').value = usages.size === 1 ? [...usages][0] : '';
@@ -138,11 +135,26 @@ function selectionner() {
   expireMixte = dates.size > 1;
   $('expire').value = expireMixte ? '' : [...dates][0];
   $('expire-aide').textContent = expireMixte ? 'Dates différentes : laissées telles quelles si le champ reste vide' : 'Vide : sans limite';
-  for (const c of document.querySelectorAll('#presets input')) {
-    const k = sel.filter((a) => refs(a.Preset).includes(Number(c.value))).length;
-    c.checked = k === n;
-    c.indeterminate = k > 0 && k < n;
-  }
+}
+
+function signalerPreset() {
+  const p = document.createElement('p');
+  p.className = 'fr-message fr-message--error';
+  p.textContent = 'Choisissez un preset de la liste.';
+  $('m-choix-preset').replaceChildren(p);
+}
+
+// Choix dans l'auto-complétion : le preset est retenu pour tous les sélectionnés
+function choisirPreset() {
+  const champ = $('choix-preset');
+  const v = champ.value.trim().toLowerCase();
+  const p = presets.find((x) => nomPreset(x).toLowerCase() === v);
+  if (!p) return false;
+  retenus.set(p.id, 'tous');
+  champ.value = '';
+  $('m-choix-preset').replaceChildren();
+  etiquettes();
+  return true;
 }
 
 async function agir(actions, ok) {
@@ -168,8 +180,6 @@ function signaler(id, message) {
   $('m-' + id).replaceChildren(...(message ? [p] : []));
 }
 
-const choisis = () => [...document.querySelectorAll('#presets input:checked')].filter((c) => !c.indeterminate).map((c) => Number(c.value)).filter((id) => preset(id));
-
 // Expiration saisie : null (sans limite), secondes, ou undefined si invalide
 function expiration() {
   const v = $('expire').value;
@@ -183,12 +193,11 @@ function ouvrirAjout(ouvert) {
   $('ajout').hidden = !ouvert;
   $('nouveau').setAttribute('aria-expanded', String(ouvert));
   if (ouvert) {
-    // Nouveaux accès : réglages repartis des valeurs par défaut
+    // Nouveaux destinataires : sélection vidée, usage et expiration par défaut
     coches.clear();
     lister();
     $('usage').value = 'Widget';
     $('expire').value = '';
-    for (const c of document.querySelectorAll('#presets input')) { c.checked = false; c.indeterminate = false; }
     $('adresses').focus();
   } else {
     signaler('adresses', '');
@@ -199,10 +208,8 @@ function ouvrirAjout(ouvert) {
 
 async function ajouter(ev) {
   ev.preventDefault();
-  const p = choisis();
   const u = $('usage').value;
   const exp = expiration();
-  if (!p.length) { afficher('Cochez au moins un preset dans le bloc Presets.', 'erreur'); $('presets').querySelector('input')?.focus(); return; }
   if (!USAGES.includes(u)) { afficher('Choisissez un usage.', 'erreur'); $('usage').focus(); return; }
   if (exp === undefined) { $('expire').focus(); return; }
   const saisies = [];
@@ -216,20 +223,20 @@ async function ajouter(ev) {
   const invalide = !saisies.length || fausses.length > 0;
   signaler('adresses', invalide ? (fausses.length ? `Adresses invalides : ${fausses.join(', ')}` : 'Saisissez au moins une adresse.') : '');
   if (invalide) { $('adresses').focus(); return; }
-  if (saisies.length > MAX_AJOUT) { afficher(`${MAX_AJOUT} accès au plus par ajout.`, 'erreur'); return; }
-  // Doublon : même adresse, mêmes presets et même usage
-  const cle = (m) => `${m}|${p.slice().sort().join(',')}|${u}`;
-  const deja = new Set(acces.map((a) => `${String(a.Mail_contact || '').toLowerCase()}|${refs(a.Preset).sort().join(',')}|${a.Usage || 'Widget'}`));
+  if (saisies.length > MAX_AJOUT) { afficher(`${MAX_AJOUT} lignes au plus par ajout.`, 'erreur'); return; }
+  // Doublon : même adresse et même usage
+  const cle = (m) => `${m}|${u}`;
+  const deja = new Set(acces.map((a) => `${String(a.Mail_contact || '').toLowerCase()}|${a.Usage || 'Widget'}`));
   const vus = new Set();
   const nouveaux = saisies.filter((s) => !deja.has(cle(s.mail)) && !vus.has(s.mail) && vus.add(s.mail));
-  if (!nouveaux.length) { afficher('Ces accès existent déjà.'); return; }
+  if (!nouveaux.length) { afficher('Ces destinataires existent déjà.'); return; }
   const n = nouveaux.length;
   const rep = (v) => nouveaux.map(() => v);
-  // Le jeton est créé par la formule UUID() de la colonne
+  // Le jeton est créé par la formule UUID() de la colonne ; aucun preset à ce stade
   const ok = await agir([['BulkAddRecord', TABLE, rep(null), {
     Nom: nouveaux.map((s) => s.nom), Mail_contact: nouveaux.map((s) => s.mail), Actif: rep(true),
-    Preset: rep(['L', ...p]), Usage: rep(u), Expire_le: rep(exp),
-  }]], `${n} accès ajouté(s)${saisies.length > n ? ', doublons ignorés' : ''}. Sélectionnez-les puis « Envoyer le lien ».`);
+    Usage: rep(u), Expire_le: rep(exp),
+  }]], `${n} destinataire(s) ajouté(s)${saisies.length > n ? ', doublons ignorés' : ''}. Sélectionnez-les pour leur associer des presets, puis « Envoyer le lien ».`);
   if (ok) { $('adresses').value = ''; ouvrirAjout(false); }
 }
 
@@ -253,10 +260,10 @@ function surSelection(champs, ok) {
 
 function envoyer() {
   const prets = selection().filter((a) => a.Actif && refs(a.Preset).some((id) => preset(id)?.Actif));
-  if (!prets.length) { afficher('Aucun accès actif avec un preset actif dans la sélection.', 'erreur'); return; }
+  if (!prets.length) { afficher('Aucun destinataire actif avec un preset actif dans la sélection.', 'erreur'); return; }
   const ids = prets.map((a) => a.id);
   confirmer(() => agir([['BulkUpdateRecord', TABLE, ids, { Envoyer_modele: ids.map(() => true) }]],
-    `Envoi demandé pour ${ids.length} accès.`), `Envoyer le lien à ${ids.length} adresse(s) ?`);
+    `Envoi demandé pour ${ids.length} destinataire(s).`), `Envoyer le lien à ${ids.length} adresse(s) ?`);
 }
 
 // Usage et expiration ; une valeur « différente » non modifiée reste celle de chaque accès
@@ -272,19 +279,15 @@ function appliquer() {
     if (u) v.Usage = ids.map(() => u);
     if (!garderExp) v.Expire_le = ids.map(() => exp);
     return v;
-  }, 'Usage et expiration appliqués.'), `Appliquer ${u ? `l'usage « ${u} »` : ''}${u && !garderExp ? ' et ' : ''}${garderExp ? '' : `l'expiration ${exp ? 'au ' + enClair(exp) : 'sans limite'}`} à ${sel.length} accès ?`);
+  }, 'Usage et expiration appliqués.'), `Appliquer ${u ? `l'usage « ${u} »` : ''}${u && !garderExp ? ' et ' : ''}${garderExp ? '' : `l'expiration ${exp ? 'au ' + enClair(exp) : 'sans limite'}`} à ${sel.length} destinataire(s) ?`);
 }
 
-// Presets : case cochée ajoutée, décochée retirée, à moitié cochée inchangée
+// Presets : retenu pour tous ajouté, retiré enlevé, « certains » inchangé
 function associer() {
-  const cases = [...document.querySelectorAll('#presets input')];
-  const ajout = cases.filter((c) => c.checked && !c.indeterminate).map((c) => Number(c.value));
-  const retrait = new Set(cases.filter((c) => !c.checked && !c.indeterminate).map((c) => Number(c.value)));
   const sel = selection();
-  const nouveaux = sel.map((a) => [...new Set([...refs(a.Preset).filter((id) => !retrait.has(id)), ...ajout])].filter(preset));
-  if (nouveaux.some((l) => !l.length)) { afficher('Chaque accès doit garder au moins un preset.', 'erreur'); return; }
+  const nouveaux = sel.map((a) => presets.map((p) => p.id).filter((id) => retenus.get(id) === 'tous' || (retenus.get(id) === 'certains' && refs(a.Preset).includes(id))));
   confirmer(() => agir([['BulkUpdateRecord', TABLE, sel.map((a) => a.id), { Preset: nouveaux.map((l) => ['L', ...l]) }]], 'Presets appliqués.'),
-    `Appliquer ces presets à ${sel.length} accès ?`);
+    `Appliquer ces presets à ${sel.length} destinataire(s) ?`);
 }
 
 function demarrer() {
@@ -301,7 +304,22 @@ function demarrer() {
   // Presets créés entre-temps dans la page des presets
   $('filtre').addEventListener('focus', () => lire().then(lister).catch(() => {}));
   $('filtre').addEventListener('change', () => { coches.clear(); confirmer(null); lister(); });
-  $('tous').addEventListener('change', () => { coches = $('tous').checked ? new Set(visibles().map((a) => a.id)) : new Set(); lister(); });
+  // Liste multiple : un clic bascule la ligne, sans touche Ctrl ; clavier natif
+  const liste = $('liste');
+  liste.addEventListener('mousedown', (e) => {
+    if (e.target.tagName !== 'OPTION') return;
+    e.preventDefault();
+    e.target.selected = !e.target.selected;
+    liste.focus();
+    liste.dispatchEvent(new Event('change'));
+  });
+  liste.addEventListener('change', () => { coches = new Set([...liste.selectedOptions].map((o) => Number(o.value))); confirmer(null); selectionner(); });
+  $('tous').addEventListener('click', () => { coches = new Set(visibles().map((a) => a.id)); lister(); });
+  $('aucun').addEventListener('click', () => { coches = new Set(); lister(); });
+  const champ = $('choix-preset');
+  champ.addEventListener('input', choisirPreset);
+  champ.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); if (!choisirPreset()) signalerPreset(); } });
+  champ.addEventListener('click', () => { try { champ.showPicker(); } catch (e) { /* navigateur sans showPicker */ } });
   $('nouveau').addEventListener('click', () => ouvrirAjout($('ajout').hidden));
   $('fermer-ajout').addEventListener('click', () => ouvrirAjout(false));
   $('ajout').addEventListener('submit', ajouter);
@@ -311,13 +329,13 @@ function demarrer() {
   $('associer').addEventListener('click', associer);
   $('basculer').addEventListener('click', () => {
     const activer = selection().some((a) => !a.Actif);
-    surSelection((ids) => ({ Actif: ids.map(() => activer) }), activer ? 'Accès activés.' : 'Accès désactivés.');
+    surSelection((ids) => ({ Actif: ids.map(() => activer) }), activer ? 'Destinataires activés.' : 'Destinataires désactivés.');
   });
   $('renouveler').addEventListener('click', () => confirmer(() => surSelection((ids) => ({
     Jeton: ids.map(() => crypto.randomUUID()),
   }), 'Liens renouvelés : les anciens ne fonctionnent plus.'), 'Renouveler les liens sélectionnés ? Les anciens ne fonctionneront plus.'));
-  $('supprimer').addEventListener('click', () => confirmer(() => agir([['BulkRemoveRecord', TABLE, [...coches]]], 'Accès supprimés.'),
-    'Supprimer les accès sélectionnés ? Leurs liens ne fonctionneront plus.'));
+  $('supprimer').addEventListener('click', () => confirmer(() => agir([['BulkRemoveRecord', TABLE, [...coches]]], 'Destinataires supprimés.'),
+    'Supprimer les destinataires sélectionnés ? Leurs liens ne fonctionneront plus.'));
   $('oui').addEventListener('click', () => { const a = aConfirmer; confirmer(null); if (a) a(); });
   $('non').addEventListener('click', () => confirmer(null));
   afficher('Liez ce widget à la table Cibles et accordez-lui l\'accès complet (panneau de droite).');
