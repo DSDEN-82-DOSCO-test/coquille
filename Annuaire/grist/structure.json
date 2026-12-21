@@ -356,7 +356,7 @@
      "fields": {
       "type": "Text",
       "isFormula": true,
-      "formula": "# Commune omise pour les services administratifs\nif $Type_etab == \"Commune sans école\":\n  return \" - \".join(x for x in [$Commune, \"Commune sans école\", $Code_INSEE] if x)\ncommune = \"\" if $Type_etab == \"Administratif\" else ($Commune or \"\").strip().upper()\nreturn \" - \".join(x for x in [commune, $Nom_court, $UAI] if x)",
+      "formula": "# Commune omise pour les services administratifs, UAI omis pour les communes sans école (UAI générique)\ncommune = \"\" if $Type_etab == \"Administratif\" else ($Commune or \"\").strip().upper()\nuai = \"\" if $Type_etab == \"Commune sans école\" else $UAI\nreturn \" - \".join(x for x in [commune, $Nom_court, uai] if x)",
       "label": "Nom concaténé"
      }
     },
@@ -365,7 +365,7 @@
      "fields": {
       "type": "Text",
       "isFormula": true,
-      "formula": "if $Type_etab == \"Commune sans école\":\n  return $Commune\nimport re, unicodedata\nnom = ($Nom or \"\").strip()\ncle = unicodedata.normalize(\"NFKD\", nom).encode(\"ascii\", \"ignore\").decode().lower()\n# Sigle + Patronyme ; à défaut Sigle seul (nom réduit au type) ou Sigle + Nom\nif $Denomination_complementaire:\n  return \" \".join(x for x in [$Sigle, $Denomination_complementaire] if x)\nif $Sigle and (nom.upper() == ($Nature or \"\").upper() or re.match(r\"(ecole|college|lycee|section|maison familiale|institut medico|itep|institut d.education motrice)\", cle)):\n  return $Sigle\nreturn \" \".join(x for x in [$Sigle, nom] if x)",
+      "formula": "import re, unicodedata\nnom = ($Nom or \"\").strip()\ncle = unicodedata.normalize(\"NFKD\", nom).encode(\"ascii\", \"ignore\").decode().lower()\n# Sigle + Patronyme ; à défaut Sigle seul (nom réduit au type) ou Sigle + Nom\nif $Denomination_complementaire:\n  return \" \".join(x for x in [$Sigle, $Denomination_complementaire] if x)\nif $Sigle and (nom.upper() == ($Nature or \"\").upper() or re.match(r\"(ecole|college|lycee|section|maison familiale|institut medico|itep|institut d.education motrice)\", cle)):\n  return $Sigle\nreturn \" \".join(x for x in [$Sigle, nom] if x)",
       "label": "Nom court"
      }
     },
@@ -374,7 +374,7 @@
      "fields": {
       "type": "Text",
       "isFormula": true,
-      "formula": "# Nom court + commune (entre parenthèses s'il y a un patronyme), sans commune pour les services administratifs\nif $Type_etab == \"Commune sans école\":\n  return $Commune\ncommune = \"\" if $Type_etab == \"Administratif\" else ($Commune or \"\").strip()\nif commune and $Denomination_complementaire:\n  commune = \"(%s)\" % commune\nreturn \" \".join(x for x in [$Nom_court, commune] if x)",
+      "formula": "# Nom court + commune (entre parenthèses s'il y a un patronyme), sans commune pour les services administratifs\ncommune = \"\" if $Type_etab == \"Administratif\" else ($Commune or \"\").strip()\nif commune and $Denomination_complementaire:\n  commune = \"(%s)\" % commune\nreturn \" \".join(x for x in [$Nom_court, commune] if x)",
       "label": "Nom court (avec commune)"
      }
     },
@@ -924,6 +924,15 @@
      }
     },
     {
+     "id": "nom_commune",
+     "fields": {
+      "type": "Text",
+      "label": "Nom de la commune (minuscules)",
+      "untieColIdFromLabel": true,
+      "widgetOptions": "{\"textColor\": \"#8A8A8A\"}"
+     }
+    },
+    {
      "id": "code_postal",
      "fields": {
       "type": "Text"
@@ -940,7 +949,7 @@
      "fields": {
       "type": "Text",
       "isFormula": true,
-      "formula": "# Mairie de / d' / du / des + commune\nc = ($commune or \"\").strip()\nif c.startswith(\"Les \"):\n  p = \"des \" + c[4:]\nelif c.startswith(\"Le \"):\n  p = \"du \" + c[3:]\nelif c.startswith(\"L'\"):\n  p = \"de l'\" + c[2:]\nelif c[:1].upper() in \"AEIOUYHÂÊÎÔÛÉÈ\":\n  p = \"d'\" + c\nelse:\n  p = \"de \" + c\nreturn \"Mairie \" + p if c else \"\""
+      "formula": "# Mairie de / d' / du / des + commune\n# nom_commune garde les minuscules du nom officiel ; à défaut, commune\nc = ($commune or \"\").strip()\nif ($nom_commune or \"\").upper() == c.upper():\n  c = $nom_commune or \"\"\nif c.startswith(\"Les \"):\n  p = \"des \" + c[4:]\nelif c.startswith(\"Le \"):\n  p = \"du \" + c[3:]\nelif c.startswith(\"L'\"):\n  p = \"de l'\" + c[2:]\nelif c[:1].upper() in \"AEIOUYHÂÊÎÔÛÉÈ\":\n  p = \"d'\" + c\nelse:\n  p = \"de \" + c\nreturn \"Mairie \" + p if c else \"\""
      }
     },
     {
@@ -989,7 +998,7 @@
      "fields": {
       "type": "Text",
       "isFormula": true,
-      "formula": "# Maire de / d' / du / des + commune\nc = ($commune or \"\").strip()\nif c.startswith(\"Les \"):\n  p = \"des \" + c[4:]\nelif c.startswith(\"Le \"):\n  p = \"du \" + c[3:]\nelif c.startswith(\"L'\"):\n  p = \"de l'\" + c[2:]\nelif c[:1].upper() in \"AEIOUYHÂÊÎÔÛÉÈ\":\n  p = \"d'\" + c\nelse:\n  p = \"de \" + c\nreturn \"Maire \" + p if c else \"\""
+      "formula": "# Maire de / d' / du / des + commune\n# nom_commune garde les minuscules du nom officiel ; à défaut, commune\nc = ($commune or \"\").strip()\nif ($nom_commune or \"\").upper() == c.upper():\n  c = $nom_commune or \"\"\nif c.startswith(\"Les \"):\n  p = \"des \" + c[4:]\nelif c.startswith(\"Le \"):\n  p = \"du \" + c[3:]\nelif c.startswith(\"L'\"):\n  p = \"de l'\" + c[2:]\nelif c[:1].upper() in \"AEIOUYHÂÊÎÔÛÉÈ\":\n  p = \"d'\" + c\nelse:\n  p = \"de \" + c\nreturn \"Maire \" + p if c else \"\""
      }
     },
     {
