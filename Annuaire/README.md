@@ -317,7 +317,7 @@ Classeur au style des trames (tableau filtrable, en-têtes gris, dates JJ/MM/AA)
 - 2D seul : sans `Degre`, circonscription, classes ni contacts de circonscription ;
 - 1D et 2D, ou hors degré seul : toutes les colonnes.
 
-Fichier nommé « Annuaire [preset] - AAAA-MM-JJ.xlsx ». Les colonnes de contacts et de coordonnées n'apparaissent que si le preset les inclut. Latitude et longitude sont en texte, avec un point décimal.
+Fichier nommé « Annuaire [preset] [département] - AAAA-MM-JJ.xlsx » (ex. « Annuaire 1D public ouverts 82 - 2026-12-21.xlsx »). Les colonnes de contacts et de coordonnées n'apparaissent que si le preset les inclut. Latitude et longitude sont en texte, avec un point décimal.
 
 ## Table Cibles
 
