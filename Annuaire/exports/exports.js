@@ -5,7 +5,9 @@
 const raison = (e) => (e && e.message ? String(e.message).slice(0, 200) : 'accordez l\'accès complet au widget (panneau de droite).');
 
 const TABLE = 'Exports';
-const CASES = ['Actif', 'D1', 'D2', 'Medico_social', 'Social', 'Penitentiaire', 'Administratif', 'Public', 'Prive', 'Ouverts', 'Fermes', 'Communes', 'Mairies', 'Avec_contacts', 'Contacts_caches'];
+const CASES = ['Actif', 'D1', 'D2', 'Medico_social', 'Social', 'Penitentiaire', 'Administratif', 'Public', 'Prive', 'Ouverts', 'Fermes', 'Communes', 'Avec_contacts', 'Contacts_caches'];
+// Critères d'établissements, sans objet pour un preset Mairies
+const ETAB = ['D1', 'D2', 'Medico_social', 'Social', 'Penitentiaire', 'Administratif', 'Public', 'Prive', 'Ouverts', 'Fermes', 'Communes', 'Contacts_caches'];
 const HORS = { Medico_social: 'médico-social', Social: 'social', Penitentiaire: 'pénitentiaire', Administratif: 'administratif' };
 
 const $ = (id) => document.getElementById(id);
@@ -90,9 +92,19 @@ function remplir() {
   form.elements.Libelle.value = r.Libelle || '';
   signaler('');
   for (const k of CASES) form.elements[k].checked = r[k] === true;
+  form.elements.type.value = r.Mairies === true ? 'mairies' : 'etab';
+  basculer();
   $('supprimer').hidden = neuf;
   $('table').textContent = neuf ? 'Table chez les cibles : fixée à la création, d\'après le nom.' : `Table chez les cibles : ${r.Table || nomTable(r.Libelle || '')}`;
   modifie = false;
+}
+
+// Preset Mairies : critères d'établissements masqués
+function basculer() {
+  const m = form.elements.type.value === 'mairies';
+  $('bloc-etab').hidden = m;
+  $('bloc-caches').hidden = m;
+  $('contacts-de').textContent = 'Téléphone et e-mails ' + (m ? 'des mairies' : 'des établissements');
 }
 
 // Retour à la liste, focus sur le preset quitté (ou sur « Nouveau preset »)
@@ -147,6 +159,8 @@ async function enregistrer(ev) {
   if (!ok) { afficher('Nom du preset à corriger.', 'erreur'); form.elements.Libelle.focus(); return; }
   const valeurs = { Libelle: libelle };
   for (const k of CASES) valeurs[k] = form.elements[k].checked;
+  valeurs.Mairies = form.elements.type.value === 'mairies';
+  if (valeurs.Mairies) for (const k of ETAB) valeurs[k] = false;
   if (!valeurs.Mairies && !valeurs.Ouverts && !valeurs.Fermes && !valeurs.Communes) { afficher('Cochez Ouverts, Fermés ou Communes sans école.', 'erreur'); form.elements.Ouverts.focus(); return; }
   if (choisi === NOUVEAU || !ligne().Table) valeurs.Table = nomTable(libelle);
   if (choisi === NOUVEAU) {
@@ -183,6 +197,7 @@ function demarrer() {
   grist.ready({ requiredAccess: 'full' });
   grist.onRecords(recevoir);
   form.addEventListener('input', () => { modifie = true; });
+  form.addEventListener('change', (e) => { if (e.target.name === 'type') basculer(); });
   form.addEventListener('submit', enregistrer);
   $('annuler').addEventListener('click', () => { retour(); afficher(''); });
   $('nouveau').addEventListener('click', nouveau);

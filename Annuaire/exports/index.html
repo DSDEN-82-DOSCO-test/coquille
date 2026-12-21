@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="../../vendor/dsfr/dsfr.min.css?v=1.15.4">
   <link rel="stylesheet" href="../../commun.css?v=3">
   <script src="https://grist.numerique.gouv.fr/grist-plugin-api.js"></script>
-  <script src="exports.js?v=14" defer></script>
+  <script src="exports.js?v=15" defer></script>
 </head>
 <body>
   <main class="page">
@@ -44,6 +44,11 @@
       </section>
       <section aria-labelledby="t-contenu">
         <h2 id="t-contenu" class="fr-h6">Contenu</h2>
+        <fieldset class="fr-fieldset"><legend class="fr-fieldset__legend fr-fieldset__legend--regular">Type de preset<span id="type-aide" class="fr-hint-text">Mairies : adresse postale, maire et titre de chaque commune, à la place des établissements.</span></legend>
+          <div class="fr-fieldset__element fr-fieldset__element--inline"><div class="fr-radio-group fr-radio-group--sm"><input id="type-etab" name="type" type="radio" value="etab"><label class="fr-label" for="type-etab">Établissements</label></div></div>
+          <div class="fr-fieldset__element fr-fieldset__element--inline"><div class="fr-radio-group fr-radio-group--sm"><input id="Mairies" name="type" type="radio" value="mairies"><label class="fr-label" for="Mairies">Mairies</label></div></div>
+        </fieldset>
+        <div id="bloc-etab">
         <fieldset class="fr-fieldset"><legend class="fr-fieldset__legend fr-fieldset__legend--regular">Degrés</legend>
           <div class="fr-fieldset__element fr-fieldset__element--inline"><div class="fr-checkbox-group fr-checkbox-group--sm"><input id="D1" name="D1" type="checkbox"><label class="fr-label" for="D1">1er degré</label></div></div>
           <div class="fr-fieldset__element fr-fieldset__element--inline"><div class="fr-checkbox-group fr-checkbox-group--sm"><input id="D2" name="D2" type="checkbox"><label class="fr-label" for="D2">2d degré</label></div></div>
@@ -63,12 +68,10 @@
           <div class="fr-fieldset__element fr-fieldset__element--inline"><div class="fr-checkbox-group fr-checkbox-group--sm"><input id="Fermes" name="Fermes" type="checkbox"><label class="fr-label" for="Fermes">Fermés</label></div></div>
           <div class="fr-fieldset__element fr-fieldset__element--inline"><div class="fr-checkbox-group fr-checkbox-group--sm"><input id="Communes" name="Communes" type="checkbox"><label class="fr-label" for="Communes">Communes sans école publique 1D</label></div></div>
         </fieldset>
-        <fieldset class="fr-fieldset"><legend class="fr-fieldset__legend fr-fieldset__legend--regular">Mairies</legend>
-          <div class="fr-fieldset__element"><div class="fr-checkbox-group fr-checkbox-group--sm"><input id="Mairies" name="Mairies" type="checkbox" aria-describedby="Mairies-aide"><label class="fr-label" for="Mairies">Mairies à la place des établissements (adresse postale, maire, titre)<span id="Mairies-aide" class="fr-hint-text">Les critères d'établissements sont alors ignorés.</span></label></div></div>
-        </fieldset>
+        </div>
         <fieldset class="fr-fieldset"><legend class="fr-fieldset__legend fr-fieldset__legend--regular">Contacts</legend>
-          <div class="fr-fieldset__element fr-fieldset__element--inline"><div class="fr-checkbox-group fr-checkbox-group--sm"><input id="Avec_contacts" name="Avec_contacts" type="checkbox"><label class="fr-label" for="Avec_contacts">Téléphone et e-mails des établissements</label></div></div>
-          <div class="fr-fieldset__element fr-fieldset__element--inline"><div class="fr-checkbox-group fr-checkbox-group--sm"><input id="Contacts_caches" name="Contacts_caches" type="checkbox"><label class="fr-label" for="Contacts_caches">Contacts cachés (widget seulement, jamais dans l'export)</label></div></div>
+          <div class="fr-fieldset__element fr-fieldset__element--inline"><div class="fr-checkbox-group fr-checkbox-group--sm"><input id="Avec_contacts" name="Avec_contacts" type="checkbox"><label class="fr-label" for="Avec_contacts"><span id="contacts-de">Téléphone et e-mails des établissements</span></label></div></div>
+          <div id="bloc-caches" class="fr-fieldset__element fr-fieldset__element--inline"><div class="fr-checkbox-group fr-checkbox-group--sm"><input id="Contacts_caches" name="Contacts_caches" type="checkbox"><label class="fr-label" for="Contacts_caches">Contacts cachés (widget seulement, jamais dans l'export)</label></div></div>
         </fieldset>
       </section>
       <div id="confirmation" class="confirmation" role="group" aria-labelledby="question" hidden>
