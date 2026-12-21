@@ -6,35 +6,38 @@
   <meta name="robots" content="noindex">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://grist.numerique.gouv.fr https://docs.getgrist.com; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
-  <title>Accès à l'annuaire</title>
+  <title>Destinataires de l'annuaire</title>
   <link rel="stylesheet" href="../../vendor/dsfr/dsfr.min.css?v=1.15.4">
-  <link rel="stylesheet" href="../../commun.css?v=4">
+  <link rel="stylesheet" href="../../commun.css?v=5">
   <script src="https://grist.numerique.gouv.fr/grist-plugin-api.js"></script>
-  <script src="acces.js?v=5" defer></script>
+  <script src="acces.js?v=6" defer></script>
 </head>
 <body>
   <main class="page page--large">
-    <h1 class="fr-h4">Accès à l'annuaire</h1>
+    <h1 class="fr-h4">Destinataires de l'annuaire</h1>
     <p id="etat" class="etat" role="status">Chargement…</p>
 
     <div class="colonnes">
-      <!-- Colonne gauche : liste des accès, sélection multiple -->
+      <!-- Colonne gauche : liste des destinataires, sélection multiple -->
       <section class="colonne-liste" aria-labelledby="t-acces">
-        <h2 id="t-acces" class="fr-h6">Accès</h2>
-        <div class="fr-select-group"><label class="fr-label" for="filtre">Afficher</label><select class="fr-select" id="filtre"></select></div>
-        <fieldset class="fr-fieldset" aria-describedby="nb-coches">
-          <legend class="fr-fieldset__legend fr-fieldset__legend--regular">Accès à sélectionner<span id="nb-coches" class="fr-hint-text" aria-live="polite"></span></legend>
-          <div class="fr-fieldset__element"><div class="fr-checkbox-group fr-checkbox-group--sm"><input id="tous" type="checkbox"><label class="fr-label" for="tous">Tout sélectionner</label></div></div>
-          <div id="liste" class="liste-acces"></div>
-        </fieldset>
+        <h2 id="t-acces" class="fr-h6">Destinataires</h2>
+        <p id="nb-coches" class="mention" aria-live="polite"></p>
+        <div class="fr-select-group filtre"><label class="fr-label" for="filtre">Filtrer la liste ci-dessous par preset</label><select class="fr-select" id="filtre"></select></div>
+        <div class="fr-select-group"><label class="fr-label" for="liste">Destinataires à sélectionner<span class="fr-hint-text">Un clic sélectionne ou désélectionne une ligne.</span></label>
+          <select class="fr-select liste-multiple" id="liste" multiple size="12" aria-describedby="detail"></select></div>
+        <p id="detail" class="mention"></p>
+        <div class="actions">
+          <button id="tous" class="fr-btn fr-btn--sm fr-btn--tertiary" type="button">Tout sélectionner</button>
+          <button id="aucun" class="fr-btn fr-btn--sm fr-btn--tertiary" type="button">Tout désélectionner</button>
+        </div>
       </section>
 
       <div class="colonne-principale">
         <section aria-labelledby="t-actions">
           <h2 id="t-actions" class="fr-h6">Actions</h2>
-          <p class="mention">Sélectionner une ou plusieurs lignes dans Accès afin de leur appliquer une action.</p>
-          <div class="actions" role="group" aria-label="Actions sur les accès">
-            <button id="nouveau" class="fr-btn fr-btn--sm" type="button" aria-expanded="false" aria-controls="ajout">Ajouter un accès</button>
+          <p class="mention">Sélectionner une ou plusieurs lignes dans Destinataires afin de leur appliquer une action.</p>
+          <div class="actions" role="group" aria-label="Actions sur les destinataires">
+            <button id="nouveau" class="fr-btn fr-btn--sm" type="button" aria-expanded="false" aria-controls="ajout">Ajouter des destinataires</button>
             <button id="envoyer" class="fr-btn fr-btn--sm fr-btn--secondary" type="button" disabled>Envoyer le lien</button>
             <button id="basculer" class="fr-btn fr-btn--sm fr-btn--secondary" type="button" disabled>Désactiver</button>
             <button id="renouveler" class="fr-btn fr-btn--sm fr-btn--secondary" type="button" disabled>Renouveler le lien</button>
@@ -47,12 +50,12 @@
           </div>
 
           <form id="ajout" novalidate hidden aria-labelledby="t-ajout">
-            <h3 id="t-ajout" class="fr-text--md fr-text--bold" tabindex="-1">Nouveaux accès</h3>
-            <div class="fr-input-group"><label class="fr-label" for="adresses">Adresses <span class="obligatoire">*</span><span class="fr-hint-text">Une ligne par accès : « adresse » ou « nom du document ou du service ; adresse ». 50 au plus. Usage, expiration et presets choisis ci-dessous s'appliquent. Champ obligatoire.</span></label>
+            <h3 id="t-ajout" class="fr-text--md fr-text--bold" tabindex="-1">Nouveaux destinataires</h3>
+            <div class="fr-input-group"><label class="fr-label" for="adresses">Nouveaux enregistrements <span class="obligatoire">*</span><span class="fr-hint-text">Une ligne par nouveau destinataire : « adresse e-mail » ou « libellé ; adresse e-mail ». Max 50 lignes. Les champs « Usage » et « Expire le » choisis ci-dessous s'appliquent. Champ obligatoire.</span></label>
               <textarea class="fr-input" id="adresses" rows="3" aria-describedby="m-adresses"></textarea>
               <div class="fr-messages-group" id="m-adresses" aria-live="polite"></div></div>
             <div class="actions">
-              <button id="ajouter" class="fr-btn fr-btn--sm" type="submit">Créer les accès</button>
+              <button id="ajouter" class="fr-btn fr-btn--sm" type="submit">Créer les destinataires</button>
               <button id="fermer-ajout" class="fr-btn fr-btn--sm fr-btn--secondary" type="button">Annuler</button>
             </div>
           </form>
@@ -76,15 +79,17 @@
 
         <section aria-labelledby="t-presets">
           <h2 id="t-presets" class="fr-h6">Presets</h2>
-          <fieldset id="presets" class="fr-fieldset"><legend class="fr-fieldset__legend fr-fieldset__legend--regular">Presets des accès sélectionnés (un annuaire par preset)<span class="fr-hint-text">Case à moitié cochée : preset de certains accès seulement, laissé tel quel.</span></legend>
-            <div id="cases-presets" class="fr-fieldset__element"></div>
-          </fieldset>
+          <div class="fr-input-group"><label class="fr-label" for="choix-preset">Presets des destinataires sélectionnés (un annuaire par preset)<span class="fr-hint-text">Saisir ou cliquer pour choisir dans la liste. Mention « certains » : preset de certains destinataires seulement, laissé tel quel.</span></label>
+            <input class="fr-input" id="choix-preset" list="liste-presets" autocomplete="off" disabled aria-describedby="m-choix-preset">
+            <datalist id="liste-presets"></datalist>
+            <div class="fr-messages-group" id="m-choix-preset" aria-live="polite"></div></div>
+          <ul id="presets" class="fr-tags-group" aria-label="Presets retenus"></ul>
           <div class="actions">
             <button id="associer" class="fr-btn fr-btn--sm fr-btn--secondary" type="button" disabled>Appliquer les presets</button>
           </div>
         </section>
 
-        <p class="mention">Chaque accès a son propre lien, désactivable sans toucher aux autres. Chaque preset donne une table dans le widget et un lien d’export ; les contacts cachés ne vont qu'au widget, jamais dans l'export. Un lien renouvelé ou désactivé ne fonctionne plus : renvoyez-le au besoin.</p>
+        <p class="mention">Chaque destinataire a son propre lien, désactivable sans toucher aux autres. Chaque preset donne une table dans le widget et un lien d’export ; les contacts cachés ne vont qu'au widget, jamais dans l'export. Un lien renouvelé ou désactivé ne fonctionne plus : renvoyez-le au besoin.</p>
       </div>
     </div>
   </main>

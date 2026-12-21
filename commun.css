@@ -41,4 +41,8 @@
 .page--large { max-width: 80rem; }
 .colonnes { display: grid; gap: 0 1.5rem; }
 @media (min-width: 48em) { .colonnes { grid-template-columns: minmax(16rem, 22rem) 1fr; } }
-.liste-acces .fr-checkbox-group { margin-bottom: .5rem; }
+/* Liste à sélection multiple, filtre discret */
+.liste-multiple { height: auto; padding: .25rem; background-image: none; }
+.liste-multiple option { padding: .25rem .5rem; white-space: normal; }
+.filtre .fr-label { font-size: .875rem; color: var(--text-mention-grey); }
+.filtre .fr-select { padding-top: .25rem; padding-bottom: .25rem; font-size: .875rem; }
