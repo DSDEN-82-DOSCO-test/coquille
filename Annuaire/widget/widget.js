@@ -24,8 +24,8 @@ const COLONNES = [
 ];
 // Colonnes d'une table de mairies (preset « Mairies »), clé « M » + code INSEE
 const COLONNES_MAIRIES = [
-  ['Code_INSEE', 'Code_insee', 'Text', 'Code INSEE'], ['Commune', 'commune', 'Text'], ['Lieu', 'lieu', 'Text'],
-  ['Adresse_postale', 'adresse_postale', 'Text', 'Adresse postale'], ['Code_postal', 'Code_postal', 'Text', 'Code postal'],
+  ['Code_INSEE', 'code_insee', 'Text', 'Code INSEE'], ['Commune', 'commune', 'Text'], ['Lieu', 'lieu', 'Text'],
+  ['Adresse_postale', 'adresse_postale', 'Text', 'Adresse postale'], ['Code_postal', 'code_postal', 'Text', 'Code postal'],
   ['Titre', 'titre', 'Text'], ['Titre_abrege', 'titre_abrege', 'Text', 'Titre abrégé'], ['Titre_complet', 'titre_complet', 'Text', 'Titre complet'],
   ['Prenom', 'prenom', 'Text', 'Prénom'], ['Nom', 'nom', 'Text'], ['Fonction', 'fonction', 'Text'],
   ['Telephone', 'Telephone', 'Text', 'Téléphone', 'contact'], ['Email', 'Mail', 'Text', 'E-mail', 'contact'],
@@ -80,7 +80,7 @@ async function lireAnnuaire() {
     if (CLE_RE.test(k)) brutes.set(k, r);
   }
   for (const r of Array.isArray(data.mairies) ? data.mairies : []) {
-    const k = r ? 'M' + String(r.Code_insee ?? '') : '';
+    const k = r ? 'M' + String(r.code_insee ?? '') : '';
     if (/^M(\d{5}|2[AB]\d{3})$/.test(k)) brutes.set(k, r);
   }
   return data.presets.filter((p) => p && TABLE_RE.test(String(p.table)) && Array.isArray(p.uai)).slice(0, 20).map((p) => {
