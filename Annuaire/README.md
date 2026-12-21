@@ -301,7 +301,7 @@ Un preset (ligne de `Exports`, affichée « Exports (Presets) ») décrit le con
 - `Mairies` : le preset sert la table `Mairies` (une ligne par commune) à la place des établissements ; téléphone et e-mail de la mairie selon `Avec_contacts`.
 - `Table` : identifiant de la table créée chez les cibles (`Annuaire_` + nom du preset), fixé à la création ; renommer le preset ne le change pas.
 - `Avec_contacts` : contacts des établissements ou des mairies ; `Contacts_tel` et `Contacts_mail` précisent lesquels (aucun coché : les deux).
-- `Contacts_sup` : contacts supplémentaires. 1er degré (`D1` coché) : `Sup_tel_circo`, `Sup_mail_circo`, `Sup_mails_directs` (IEN, secrétariat, CPC numérique). 2d degré (`D2` coché) : `Sup_mail_gest` (`Contact_mail_gest`), `Sup_mail_cpe`. Dans l'export .xlsx, les adresses directes et celle du CPE ne sont servies qu'aux destinataires d'un domaine de `Parametres.Domaines_mail`.
+- `Contacts_sup` : contacts supplémentaires. 1er degré (`D1` coché) : `Sup_tel_circo`, `Sup_mail_circo`, `Sup_mails_directs` (IEN, secrétariat, CPC numérique). 2d degré (`D2` coché) : `Sup_mail_gest` (`Contact_mail_gest`), `Sup_mail_cpe`. Dans l'export .xlsx, les adresses directes, du gestionnaire (`Email_gest`) et du CPE (`Email_CPE`) ne sont servies qu'aux destinataires d'un domaine de `Parametres.Domaines_mail`.
 - `GPS` : colonnes `Latitude` et `Longitude`.
 - Décocher `Actif` suspend tous les accès du preset (réponse 404).
 
@@ -313,7 +313,7 @@ Page des accès : widget personnalisé, URL `<racine GitHub Pages>/Annuaire/acce
 
 Classeur au style des trames (tableau filtrable, en-têtes gris, dates JJ/MM/AA), produit par le nœud « Créer xlsx ». Colonnes définies dans « Filtrer selon profil », selon les degrés du preset :
 
-- 1D seul : sans `Degre`, `Contact_mail_gest` ni `Mail_CPE` ;
+- 1D seul : sans `Degre`, `Email_gest` ni `Email_CPE` ;
 - 2D seul : sans `Degre`, circonscription, classes ni contacts de circonscription ;
 - 1D et 2D, ou hors degré seul : toutes les colonnes.
 
@@ -366,7 +366,7 @@ if (TODAY() - $Dernier_appel).days > 365:
 return "Active"
 ```
 
-Nouvel accès : l'ajouter dans la page des accès, le sélectionner puis « Envoyer le lien ». Un webhook Grist (table `Cibles`, colonne `Envoyer_modele`) déclenche `envoi-lien`, qui relit tout dans Grist et envoie selon l'usage le lien du widget (domaines autorisés seulement) et les liens .xlsx (copie à `Mail_reponse`), puis écrit le compte rendu dans `Envoi_bilan` (envoyé, motif du refus ou échec de la messagerie). Pour le widget, le contact reçoit son lien personnel (`Url_widget#t=Jeton`) et les étapes : ajouter une page avec un widget personnalisé, coller le lien, accorder l'accès complet. Le widget ne crée aucune table d'office : la cible choisit, sous « Ajouter : », un ou plusieurs boutons « Annuaire [preset] », un par preset de son accès, chacun créant sa table (`Exports.Table`). Colonnes et libellés définis dans `COLONNES` de `widget.js` : `Tel_API` → Téléphone, `Mail_API` → Email établ, vides si le preset exclut les contacts ; contacts supplémentaires → Email gest, Tél circo, Email circo, IEN, CPC num, Secr. Circo, VieSco, et coordonnées GPS : colonnes créées seulement si le preset les inclut ; chaque table présente est mise à jour à chaque ouverture de la page. Chaque table retire les établissements sortis de son preset (changement d'état ou de réglage) ; une référence vers une ligne retirée devient vide. `Commentaire` reprend les annotations du gestionnaire central destinées aux cibles (ex. « Établissement labellisé en 2025 ») : rien de confidentiel ni de nominatif. Les colonnes ajoutées par l'utilisateur ne sont jamais modifiées. L'ordre des colonnes est fixé à la création de la table : pour l'appliquer à une table existante, la supprimer puis relancer le widget.
+Nouvel accès : l'ajouter dans la page des accès, le sélectionner puis « Envoyer le lien ». Un webhook Grist (table `Cibles`, colonne `Envoyer_modele`) déclenche `envoi-lien`, qui relit tout dans Grist et envoie selon l'usage le lien du widget (domaines autorisés seulement) et les liens .xlsx (copie à `Mail_reponse`), puis écrit le compte rendu dans `Envoi_bilan` (envoyé, motif du refus ou échec de la messagerie). Pour le widget, le contact reçoit son lien personnel (`Url_widget#t=Jeton`) et les étapes : ajouter une page avec un widget personnalisé, coller le lien, accorder l'accès complet. Le widget ne crée aucune table d'office : la cible choisit, sous « Ajouter : », un ou plusieurs boutons « Annuaire [preset] », un par preset de son accès, chacun créant sa table (`Exports.Table`). Colonnes et libellés définis dans `COLONNES` de `widget.js` : `Tel_API` → Téléphone, `Mail_API` → Email établ, vides si le preset exclut les contacts ; contacts supplémentaires → Email_gest, Tél circo, Email circo, IEN, CPC num, Secr. Circo, Email_CPE, et coordonnées GPS : colonnes créées seulement si le preset les inclut ; chaque table présente est mise à jour à chaque ouverture de la page. Chaque table retire les établissements sortis de son preset (changement d'état ou de réglage) ; une référence vers une ligne retirée devient vide. `Commentaire` reprend les annotations du gestionnaire central destinées aux cibles (ex. « Établissement labellisé en 2025 ») : rien de confidentiel ni de nominatif. Les colonnes ajoutées par l'utilisateur ne sont jamais modifiées. L'ordre des colonnes est fixé à la création de la table : pour l'appliquer à une table existante, la supprimer puis relancer le widget.
 
 Suivi annuel : le 1er juillet, les accès sans appel ni téléchargement depuis 12 mois sont relancés par e-mail ; le 31 août, ceux restés sans appel sont désactivés. Le gestionnaire reçoit un bilan. La suppression des lignes reste manuelle ; pour réactiver un accès, recocher `Actif`.
 
@@ -376,7 +376,7 @@ Pas de sauvegarde externe : les données publiques se rechargent depuis data.gou
 
 ## Sécurité
 
-- Contenu filtré par n8n selon le preset de chaque accès ; adresses directes servies selon le preset, et dans l'export .xlsx aux seuls destinataires des domaines autorisés.
+- Contenu filtré par n8n selon le preset de chaque accès ; adresses directes, du gestionnaire et du CPE servies selon le preset, et dans l'export .xlsx aux seuls destinataires des domaines autorisés.
 - Aucun accès aux documents cibles : le widget lit l'annuaire et écrit uniquement dans sa propre table.
 - Webhook du flux cible : lecture seule, jeton UUID actif d'usage Widget ou Les deux requis (refus : 404 avec la seule adresse fonctionnelle `Mail_reponse`), transmis dans le corps de la requête (jamais dans l'URL) ; CORS limité à l'origine du widget ; exécutions réussies non conservées.
 - Widget : jeton lu dans l'ancre de l'URL (non transmis à l'hébergeur), politique de sécurité du contenu restrictive, données contrôlées (UAI, types, longueur) et affichées sans HTML.

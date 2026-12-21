@@ -14,15 +14,18 @@ const COLONNES = [
   ['Circonscription', 'Circonscription', 'Text'], ['Circonscription_UAI', 'Circonscription_UAI', 'Text'],
   ['Dispositifs', 'Dispositifs', 'Text'], ['Code_postal', 'Code_postal', 'Text'], ['Code_INSEE', 'Code_INSEE', 'Text'],
   ['Adresse', 'Adresse', 'Text'], ['Telephone', 'Tel_API', 'Text', 'Téléphone', 'tel'],
-  ['Email_etab', 'Mail_API', 'Text', 'Email établ', 'mail'], ['Email_gest', 'Contact_mail_gest', 'Text', 'Email gest', 'gest'],
+  ['Email_etab', 'Mail_API', 'Text', 'Email établ', 'mail'], ['Email_gest', 'Contact_mail_gest', 'Text', 'Email_gest', 'gest'],
   // Contacts supplémentaires : colonnes créées seulement si le preset les prévoit
   ['Tel_circo', 'Tel_circo', 'Text', 'Tél circo', 'tel_circo'], ['Email_circo', 'Mail_circo', 'Text', 'Email circo', 'mail_circo'],
   ['Email_IEN', 'Mail_IEN', 'Text', 'Email IEN', 'directs'], ['Email_CPC_num', 'Mail_CPC_num', 'Text', 'Email CPC num', 'directs'],
   ['Email_secr_circo', 'Mail_secretaire_circo', 'Text', 'Email Secr. Circo', 'directs'],
-  ['Email_VieSco', 'Mail_CPE', 'Text', 'Email VieSco', 'cpe'],
+  ['Email_CPE', 'Mail_CPE', 'Text', 'Email_CPE', 'cpe'],
   ['Date_ouverture', 'Date_ouverture', 'Date'], ['Date_fermeture', 'Date_fermeture', 'Date'], ['Date_maj', 'Date_maj', 'Date'],
   ['Latitude', 'Latitude', 'Numeric', '', 'gps'], ['Longitude', 'Longitude', 'Numeric', '', 'gps'], ['Commentaire', 'Commentaire', 'Text'],
 ];
+// Colonnes renommées [ancien identifiant, nouveau] ; même identifiant : seul le libellé a changé
+const ANCIENS = [['Patronyme', 'Denomination_complementaire'], ['Email_VieSco', 'Email_CPE'], ['Email_gest', 'Email_gest']];
+const ANCIEN_LIBELLE = { Email_gest: 'Email gest' };
 // Colonnes d'une table de mairies (preset « Mairies »), clé « M » + code INSEE
 const COLONNES_MAIRIES = [
   ['Code_INSEE', 'code_insee', 'Text', 'Code INSEE'], ['Commune', 'commune', 'Text'], ['Lieu', 'lieu', 'Text'],
@@ -98,6 +101,16 @@ async function lireAnnuaire() {
   });
 }
 
+// Vrai si la colonne porte encore le libellé donné (un libellé choisi par l'utilisateur est conservé)
+async function libelleActuel(table, id, libelle) {
+  try {
+    const t = await grist.docApi.fetchTable('_grist_Tables');
+    const c = await grist.docApi.fetchTable('_grist_Tables_column');
+    const ref = t.id[t.tableId.indexOf(table)];
+    return c.id.some((_, i) => c.parentId[i] === ref && c.colId[i] === id && c.label[i] === libelle);
+  } catch (e) { return false; }
+}
+
 // Crée la table si demandé, puis les colonnes manquantes, sans toucher aux autres
 async function preparerTable(table, droits, tables, cols) {
   // Téléphone et e-mail toujours créés, vides si non prévus
@@ -111,10 +124,15 @@ async function preparerTable(table, droits, tables, cols) {
     return;
   }
   let existantes = Object.keys(await grist.docApi.fetchTable(table));
-  // Ancien nom de la colonne : renommée pour garder les références de l'utilisateur
-  const [avant, apres] = ['Patronyme', 'Denomination_complementaire'];
-  if (existantes.includes(avant) && !existantes.includes(apres) && cols.some((c) => c[0] === apres)) {
-    await grist.docApi.applyUserActions([['RenameColumn', table, avant, apres], ['ModifyColumn', table, apres, { label: 'Dénomination complémentaire', untieColIdFromLabel: true }]]);
+  // Anciens noms de colonnes : renommées pour garder les références de l'utilisateur
+  for (const [avant, apres] of ANCIENS) {
+    const col = cols.find((c) => c[0] === apres);
+    if (!col || !existantes.includes(avant) || (avant !== apres && existantes.includes(apres))) continue;
+    if (avant === apres && !(await libelleActuel(table, avant, ANCIEN_LIBELLE[avant]))) continue;
+    await grist.docApi.applyUserActions([
+      ...(avant !== apres ? [['RenameColumn', table, avant, apres]] : []),
+      ['ModifyColumn', table, apres, { label: col[3], untieColIdFromLabel: true }],
+    ]);
     existantes = existantes.map((k) => (k === avant ? apres : k));
   }
   const manquantes = attendues.filter(([id]) => !existantes.includes(id));
