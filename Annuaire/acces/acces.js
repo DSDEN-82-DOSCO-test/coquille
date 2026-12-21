@@ -71,10 +71,9 @@ function lister() {
   const liste = visibles().sort((a, b) => String(a.Nom || a.Mail_contact || '').localeCompare(String(b.Nom || b.Mail_contact || ''), 'fr'));
   coches = new Set([...coches].filter((id) => liste.some((a) => a.id === id)));
   for (const a of liste) {
-    const statut = String(a.Statut || (a.Actif ? 'Active' : 'Désactivée'));
     const o = document.createElement('option');
     o.value = String(a.id);
-    o.textContent = [a.Nom, a.Mail_contact || '(sans adresse)'].filter(Boolean).join(' · ') + (statut === 'Active' ? '' : ` (${statut.toLowerCase()})`);
+    o.textContent = [a.Nom, a.Mail_contact || '(sans adresse)'].filter(Boolean).join(' · ');
     o.selected = coches.has(a.id);
     sel.appendChild(o);
   }

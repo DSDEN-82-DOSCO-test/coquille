@@ -46,3 +46,6 @@
 .liste-multiple option { padding: .25rem .5rem; white-space: normal; }
 .filtre .fr-label { font-size: .875rem; color: var(--text-mention-grey); }
 .filtre .fr-select { padding-top: .25rem; padding-bottom: .25rem; font-size: .875rem; }
+/* Volet latéral : fond alternatif du DSFR */
+.volet { padding: 1rem; border-top: 0; background-color: var(--background-alt-grey); }
+.aide-sous { margin: .5rem 0 0; }
