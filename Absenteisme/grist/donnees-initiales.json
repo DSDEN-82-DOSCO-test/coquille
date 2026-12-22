@@ -1,0 +1,157 @@
+{
+ "Parametres": {
+  "records": [
+   {
+    "fields": {
+     "Code_departement": "082",
+     "Zone_vacances": "C",
+     "Domaines_mail": "ac-toulouse.fr",
+     "Delai_relance": 15,
+     "Seuil_absences": 4,
+     "Seuil_sauvegarde_jours": 8,
+     "Url_formulaire": "https://dsden-82-dosco-test.github.io/coquille/Absenteisme/signalement.html"
+    }
+   }
+  ]
+ },
+ "Missions": {
+  "records": [
+   {
+    "fields": {
+     "Degre": "1D",
+     "Libelle": "Absentéisme 1er degré"
+    }
+   },
+   {
+    "fields": {
+     "Degre": "2D",
+     "Libelle": "Absentéisme 2nd degré"
+    }
+   }
+  ]
+ },
+ "Listes_valeurs": {
+  "records": [
+   {
+    "fields": {
+     "Liste": "Lien de parenté",
+     "Libelle": "Mère",
+     "Ordre": 1,
+     "Actif": true
+    }
+   },
+   {
+    "fields": {
+     "Liste": "Lien de parenté",
+     "Libelle": "Père",
+     "Ordre": 2,
+     "Actif": true
+    }
+   },
+   {
+    "fields": {
+     "Liste": "Lien de parenté",
+     "Libelle": "Grand-mère",
+     "Ordre": 3,
+     "Actif": true
+    }
+   },
+   {
+    "fields": {
+     "Liste": "Lien de parenté",
+     "Libelle": "Grand-père",
+     "Ordre": 4,
+     "Actif": true
+    }
+   },
+   {
+    "fields": {
+     "Liste": "Lien de parenté",
+     "Libelle": "Tante",
+     "Ordre": 5,
+     "Actif": true
+    }
+   },
+   {
+    "fields": {
+     "Liste": "Lien de parenté",
+     "Libelle": "Oncle",
+     "Ordre": 6,
+     "Actif": true
+    }
+   },
+   {
+    "fields": {
+     "Liste": "Lien de parenté",
+     "Libelle": "Sœur",
+     "Ordre": 7,
+     "Actif": true
+    }
+   },
+   {
+    "fields": {
+     "Liste": "Lien de parenté",
+     "Libelle": "Frère",
+     "Ordre": 8,
+     "Actif": true
+    }
+   },
+   {
+    "fields": {
+     "Liste": "Lien de parenté",
+     "Libelle": "Belle-mère",
+     "Ordre": 9,
+     "Actif": true
+    }
+   },
+   {
+    "fields": {
+     "Liste": "Lien de parenté",
+     "Libelle": "Beau-père",
+     "Ordre": 10,
+     "Actif": true
+    }
+   },
+   {
+    "fields": {
+     "Liste": "Lien de parenté",
+     "Libelle": "Autre",
+     "Ordre": 11,
+     "Actif": true
+    }
+   },
+   {
+    "fields": {
+     "Liste": "Motif de refus",
+     "Libelle": "Seuil de 4 demi-journées non justifiées sur un mois non atteint",
+     "Ordre": 1,
+     "Actif": true
+    }
+   },
+   {
+    "fields": {
+     "Liste": "Motif de refus",
+     "Libelle": "Dossier déjà ouvert pour cet élève cette année",
+     "Ordre": 2,
+     "Actif": true
+    }
+   },
+   {
+    "fields": {
+     "Liste": "Motif de refus",
+     "Libelle": "Informations insuffisantes pour traiter le signalement",
+     "Ordre": 3,
+     "Actif": true
+    }
+   },
+   {
+    "fields": {
+     "Liste": "Motif de refus",
+     "Libelle": "Élève non inscrit : relève de l'obligation scolaire",
+     "Ordre": 4,
+     "Actif": true
+    }
+   }
+  ]
+ }
+}
