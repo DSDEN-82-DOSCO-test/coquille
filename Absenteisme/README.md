@@ -11,6 +11,7 @@ Pages web externes de l'outil de gestion de l'absentéisme et de l'obligation sc
 - `config.js` : adresses des webhooks n8n, seul fichier différent entre TEST et PROD.
 - `n8n/reception-pdf.json` : réception du fichier envoyé par la page.
 - `n8n/import-pdf.json` : lecture des PDF déposés et création des dossiers (lot 0).
+- `n8n/dossier-recepisse.json` : dossier PDF de l'élève et récépissé envoyé à l'établissement.
 
 ## Tables
 
@@ -43,7 +44,7 @@ Pages web externes de l'outil de gestion de l'absentéisme et de l'obligation sc
 3. `POST /docs/{docId}/tables/{tableId}/records` : coller chaque bloc de `grist/donnees-initiales.json` dans sa table.
 4. Régler « Afficher la colonne » des références : `NumDos` pour `Signalements.Dossier`, `Absences.Dossier`, `Personnes.Dossiers`, `Dossiers.Fratrie`, `Depots_PDF.Dossier` et `Depots_PDF.Fratrie_proposee` ; `Libelle` pour `Absences.Signalement`.
 5. Compléter `Parametres` et `Missions`, avec des adresses fonctionnelles uniquement.
-6. Annuaire : dans le document central, créer un preset nommé exactement `etablissements` (1D, 2D, administratif, public, privé, ouverts, téléphone et e-mail, e-mail de gestion), puis un accès au widget pour ce document. Le widget remplit la table `Annuaire_etablissements` déjà créée.
+6. Annuaire : dans le document central, créer un preset nommé exactement `etablissements` (1D, 2D, public, privé, ouverts et fermés, téléphone et e-mail, contacts supplémentaires), puis un accès au widget pour ce document. Le widget remplit la table `Annuaire_etablissements` déjà créée.
 7. Règles d'accès : voir ci-dessous, avant tout partage du document.
 
 ## Dépôt des PDF (lot 0, 1er degré)
@@ -63,6 +64,18 @@ L'école dépose la fiche PDF remplie à l'écran sur `depot-fiche.html`, sans i
 - Relancer une ligne : remettre `Resultat` à « À traiter ».
 - Seul le niveau 1 est importé.
 - n8n n'enregistre aucune exécution de ces workflows, qui contiendrait des données d'élèves.
+
+## Dossier PDF et récépissé
+
+Après chaque import, n8n fabrique le dossier PDF de l'élève, le rattache à `Dossiers.Dossier_PDF`, puis envoie le récépissé à l'adresse de l'établissement dans l'annuaire, avec copie à l'adresse de secours en cas d'intérim. Le résultat est écrit dans `Signalements.Action_bilan`. `Recepisse_le` est la date du dernier envoi.
+
+1. n8n : importer `n8n/dossier-recepisse.json`, renseigner l'identifiant du document dans « Extraire ids », un UUID comme chemin du webhook, les identifiants Grist et SMTP. Le publier, puis reporter son identifiant dans le nœud « Envoyer le récépissé » de `import-pdf.json`.
+2. Grist : compléter `Parametres` (`Nom_DSDEN`, `Academie`, `Mail_expediteur`, qui doit correspondre au compte SMTP) et `Missions.Mail_fonctionnel`, adresse de réponse. « Dossier suivi par » reprend le premier gestionnaire actif du degré, à défaut du degré `Tous`, ayant un e-mail.
+3. Grist : créer un webhook sur `Signalements`, à la mise à jour, avec `Action` dans « Filtrer les changements dans ces colonnes », vers l'adresse de production du webhook.
+
+- Renvoyer un dossier : choisir « Renvoyer le dossier » dans `Signalements.Action`. Le PDF est refait avec les données à jour.
+- En TEST (`ENV` dans « Préparer le dossier »), seuls les établissements fictifs listés reçoivent un e-mail. Pour un autre établissement, le PDF est créé mais rien n'est envoyé. En PROD, mettre `ENV` à `PROD`.
+- Les coordonnées d'une personne en charge ne figurent jamais dans le dossier PDF.
 
 ## Règles d'accès
 

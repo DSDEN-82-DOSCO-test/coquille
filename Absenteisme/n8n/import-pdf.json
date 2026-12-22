@@ -517,6 +517,42 @@
           "name": "GRIST · Absentéisme TEST · Écriture"
         }
       }
+    },
+    {
+      "name": "Envoyer le récépissé",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3960,
+        0
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ID_WORKFLOW_RECEPISSE"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "signalementId": "={{ $('Créer signalement').first().json.records[0].id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "signalementId",
+              "displayName": "signalementId",
+              "type": "number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "onError": "continueRegularOutput"
     }
   ],
   "connections": {
@@ -755,7 +791,7 @@
       "main": [
         [
           {
-            "node": "Un dépôt à la fois",
+            "node": "Envoyer le récépissé",
             "type": "main",
             "index": 0
           }
@@ -818,6 +854,17 @@
         [
           {
             "node": "Lire la fiche",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Envoyer le récépissé": {
+      "main": [
+        [
+          {
+            "node": "Un dépôt à la fois",
             "type": "main",
             "index": 0
           }
