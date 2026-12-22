@@ -1,0 +1,108 @@
+{
+ "tables": [
+  {
+   "id": "Depots_PDF",
+   "columns": [
+    {
+     "id": "Fichier",
+     "fields": {
+      "type": "Attachments"
+     }
+    },
+    {
+     "id": "Depose_le",
+     "fields": {
+      "type": "DateTime:Europe/Paris",
+      "label": "Déposé le",
+      "untieColIdFromLabel": true,
+      "isFormula": false,
+      "formula": "NOW()",
+      "recalcWhen": 0,
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true, \"timeFormat\": \"HH:mm\", \"isCustomTimeFormat\": true}"
+     }
+    },
+    {
+     "id": "Origine",
+     "fields": {
+      "type": "Choice",
+      "widgetOptions": "{\"choices\": [\"Mini-formulaire\", \"Redépôt en masse\"]}"
+     }
+    },
+    {
+     "id": "Resultat",
+     "fields": {
+      "type": "Choice",
+      "label": "Résultat",
+      "untieColIdFromLabel": true,
+      "isFormula": false,
+      "formula": "\"À traiter\"",
+      "recalcWhen": 0,
+      "widgetOptions": "{\"choices\": [\"À traiter\", \"Importé\", \"Rejeté\", \"Doublon probable\"]}"
+     }
+    },
+    {
+     "id": "Motif_rejet",
+     "fields": {
+      "type": "Text",
+      "label": "Motif du rejet",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Empreinte",
+     "fields": {
+      "type": "Text",
+      "label": "Empreinte du fichier",
+      "untieColIdFromLabel": true,
+      "widgetOptions": "{\"textColor\": \"#8A8A8A\"}"
+     }
+    },
+    {
+     "id": "Deja_depose",
+     "fields": {
+      "type": "Bool",
+      "label": "Fichier déjà déposé",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "return bool($Empreinte) and len(Depots_PDF.lookupRecords(Empreinte=$Empreinte)) > 1"
+     }
+    },
+    {
+     "id": "Dossier",
+     "fields": {
+      "type": "Ref:Dossiers"
+     }
+    },
+    {
+     "id": "Fratrie_proposee",
+     "fields": {
+      "type": "RefList:Dossiers",
+      "label": "Fratrie proposée",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Fratrie_decision",
+     "fields": {
+      "type": "Choice",
+      "label": "Fratrie : décision",
+      "untieColIdFromLabel": true,
+      "widgetOptions": "{\"choices\": [\"À examiner\", \"Validée\", \"Rejetée\"]}"
+     }
+    },
+    {
+     "id": "Degre",
+     "fields": {
+      "type": "Choice",
+      "label": "Degré",
+      "untieColIdFromLabel": true,
+      "isFormula": false,
+      "formula": "\"1D\"",
+      "recalcWhen": 0,
+      "widgetOptions": "{\"choices\": [\"1D\", \"2D\"]}"
+     }
+    }
+   ]
+  }
+ ]
+}
