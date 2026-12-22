@@ -70,7 +70,7 @@ L'école dépose la fiche PDF remplie à l'écran sur `depot-fiche.html`, sans i
 Après chaque import, n8n fabrique le dossier PDF de l'élève, le rattache à `Dossiers.Dossier_PDF`, puis envoie le récépissé à l'adresse de l'établissement dans l'annuaire, avec copie à l'adresse de secours en cas d'intérim. Le résultat est écrit dans `Signalements.Action_bilan`. `Recepisse_le` est la date du dernier envoi.
 
 1. n8n : importer `n8n/dossier-recepisse.json`, renseigner l'identifiant du document dans « Extraire ids », un UUID comme chemin du webhook, les identifiants Grist et SMTP. Le publier, puis reporter son identifiant dans le nœud « Envoyer le récépissé » de `import-pdf.json`.
-2. Grist : compléter `Parametres` (`Nom_DSDEN`, `Academie`, `Mail_expediteur`, qui doit correspondre au compte SMTP) et `Missions.Mail_fonctionnel`, adresse de réponse. « Dossier suivi par » reprend le premier gestionnaire actif du degré, à défaut du degré `Tous`, ayant un e-mail.
+2. Grist : compléter `Parametres` (`Nom_DSDEN`, `Academie`, `Mail_expediteur`, adresse « ne pas répondre » du compte SMTP). « Répondre à » est toujours l'adresse du gestionnaire actif du degré, à défaut `Missions.Mail_fonctionnel`, puis un gestionnaire `Tous` ; sans aucune adresse, rien n'est envoyé. « Dossier suivi par » reprend le premier gestionnaire actif du degré, à défaut du degré `Tous`, ayant un e-mail.
 3. Grist : créer un webhook sur `Signalements`, à la mise à jour, avec `Action` dans « Filtrer les changements dans ces colonnes », vers l'adresse de production du webhook.
 
 - Renvoyer un dossier : choisir « Renvoyer le dossier » dans `Signalements.Action`. Le PDF est refait avec les données à jour.
