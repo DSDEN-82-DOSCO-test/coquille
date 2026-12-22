@@ -52,7 +52,7 @@ L'école dépose la fiche PDF remplie à l'écran sur `depot-fiche.html`, sans i
 
 1. Comptes de service Grist : un compte Lecteur et un compte Éditeur, réservés à ce document. Le document leur est partagé, et chacun a sa ligne dans `Gestionnaires` (degré `Tous`, actif).
 2. n8n : importer `n8n/reception-pdf.json` et `n8n/import-pdf.json`. Renseigner l'identifiant du document dans « Contrôler le fichier » et « Extraire ids », et un UUID différent comme chemin de chaque webhook. Créer deux identifiants « Header Auth » (`Authorization` : `Bearer <clé>`), limités au domaine de Grist : lecture pour les nœuds « Lire » et « Télécharger », écriture pour les nœuds « Créer », « Enregistrer » et « Marquer ».
-3. Grist : dans les réglages du document, créer un webhook sur `Depots_PDF`, à l'ajout et à la mise à jour, colonne surveillée `Resultat`, vers l'adresse de production du webhook de `import-pdf.json`.
+3. Grist : dans les réglages du document, créer un webhook sur `Depots_PDF`, à l'ajout et à la mise à jour, avec `Resultat` dans « Filtrer les changements dans ces colonnes » et « Colonne de déclenchement » vide, vers l'adresse de production du webhook de `import-pdf.json`.
 4. Page : mettre l'adresse de production du webhook de `reception-pdf.json` dans `config.js`, et l'origine de la page dans « Allowed Origins » de ce webhook.
 
 - La page n'envoie qu'un fichier à la fois, sous un nom neutre. n8n accepte 60 dépôts par heure au plus, et ne renvoie aucune information sur les dossiers existants.
