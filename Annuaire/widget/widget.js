@@ -97,7 +97,7 @@ async function lireAnnuaire() {
       const r = brutes.get(u);
       if (r && u.startsWith('M') === mairies) lignes.set(u, Object.fromEntries(cols.map(([id, src, type, , k]) => [id, permis(k) ? nettoyer(r[src], type) : null])));
     }
-    return { id: String(p.table), nom: String(p.nom || '').slice(0, 100), droits, mairies, cols, lignes };
+    return { id: String(p.table), nom: String(p.nom || '').slice(0, 100), description: String(p.description || '').slice(0, 300), droits, mairies, cols, lignes };
   });
 }
 
@@ -187,20 +187,30 @@ async function majTable(t, tables) {
   return gardes.size;
 }
 
-// Boutons « Ajouter » : un par preset, désactivé si sa table existe déjà
+// Boutons « Ajouter » : un par preset, avec sa description, désactivé si sa table existe déjà
 function boutons(tables, actif, presets) {
   const zone = document.getElementById('ajouts');
   if (presets) {
     zone.replaceChildren();
-    for (const p of presets) {
+    presets.forEach((p, i) => {
+      const item = document.createElement('div');
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'fr-btn fr-btn--sm fr-btn--secondary';
       b.dataset.table = p.id;
       b.textContent = 'Annuaire ' + (p.nom || p.id);
       b.addEventListener('click', () => mettreAJour(p.id));
-      zone.appendChild(b);
-    }
+      item.appendChild(b);
+      if (p.description) {
+        const d = document.createElement('p');
+        d.className = 'fr-hint-text';
+        d.id = 'desc-' + i;
+        d.textContent = p.description;
+        b.setAttribute('aria-describedby', d.id);
+        item.appendChild(d);
+      }
+      zone.appendChild(item);
+    });
   }
   for (const b of zone.querySelectorAll('button')) b.disabled = !actif || tables.includes(b.dataset.table);
   bouton.disabled = !actif || ![...zone.querySelectorAll('button')].some((b) => tables.includes(b.dataset.table));

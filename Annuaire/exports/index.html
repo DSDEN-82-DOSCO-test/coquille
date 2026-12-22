@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="../../vendor/dsfr/dsfr.min.css?v=1.15.4">
   <link rel="stylesheet" href="../../commun.css?v=4">
   <script src="https://grist.numerique.gouv.fr/grist-plugin-api.js"></script>
-  <script src="exports.js?v=18" defer></script>
+  <script src="exports.js?v=19" defer></script>
 </head>
 <body>
   <main class="page">
@@ -39,6 +39,8 @@
           <div class="fr-input-group"><label class="fr-label" for="Libelle">Nom du preset <span class="obligatoire">*</span><span class="fr-hint-text">Usage, sans nom de personne ; 100 caractères au plus. Champ obligatoire.</span></label>
             <input class="fr-input" id="Libelle" name="Libelle" maxlength="100" required aria-describedby="m-Libelle">
             <div class="fr-messages-group" id="m-Libelle" aria-live="polite"></div></div>
+          <div class="fr-input-group"><label class="fr-label" for="Description">Description<span class="fr-hint-text">Affichée aux destinataires sous le bouton de cet annuaire, dans leur widget ; 300 caractères au plus.</span></label>
+            <textarea class="fr-input" id="Description" name="Description" rows="2" maxlength="300"></textarea></div>
         </div>
         <div class="fr-checkbox-group fr-checkbox-group--sm"><input id="Actif" name="Actif" type="checkbox"><label class="fr-label" for="Actif">Actif<span class="fr-hint-text">Décoché : tous ses accès sont suspendus</span></label></div>
         <p id="table" class="mention"></p>

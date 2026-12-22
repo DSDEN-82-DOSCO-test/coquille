@@ -40,7 +40,7 @@ const statut = (r) => (r.Actif ? 'Actif' : 'Désactivé');
 
 // Deux vues : la liste des presets, ou le formulaire d'un preset (choisi = id, NOUVEAU ou null)
 const NOUVEAU = 'nouveau';
-const DEFAUTS = { Libelle: '', Actif: true, D1: true, D2: true, Public: true, Prive: true, Ouverts: true, Fermes: true };
+const DEFAUTS = { Libelle: '', Description: '', Actif: true, D1: true, D2: true, Public: true, Prive: true, Ouverts: true, Fermes: true };
 
 function vue() {
   const edition = choisi !== null;
@@ -94,6 +94,7 @@ function remplir() {
   $('titre').textContent = neuf ? 'Nouveau preset' : (r.Libelle || 'Preset');
   $('enregistrer').textContent = neuf ? 'Créer le preset' : 'Enregistrer';
   form.elements.Libelle.value = r.Libelle || '';
+  form.elements.Description.value = r.Description || '';
   signaler('');
   for (const k of CASES) form.elements[k].checked = r[k] === true;
   // Preset d'avant les sous-options : téléphone et e-mail
@@ -173,7 +174,7 @@ async function enregistrer(ev) {
   const ok = libelle.length > 0 && libelle.length <= 100;
   signaler(ok ? '' : 'Indiquez le nom du preset (100 caractères au plus).');
   if (!ok) { afficher('Nom du preset à corriger.', 'erreur'); form.elements.Libelle.focus(); return; }
-  const valeurs = { Libelle: libelle };
+  const valeurs = { Libelle: libelle, Description: form.elements.Description.value.trim().replace(/\s+/g, ' ').slice(0, 300) };
   for (const k of CASES) valeurs[k] = form.elements[k].checked;
   valeurs.Mairies = form.elements.type.value === 'mairies';
   if (valeurs.Mairies) for (const k of ETAB) valeurs[k] = false;
