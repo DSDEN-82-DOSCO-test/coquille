@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src https://n8n.incubateur.education.gouv.fr; base-uri 'none'; form-action 'none'">
+  <title>Déposer une fiche de signalement d'absentéisme (1er degré)</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../vendor/dsfr/dsfr.min.css?v=1.15.4">
+  <link rel="stylesheet" href="../commun.css?v=3">
+  <link rel="stylesheet" href="depot-fiche.css?v=1">
+  <script src="config.js?v=1" defer></script>
+  <script src="lecture-pdf.js?v=1" defer></script>
+  <script src="depot-fiche.js?v=1" defer></script>
+</head>
+<body>
+  <main class="page">
+    <h1 class="fr-h3">Déposer une fiche de signalement d'absentéisme</h1>
+    <p>Écoles du 1er degré : une fiche PDF par élève et par envoi.</p>
+    <noscript><p class="erreur">Cette page a besoin de JavaScript. Activez-le dans votre navigateur, puis rechargez la page.</p></noscript>
+
+    <div id="succes" class="fr-alert fr-alert--success" tabindex="-1" hidden>
+      <h2 class="fr-alert__title">Fiche transmise</h2>
+      <p id="succes-texte"></p>
+    </div>
+    <p id="suite" class="suite" hidden><button id="autre" class="fr-btn fr-btn--secondary" type="button">Déposer une autre fiche</button></p>
+
+    <form id="depot" novalidate hidden>
+      <div id="groupe" class="fr-upload-group">
+        <label class="fr-label" for="fichier">Fiche de signalement <span class="obligatoire">(obligatoire)</span>
+          <span id="aide" class="fr-hint-text">La fiche PDF remplie à l'écran puis enregistrée, ni imprimée ni scannée. 10 Mo au maximum.</span>
+        </label>
+        <input id="fichier" class="fr-upload" type="file" accept=".pdf,application/pdf" required aria-describedby="aide m-fichier">
+        <div id="m-fichier" class="fr-messages-group" aria-live="polite"></div>
+      </div>
+
+      <section id="recap" aria-labelledby="recap-titre" hidden>
+        <h2 id="recap-titre" class="fr-h6">Vérifiez avant l'envoi</h2>
+        <dl id="fiche" class="fiche"></dl>
+        <div id="a-completer" class="fr-alert fr-alert--warning fr-alert--sm" hidden>
+          <p>Vous pouvez envoyer la fiche telle quelle, ou la compléter puis la choisir à nouveau :</p>
+          <ul id="points"></ul>
+        </div>
+      </section>
+
+      <div class="piege" aria-hidden="true"><label for="site">Ne pas remplir</label><input id="site" type="text" tabindex="-1" autocomplete="off"></div>
+      <button id="envoyer" class="fr-btn" type="submit">Envoyer la fiche</button>
+      <p id="etat" class="etat suite" role="status"></p>
+    </form>
+
+    <p class="mention">La fiche est vérifiée dans votre navigateur. Elle n'est transmise à la DSDEN que lorsque vous cliquez sur «&nbsp;Envoyer la fiche&nbsp;».</p>
+  </main>
+</body>
+</html>
