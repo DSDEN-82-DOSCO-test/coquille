@@ -37,7 +37,7 @@ function etat(texte, classe) {
 
 // Renvoie { fiche, points } ou lève une erreur affichable
 function controler(champs) {
-  if (!Object.keys(champs).length) throw new Error('Cette fiche a été scannée, imprimée ou convertie. Choisissez la fiche PDF remplie à l\'écran puis enregistrée.');
+  if (!Object.keys(champs).length) throw new Error('Cette fiche a été scannée, imprimée ou convertie. Merci de déposer le PDF interactif rempli et enregistré tel quel.');
   if (!REPERES.every((n) => n in champs)) throw new Error('Ce PDF n\'est pas la fiche de signalement du 1er degré.');
   const ecole = propre(champs.ecole), nom = propre(champs.eleve_nom), prenom = propre(champs.eleve_prenom), naissance = dateValide(champs.eleve_date_naissance);
   const manque = [[/\d{7}[A-Z]$/i.test(ecole), 'l\'école'], [/\p{L}/u.test(nom), 'le nom de l\'élève'], [/\p{L}/u.test(prenom), 'le prénom de l\'élève'], [naissance, 'la date de naissance (JJ/MM/AAAA)']].filter((x) => !x[0]).map((x) => x[1]);
