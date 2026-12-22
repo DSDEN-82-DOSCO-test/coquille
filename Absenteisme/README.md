@@ -74,6 +74,7 @@ Après chaque import, n8n fabrique le dossier PDF de l'élève, le rattache à `
 2. Grist : compléter `Parametres` (`Nom_DSDEN`, `Academie`, `Mail_expediteur`, adresse « ne pas répondre » du compte SMTP). « Répondre à » est toujours l'adresse du gestionnaire actif du degré, à défaut `Missions.Mail_fonctionnel`, puis un gestionnaire `Tous` ; sans aucune adresse, rien n'est envoyé. « Dossier suivi par » reprend le premier gestionnaire actif du degré, à défaut du degré `Tous`, ayant un e-mail.
 3. Grist : créer un webhook sur `Signalements`, à la mise à jour, avec `Action` dans « Filtrer les changements dans ces colonnes », vers l'adresse de production du webhook.
 
+- Le PDF reprend la présentation de la fiche de signalement d'origine ; ses cadres grandissent avec le texte. Mise en page : `dossierPdf` dans « Préparer le dossier ». Logo et polices Marianne : `pdf/charte.json`, lu en ligne par « Lire la charte » (adresse à adapter en PROD). S'il est indisponible, rien n'est envoyé et `Action_bilan` l'indique.
 - Objet et texte de l'e-mail : nœud « Rédiger l'e-mail ». L'adresse de relance est `nivsup.html`, dans le même dossier que `Parametres.Url_formulaire`.
 - Renvoyer un dossier : choisir « Renvoyer le dossier » dans `Signalements.Action`. Le PDF est refait avec les données à jour.
 - En TEST (`ENV` dans « Préparer le dossier »), seuls les établissements fictifs listés reçoivent un e-mail. Pour un autre établissement, le PDF est créé mais rien n'est envoyé. En PROD, mettre `ENV` à `PROD`.
