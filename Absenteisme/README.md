@@ -6,6 +6,7 @@ Pages web externes de l'outil de gestion de l'absentéisme et de l'obligation sc
 
 - `grist/structure.json` : création de toutes les tables du document en un appel.
 - `grist/donnees-initiales.json` : lignes de `Parametres`, `Missions` et `Listes_valeurs`. Aucune donnée nominative.
+- `grist/structure-depot-pdf.json` : module facultatif (lot 0), table `Depots_PDF` du dépôt de l'ancien PDF par les écoles.
 
 ## Tables
 
@@ -18,6 +19,7 @@ Pages web externes de l'outil de gestion de l'absentéisme et de l'obligation sc
 | Annuaire_etablissements | établissement | Remplie par le widget Annuaire, aucune saisie |
 | Liens_etablissements | établissement | Jeton du lien « Déposer un nouveau signalement » |
 | Interims | établissement | E-mail de secours en cas d'intérim |
+| Depots_PDF (facultative) | PDF déposé | Journal des dépôts : résultat, rejet, dossier créé, fratrie proposée |
 | Modeles, Listes_valeurs | modèle, valeur | Textes des envois, liens de parenté, motifs de refus |
 | Missions, Gestionnaires | degré, personne | Adresses fonctionnelles, signatures, droits |
 | Parametres, Journal_sauvegardes | document, sauvegarde | Réglages et témoin de sauvegarde |
@@ -33,9 +35,9 @@ Pages web externes de l'outil de gestion de l'absentéisme et de l'obligation sc
 ## Mise en place
 
 1. Créer un document Grist vide, puis ouvrir la console d'API (menu du compte > « Console API »).
-2. `POST /docs/{docId}/tables` : coller `grist/structure.json`.
+2. `POST /docs/{docId}/tables` : coller `grist/structure.json`, puis, pour le dépôt de PDF, `grist/structure-depot-pdf.json` dans un second appel.
 3. `POST /docs/{docId}/tables/{tableId}/records` : coller chaque bloc de `grist/donnees-initiales.json` dans sa table.
-4. Régler « Afficher la colonne » des références : `NumDos` pour `Signalements.Dossier`, `Absences.Dossier`, `Personnes.Dossiers` et `Dossiers.Fratrie` ; `Libelle` pour `Absences.Signalement`.
+4. Régler « Afficher la colonne » des références : `NumDos` pour `Signalements.Dossier`, `Absences.Dossier`, `Personnes.Dossiers`, `Dossiers.Fratrie`, `Depots_PDF.Dossier` et `Depots_PDF.Fratrie_proposee` ; `Libelle` pour `Absences.Signalement`.
 5. Compléter `Parametres` et `Missions`, avec des adresses fonctionnelles uniquement.
 6. Annuaire : dans le document central, créer un preset nommé exactement `etablissements` (1D, 2D, administratif, public, privé, ouverts, téléphone et e-mail, e-mail de gestion), puis un accès au widget pour ce document. Le widget remplit la table `Annuaire_etablissements` déjà créée.
 7. Règles d'accès : voir ci-dessous, avant tout partage du document.
@@ -51,7 +53,7 @@ Pour chaque table, dans cet ordre (première règle vérifiée appliquée) :
 
 | Tables | Condition | Droits |
 |---|---|---|
-| Dossiers, Signalements, Absences, Interims | `user.Gest.Actif and user.Gest.Degre in ["1D", "2D"] and rec.Degre == user.Gest.Degre` | Lire, modifier, créer |
+| Dossiers, Signalements, Absences, Interims, Depots_PDF | `user.Gest.Actif and user.Gest.Degre in ["1D", "2D"] and rec.Degre == user.Gest.Degre` | Lire, modifier, créer |
 | Personnes | `user.Gest.Actif and user.Gest.Degre in ["1D", "2D"] and user.Gest.Degre in rec.Degres` | Lire, modifier, créer |
 | Modeles, Listes_valeurs | `user.Gest.Actif` | Lire, modifier, créer |
 | Annuaire_etablissements, Journal_sauvegardes | `user.Gest.Actif` | Lire |
