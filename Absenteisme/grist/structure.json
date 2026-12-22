@@ -1,0 +1,1521 @@
+{
+ "tables": [
+  {
+   "id": "Journal_sauvegardes",
+   "columns": [
+    {
+     "id": "Date_sauvegarde",
+     "fields": {
+      "type": "DateTime:Europe/Paris",
+      "label": "Date",
+      "untieColIdFromLabel": true,
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true, \"timeFormat\": \"HH:mm\", \"isCustomTimeFormat\": true}"
+     }
+    },
+    {
+     "id": "Resultat",
+     "fields": {
+      "type": "Choice",
+      "label": "Résultat",
+      "untieColIdFromLabel": true,
+      "widgetOptions": "{\"choices\": [\"Réussie\", \"Échec\"]}"
+     }
+    },
+    {
+     "id": "Detail",
+     "fields": {
+      "type": "Text",
+      "label": "Détail",
+      "untieColIdFromLabel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "Parametres",
+   "columns": [
+    {
+     "id": "Code_departement",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "Nom_DSDEN",
+     "fields": {
+      "type": "Text",
+      "label": "Nom de la DSDEN",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Academie",
+     "fields": {
+      "type": "Text",
+      "label": "Académie",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Zone_vacances",
+     "fields": {
+      "type": "Choice",
+      "label": "Zone de vacances",
+      "untieColIdFromLabel": true,
+      "widgetOptions": "{\"choices\": [\"A\", \"B\", \"C\"]}"
+     }
+    },
+    {
+     "id": "Adresse",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "Site_web",
+     "fields": {
+      "type": "Text",
+      "label": "Site web",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Logo",
+     "fields": {
+      "type": "Attachments"
+     }
+    },
+    {
+     "id": "Signataire_nom",
+     "fields": {
+      "type": "Text",
+      "label": "Signataire : prénom et nom",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Signataire_fonction",
+     "fields": {
+      "type": "Text",
+      "label": "Signataire : fonction",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Delegation_signature",
+     "fields": {
+      "type": "Text",
+      "label": "Délégation de signature",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Mail_expediteur",
+     "fields": {
+      "type": "Text",
+      "label": "E-mail expéditeur",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Mail_admin",
+     "fields": {
+      "type": "Text",
+      "label": "E-mail administrateur",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Domaines_mail",
+     "fields": {
+      "type": "Text",
+      "label": "Domaines de messagerie autorisés",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Url_formulaire",
+     "fields": {
+      "type": "Text",
+      "label": "URL du formulaire",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Date_du_jour",
+     "fields": {
+      "type": "Date",
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
+     }
+    },
+    {
+     "id": "Delai_relance",
+     "fields": {
+      "type": "Int",
+      "label": "Délai de relance après avertissement (jours)",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Seuil_absences",
+     "fields": {
+      "type": "Int",
+      "label": "Seuil mensuel de demi-journées",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Seuil_sauvegarde_jours",
+     "fields": {
+      "type": "Int",
+      "label": "Alerte sauvegarde (jours)",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Cle_numeros",
+     "fields": {
+      "type": "Text",
+      "label": "Clé des numéros de dossier (ne jamais modifier)",
+      "untieColIdFromLabel": true,
+      "isFormula": false,
+      "formula": "UUID()",
+      "recalcWhen": 0,
+      "widgetOptions": "{\"textColor\": \"#8A8A8A\"}"
+     }
+    },
+    {
+     "id": "Annee_courante",
+     "fields": {
+      "type": "Text",
+      "label": "Année en cours",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "d = $Date_du_jour or TODAY()\nif not d:\n  return \"\"\nreturn \"RS%02d\" % ((d.year if d.month >= 9 else d.year - 1) % 100)"
+     }
+    },
+    {
+     "id": "Derniere_sauvegarde",
+     "fields": {
+      "type": "DateTime:Europe/Paris",
+      "label": "Dernière sauvegarde réussie",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "r = [x.Date_sauvegarde for x in Journal_sauvegardes.lookupRecords(Resultat=\"Réussie\") if x.Date_sauvegarde]\nreturn max(r) if r else None",
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true, \"timeFormat\": \"HH:mm\", \"isCustomTimeFormat\": true}"
+     }
+    },
+    {
+     "id": "Sauvegarde_en_retard",
+     "fields": {
+      "type": "Bool",
+      "isFormula": true,
+      "formula": "d = $Derniere_sauvegarde\nreturn not d or (($Date_du_jour or TODAY()) - d.date()).days > ($Seuil_sauvegarde_jours or 8)"
+     }
+    }
+   ]
+  },
+  {
+   "id": "Missions",
+   "columns": [
+    {
+     "id": "Degre",
+     "fields": {
+      "type": "Choice",
+      "label": "Degré",
+      "untieColIdFromLabel": true,
+      "widgetOptions": "{\"choices\": [\"1D\", \"2D\"]}"
+     }
+    },
+    {
+     "id": "Libelle",
+     "fields": {
+      "type": "Text",
+      "label": "Libellé",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Mail_fonctionnel",
+     "fields": {
+      "type": "Text",
+      "label": "E-mail fonctionnel",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Copie_cachee",
+     "fields": {
+      "type": "Text",
+      "label": "Copie cachée",
+      "untieColIdFromLabel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "Gestionnaires",
+   "columns": [
+    {
+     "id": "Compte",
+     "fields": {
+      "type": "Text",
+      "label": "Compte Grist",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Degre",
+     "fields": {
+      "type": "Choice",
+      "label": "Degré",
+      "untieColIdFromLabel": true,
+      "widgetOptions": "{\"choices\": [\"1D\", \"2D\", \"Tous\"]}"
+     }
+    },
+    {
+     "id": "Actif",
+     "fields": {
+      "type": "Bool"
+     }
+    },
+    {
+     "id": "Nom",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "Prenom",
+     "fields": {
+      "type": "Text",
+      "label": "Prénom",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Fonction",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "Service",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "Email",
+     "fields": {
+      "type": "Text",
+      "label": "E-mail fonctionnel",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Telephone",
+     "fields": {
+      "type": "Text",
+      "label": "Téléphone",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Signature",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "Image_signature",
+     "fields": {
+      "type": "Attachments",
+      "label": "Image de signature",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Jeton_secours",
+     "fields": {
+      "type": "Text",
+      "label": "Jeton de secours",
+      "untieColIdFromLabel": true,
+      "isFormula": false,
+      "formula": "UUID()",
+      "recalcWhen": 0,
+      "widgetOptions": "{\"textColor\": \"#8A8A8A\"}"
+     }
+    }
+   ]
+  },
+  {
+   "id": "Listes_valeurs",
+   "columns": [
+    {
+     "id": "Liste",
+     "fields": {
+      "type": "Choice",
+      "widgetOptions": "{\"choices\": [\"Lien de parenté\", \"Motif de refus\"]}"
+     }
+    },
+    {
+     "id": "Libelle",
+     "fields": {
+      "type": "Text",
+      "label": "Libellé",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Ordre",
+     "fields": {
+      "type": "Int"
+     }
+    },
+    {
+     "id": "Actif",
+     "fields": {
+      "type": "Bool"
+     }
+    }
+   ]
+  },
+  {
+   "id": "Modeles",
+   "columns": [
+    {
+     "id": "Code",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "Type",
+     "fields": {
+      "type": "Choice",
+      "widgetOptions": "{\"choices\": [\"E-mail\", \"Courrier\", \"PDF\"]}"
+     }
+    },
+    {
+     "id": "Degre",
+     "fields": {
+      "type": "Choice",
+      "label": "Degré",
+      "untieColIdFromLabel": true,
+      "widgetOptions": "{\"choices\": [\"1D\", \"2D\", \"Tous\"]}"
+     }
+    },
+    {
+     "id": "Destinataire",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "Objet",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "Contenu",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "Actif",
+     "fields": {
+      "type": "Bool"
+     }
+    }
+   ]
+  },
+  {
+   "id": "Annuaire_etablissements",
+   "columns": [
+    {
+     "id": "Degre",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "Type_etab",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "Secteur",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "Contrat_prive",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "Etat",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "Commune",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "UAI",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "Sigle",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "Denomination_complementaire",
+     "fields": {
+      "type": "Text",
+      "label": "Dénomination complémentaire",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Nom",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "Nom_court",
+     "fields": {
+      "type": "Text",
+      "label": "Nom court",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Nom_court_commune",
+     "fields": {
+      "type": "Text",
+      "label": "Nom court (avec commune)",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Nom_concatene",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "Circonscription",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "Circonscription_UAI",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "Dispositifs",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "Code_postal",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "Code_INSEE",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "Adresse",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "Telephone",
+     "fields": {
+      "type": "Text",
+      "label": "Téléphone",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Email_etab",
+     "fields": {
+      "type": "Text",
+      "label": "Email établ",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Email_gest",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "Date_ouverture",
+     "fields": {
+      "type": "Date",
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
+     }
+    },
+    {
+     "id": "Date_fermeture",
+     "fields": {
+      "type": "Date",
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
+     }
+    },
+    {
+     "id": "Date_maj",
+     "fields": {
+      "type": "Date",
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
+     }
+    },
+    {
+     "id": "Commentaire",
+     "fields": {
+      "type": "Text"
+     }
+    }
+   ]
+  },
+  {
+   "id": "Liens_etablissements",
+   "columns": [
+    {
+     "id": "UAI",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "Etablissement",
+     "fields": {
+      "type": "Text",
+      "label": "Établissement",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "Annuaire_etablissements.lookupOne(UAI=$UAI).Nom_concatene if $UAI else \"\""
+     }
+    },
+    {
+     "id": "Jeton",
+     "fields": {
+      "type": "Text",
+      "isFormula": false,
+      "formula": "UUID()",
+      "recalcWhen": 0,
+      "widgetOptions": "{\"textColor\": \"#8A8A8A\"}"
+     }
+    },
+    {
+     "id": "Cree_le",
+     "fields": {
+      "type": "Date",
+      "label": "Créé le",
+      "untieColIdFromLabel": true,
+      "isFormula": false,
+      "formula": "TODAY()",
+      "recalcWhen": 0,
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
+     }
+    },
+    {
+     "id": "Lien",
+     "fields": {
+      "type": "Text",
+      "isFormula": true,
+      "formula": "base = (Parametres.lookupOne().Url_formulaire or \"\").strip()\nreturn base + \"?etab=\" + $Jeton if base.startswith(\"https://\") and $Jeton else \"\"",
+      "widgetOptions": "{\"textColor\": \"#8A8A8A\"}"
+     }
+    }
+   ]
+  },
+  {
+   "id": "Interims",
+   "columns": [
+    {
+     "id": "UAI",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "Etablissement",
+     "fields": {
+      "type": "Text",
+      "label": "Établissement",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "Annuaire_etablissements.lookupOne(UAI=$UAI).Nom_concatene if $UAI else \"\""
+     }
+    },
+    {
+     "id": "Degre",
+     "fields": {
+      "type": "Choice",
+      "label": "Degré",
+      "untieColIdFromLabel": true,
+      "isFormula": false,
+      "formula": "e = Annuaire_etablissements.lookupOne(UAI=$UAI) if $UAI else None\nreturn e.Degre if e else value",
+      "recalcWhen": 2,
+      "widgetOptions": "{\"choices\": [\"1D\", \"2D\"]}"
+     }
+    },
+    {
+     "id": "Email_secours",
+     "fields": {
+      "type": "Text",
+      "label": "E-mail de secours",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Actif",
+     "fields": {
+      "type": "Bool"
+     }
+    },
+    {
+     "id": "Commentaire",
+     "fields": {
+      "type": "Text"
+     }
+    }
+   ]
+  },
+  {
+   "id": "Dossiers",
+   "columns": [
+    {
+     "id": "NumDos",
+     "fields": {
+      "type": "Text",
+      "label": "N° de dossier",
+      "untieColIdFromLabel": true,
+      "isFormula": false,
+      "formula": "import hashlib\n# Numéro tiré du rang de la ligne et d'une clé secrète : unique, sans suite devinable\ncle = Parametres.lookupOne().Cle_numeros\nif not cle:\n  return \"\"\nalphabet = \"23456789ABCDEFGHJKMNPQRSTUVWXYZ\"  # sans 0, O, 1, I ni L\nn = $id\nwhile True:\n  g, d = n >> 13, n & 8191\n  for tour in range(4):\n    h = hashlib.sha256((\"%s|%d|%d\" % (cle, tour, d)).encode()).hexdigest()\n    g, d = d, g ^ (int(h[:8], 16) & 8191)\n  n = (g << 13) | d\n  if n < 31 ** 5:\n    break\ncode = \"\"\nfor i in range(5):\n  n, r = divmod(n, 31)\n  code += alphabet[r]\nreturn code",
+      "recalcWhen": 0
+     }
+    },
+    {
+     "id": "Annee",
+     "fields": {
+      "type": "Text",
+      "label": "Année scolaire",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "d = Signalements.lookupOne(Dossier=$id, Niveau=1).Date_signalement\nif not d:\n  return \"\"\nreturn \"RS%02d\" % ((d.year if d.month >= 9 else d.year - 1) % 100)"
+     }
+    },
+    {
+     "id": "Etat_dossier",
+     "fields": {
+      "type": "Text",
+      "label": "État",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "return \"Actif\" if not $Annee or $Annee == Parametres.lookupOne().Annee_courante else \"Archivé\""
+     }
+    },
+    {
+     "id": "Niveau",
+     "fields": {
+      "type": "Int",
+      "isFormula": true,
+      "formula": "r = [s.Niveau for s in Signalements.lookupRecords(Dossier=$id) if s.Decision != \"Refusé\"]\nreturn max(r) if r else 1"
+     }
+    },
+    {
+     "id": "Etape",
+     "fields": {
+      "type": "Text",
+      "label": "Étape",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "r = Signalements.lookupRecords(Dossier=$id, order_by=\"Niveau\")\nreturn r[-1].Etape if r else \"Incomplet\""
+     }
+    },
+    {
+     "id": "UAI",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "Degre",
+     "fields": {
+      "type": "Choice",
+      "label": "Degré",
+      "untieColIdFromLabel": true,
+      "isFormula": false,
+      "formula": "e = Annuaire_etablissements.lookupOne(UAI=$UAI) if $UAI else None\nreturn e.Degre if e else value",
+      "recalcWhen": 2,
+      "widgetOptions": "{\"choices\": [\"1D\", \"2D\"]}"
+     }
+    },
+    {
+     "id": "Etablissement",
+     "fields": {
+      "type": "Text",
+      "label": "Établissement",
+      "untieColIdFromLabel": true,
+      "isFormula": false,
+      "formula": "e = Annuaire_etablissements.lookupOne(UAI=$UAI) if $UAI else None\nreturn e.Nom_concatene if e else value",
+      "recalcWhen": 2
+     }
+    },
+    {
+     "id": "Type_etab",
+     "fields": {
+      "type": "Text",
+      "label": "Type d'établissement",
+      "untieColIdFromLabel": true,
+      "isFormula": false,
+      "formula": "e = Annuaire_etablissements.lookupOne(UAI=$UAI) if $UAI else None\nreturn e.Type_etab if e else value",
+      "recalcWhen": 2
+     }
+    },
+    {
+     "id": "Secteur",
+     "fields": {
+      "type": "Text",
+      "isFormula": false,
+      "formula": "e = Annuaire_etablissements.lookupOne(UAI=$UAI) if $UAI else None\nreturn e.Secteur if e else value",
+      "recalcWhen": 2
+     }
+    },
+    {
+     "id": "Circonscription",
+     "fields": {
+      "type": "Text",
+      "isFormula": false,
+      "formula": "e = Annuaire_etablissements.lookupOne(UAI=$UAI) if $UAI else None\nreturn e.Circonscription if e else value",
+      "recalcWhen": 2
+     }
+    },
+    {
+     "id": "Nom",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "Prenom",
+     "fields": {
+      "type": "Text",
+      "label": "Prénom",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Date_naissance",
+     "fields": {
+      "type": "Date",
+      "label": "Date de naissance",
+      "untieColIdFromLabel": true,
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
+     }
+    },
+    {
+     "id": "Genre",
+     "fields": {
+      "type": "Choice",
+      "widgetOptions": "{\"choices\": [\"Féminin\", \"Masculin\"]}"
+     }
+    },
+    {
+     "id": "Classe",
+     "fields": {
+      "type": "Choice",
+      "widgetOptions": "{\"choices\": [\"TPS\", \"PS\", \"MS\", \"GS\", \"CP\", \"CE1\", \"CE2\", \"CM1\", \"CM2\", \"6e\", \"5e\", \"4e\", \"3e\", \"2de\", \"1re\", \"Tle\", \"CAP 1\", \"CAP 2\", \"ULIS\", \"UPE2A\", \"Autre\"]}"
+     }
+    },
+    {
+     "id": "INE",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "INE_verifie",
+     "fields": {
+      "type": "Bool",
+      "label": "INE vérifié",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "INE_valide",
+     "fields": {
+      "type": "Bool",
+      "isFormula": true,
+      "formula": "import re\nreturn bool(re.match(r\"^([0-9]{9}[A-Z]{2}|[0-9]{10}[A-Z])$\", $INE or \"\"))"
+     }
+    },
+    {
+     "id": "Cle_identite",
+     "fields": {
+      "type": "Text",
+      "label": "Clé d'identité",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "import re, unicodedata\ndef norm(v):\n  v = (v or \"\").replace(\"œ\", \"oe\").replace(\"Œ\", \"OE\").replace(\"æ\", \"ae\").replace(\"Æ\", \"AE\")\n  return re.sub(\"[^A-Z]\", \"\", unicodedata.normalize(\"NFKD\", v).encode(\"ascii\", \"ignore\").decode().upper())\n# Nom et prénom triés : une inversion donne la même clé\nnoms = sorted([norm($Nom), norm($Prenom)])\nreturn \"|\".join(noms + [$Date_naissance.isoformat()]) if all(noms) and $Date_naissance else \"\"",
+      "widgetOptions": "{\"textColor\": \"#8A8A8A\"}"
+     }
+    },
+    {
+     "id": "Alerte_INE",
+     "fields": {
+      "type": "Text",
+      "label": "Alerte INE",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "if not $INE_valide or not $Cle_identite:\n  return \"\"\nautres = [d for d in Dossiers.lookupRecords(INE=$INE) if d.id != $id and d.Cle_identite and d.Cle_identite != $Cle_identite]\n# Aucun détail sur un dossier de l'autre degré\nnums = [d.NumDos for d in autres if d.Degre == $Degre]\nreturn (\"INE déjà utilisé pour une autre identité\" + (\" : \" + \", \".join(nums) if nums else \"\")) if autres else \"\""
+     }
+    },
+    {
+     "id": "Doublons_probables",
+     "fields": {
+      "type": "Text",
+      "label": "Doublons probables",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "r = list(Dossiers.lookupRecords(Cle_identite=$Cle_identite)) if $Cle_identite else []\nr += list(Dossiers.lookupRecords(INE=$INE)) if $INE_valide else []\nreturn \", \".join(sorted({d.NumDos for d in r if d.id != $id and d.Annee == $Annee and d.Degre == $Degre}))"
+     }
+    },
+    {
+     "id": "Fratrie",
+     "fields": {
+      "type": "RefList:Dossiers",
+      "isFormula": true,
+      "formula": "r = set()\nfor p in Personnes.lookupRecords(Dossiers=CONTAINS($id), Categorie=\"Responsable légal\"):\n  r |= {d.id for d in p.Dossiers if d.id != $id and d.Annee == $Annee and d.Degre == $Degre}\nreturn sorted(r)"
+     }
+    },
+    {
+     "id": "Age",
+     "fields": {
+      "type": "Int",
+      "label": "Âge",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "d = Parametres.lookupOne().Date_du_jour or TODAY()\nn = $Date_naissance\nreturn d.year - n.year - ((d.month, d.day) < (n.month, n.day)) if n else None"
+     }
+    },
+    {
+     "id": "Hors_instruction",
+     "fields": {
+      "type": "Bool",
+      "label": "Hors instruction obligatoire",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "# Âge au dernier jour de la période d'absences signalée\nr = [a.Fin_periode for a in Absences.lookupRecords(Dossier=$id) if a.Fin_periode]\nn = $Date_naissance\nif not r or not n:\n  return False\nd = max(r)\nreturn d.year - n.year - ((d.month, d.day) < (n.month, n.day)) >= 16"
+     }
+    },
+    {
+     "id": "Total_demi_journees",
+     "fields": {
+      "type": "Int",
+      "label": "Total demi-journées",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "r = sorted(Absences.lookupRecords(Dossier=$id), key=lambda a: a.Niveau or 0)\nreturn r[-1].Total if r else 0"
+     }
+    },
+    {
+     "id": "Blocages",
+     "fields": {
+      "type": "Text",
+      "label": "Blocages avant avertissement",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "b = []\nif not Annuaire_etablissements.lookupOne(UAI=$UAI):\n  b.append(\"établissement inconnu\")\nif not $INE:\n  b.append(\"INE manquant\")\nelif not $INE_valide:\n  b.append(\"INE au mauvais format\")\nelif not $INE_verifie:\n  b.append(\"INE à vérifier\")\nif $Alerte_INE:\n  b.append(\"incohérence d'INE à arbitrer\")\np = Personnes.lookupRecords(Dossiers=CONTAINS($id))\nrl = [x for x in p if x.Categorie == \"Responsable légal\"]\nif not any(x.Adresse_complete for x in rl):\n  b.append(\"aucun responsable légal avec adresse complète\")\nif not any(x.Vit_a_cette_adresse for x in p):\n  b.append(\"lieu de vie de l'élève non indiqué\")\nreturn \", \".join(b)"
+     }
+    },
+    {
+     "id": "Dossier_PDF",
+     "fields": {
+      "type": "Attachments",
+      "label": "Dossier PDF (versions)",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Maj_le",
+     "fields": {
+      "type": "DateTime:Europe/Paris",
+      "label": "Mis à jour le",
+      "untieColIdFromLabel": true,
+      "isFormula": false,
+      "formula": "NOW()",
+      "recalcWhen": 2,
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true, \"timeFormat\": \"HH:mm\", \"isCustomTimeFormat\": true}"
+     }
+    }
+   ]
+  },
+  {
+   "id": "Signalements",
+   "columns": [
+    {
+     "id": "Dossier",
+     "fields": {
+      "type": "Ref:Dossiers"
+     }
+    },
+    {
+     "id": "Niveau",
+     "fields": {
+      "type": "Int"
+     }
+    },
+    {
+     "id": "Degre",
+     "fields": {
+      "type": "Text",
+      "label": "Degré",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "$Dossier.Degre"
+     }
+    },
+    {
+     "id": "Libelle",
+     "fields": {
+      "type": "Text",
+      "label": "Libellé",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "\"%s - niveau %s\" % ($Dossier.NumDos, $Niveau) if $Dossier else \"\""
+     }
+    },
+    {
+     "id": "Date_signalement",
+     "fields": {
+      "type": "Date",
+      "label": "Date du signalement",
+      "untieColIdFromLabel": true,
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
+     }
+    },
+    {
+     "id": "Origine",
+     "fields": {
+      "type": "Choice",
+      "widgetOptions": "{\"choices\": [\"Formulaire web\", \"PDF déposé\", \"Saisie gestionnaire\"]}"
+     }
+    },
+    {
+     "id": "Signataire",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "Informations",
+     "fields": {
+      "type": "Text",
+      "label": "Informations complémentaires",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Contractualisation",
+     "fields": {
+      "type": "Attachments",
+      "label": "Fiche de contractualisation signée",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Decision",
+     "fields": {
+      "type": "Choice",
+      "label": "Décision",
+      "untieColIdFromLabel": true,
+      "isFormula": false,
+      "formula": "\"En attente\"",
+      "recalcWhen": 0,
+      "widgetOptions": "{\"choices\": [\"En attente\", \"Accepté\", \"Refusé\"]}"
+     }
+    },
+    {
+     "id": "Motif_refus",
+     "fields": {
+      "type": "Text",
+      "label": "Motif du refus",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Date_decision",
+     "fields": {
+      "type": "Date",
+      "label": "Date de la décision",
+      "untieColIdFromLabel": true,
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
+     }
+    },
+    {
+     "id": "Courrier",
+     "fields": {
+      "type": "Attachments"
+     }
+    },
+    {
+     "id": "Date_envoi",
+     "fields": {
+      "type": "Date",
+      "label": "Date d'envoi du courrier",
+      "untieColIdFromLabel": true,
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
+     }
+    },
+    {
+     "id": "Etape",
+     "fields": {
+      "type": "Text",
+      "label": "Étape",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "if $Decision == \"Refusé\":\n  return \"Refusé\"\nif $Date_envoi:\n  return \"Courrier envoyé\"\nreturn \"Courrier à envoyer\" if $Decision == \"Accepté\" else \"À traiter\""
+     }
+    },
+    {
+     "id": "Delai_traitement",
+     "fields": {
+      "type": "Int",
+      "label": "Délai de traitement (jours)",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "return ($Date_envoi - $Date_signalement).days if $Date_envoi and $Date_signalement else None"
+     }
+    },
+    {
+     "id": "Date_relance",
+     "fields": {
+      "type": "Date",
+      "label": "Relance à partir du",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "# Date théorique : le report au jour ouvré et après les vacances est fait à l'envoi\nif $Niveau != 1 or not $Date_envoi or $Decision == \"Refusé\":\n  return None\nreturn DATEADD($Date_envoi, days=Parametres.lookupOne().Delai_relance or 15)",
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
+     }
+    },
+    {
+     "id": "Controle",
+     "fields": {
+      "type": "Text",
+      "label": "Contrôle",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "b = []\nif len(Signalements.lookupRecords(Dossier=$Dossier, Niveau=$Niveau)) > 1:\n  b.append(\"niveau déjà signalé\")\nif $Decision == \"Refusé\" and not ($Motif_refus or \"\").strip():\n  b.append(\"motif de refus manquant\")\nif $Date_envoi and $Date_signalement and $Date_envoi < $Date_signalement:\n  b.append(\"envoi antérieur au signalement\")\nif $Date_envoi and $Decision != \"Accepté\":\n  b.append(\"courrier daté sans acceptation\")\nif $Niveau == 1 and $Decision == \"Accepté\" and $Dossier.Blocages:\n  b.append($Dossier.Blocages)\nreturn \", \".join(b)"
+     }
+    },
+    {
+     "id": "Action",
+     "fields": {
+      "type": "Choice",
+      "label": "Action demandée",
+      "untieColIdFromLabel": true,
+      "widgetOptions": "{\"choices\": [\"Générer le courrier\", \"Notifier l'envoi\", \"Notifier le refus\", \"Renvoyer le dossier\"]}"
+     }
+    },
+    {
+     "id": "Action_bilan",
+     "fields": {
+      "type": "Text",
+      "label": "Bilan de la dernière action",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Recepisse_le",
+     "fields": {
+      "type": "DateTime:Europe/Paris",
+      "label": "Récépissé envoyé le",
+      "untieColIdFromLabel": true,
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true, \"timeFormat\": \"HH:mm\", \"isCustomTimeFormat\": true}"
+     }
+    },
+    {
+     "id": "Notif_etab_le",
+     "fields": {
+      "type": "DateTime:Europe/Paris",
+      "label": "Établissement notifié le",
+      "untieColIdFromLabel": true,
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true, \"timeFormat\": \"HH:mm\", \"isCustomTimeFormat\": true}"
+     }
+    },
+    {
+     "id": "Notif_RL_le",
+     "fields": {
+      "type": "DateTime:Europe/Paris",
+      "label": "Responsables légaux notifiés le",
+      "untieColIdFromLabel": true,
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true, \"timeFormat\": \"HH:mm\", \"isCustomTimeFormat\": true}"
+     }
+    }
+   ]
+  },
+  {
+   "id": "Absences",
+   "columns": [
+    {
+     "id": "Signalement",
+     "fields": {
+      "type": "Ref:Signalements"
+     }
+    },
+    {
+     "id": "Dossier",
+     "fields": {
+      "type": "Ref:Dossiers",
+      "isFormula": true,
+      "formula": "$Signalement.Dossier"
+     }
+    },
+    {
+     "id": "Niveau",
+     "fields": {
+      "type": "Int",
+      "isFormula": true,
+      "formula": "$Signalement.Niveau"
+     }
+    },
+    {
+     "id": "Degre",
+     "fields": {
+      "type": "Text",
+      "label": "Degré",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "$Dossier.Degre"
+     }
+    },
+    {
+     "id": "Sept",
+     "fields": {
+      "type": "Int",
+      "label": "Sept.",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Oct",
+     "fields": {
+      "type": "Int",
+      "label": "Oct.",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Nov",
+     "fields": {
+      "type": "Int",
+      "label": "Nov.",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Dec",
+     "fields": {
+      "type": "Int",
+      "label": "Déc.",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Janv",
+     "fields": {
+      "type": "Int",
+      "label": "Janv.",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Fevr",
+     "fields": {
+      "type": "Int",
+      "label": "Févr.",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Mars",
+     "fields": {
+      "type": "Int",
+      "label": "Mars",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Avr",
+     "fields": {
+      "type": "Int",
+      "label": "Avr.",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Mai",
+     "fields": {
+      "type": "Int",
+      "label": "Mai",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Juin",
+     "fields": {
+      "type": "Int",
+      "label": "Juin",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Juil",
+     "fields": {
+      "type": "Int",
+      "label": "Juil.",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Total",
+     "fields": {
+      "type": "Int",
+      "isFormula": true,
+      "formula": "return sum(v or 0 for v in [$Sept, $Oct, $Nov, $Dec, $Janv, $Fevr, $Mars, $Avr, $Mai, $Juin, $Juil])"
+     }
+    },
+    {
+     "id": "Justifiees_frequentes",
+     "fields": {
+      "type": "Bool",
+      "label": "Absences justifiées fréquentes",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Nb_justifiees",
+     "fields": {
+      "type": "Int",
+      "label": "Nombre d'absences justifiées",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Seuil_atteint",
+     "fields": {
+      "type": "Bool",
+      "label": "Seuil atteint",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "s = Parametres.lookupOne().Seuil_absences or 4\nreturn any((v or 0) >= s for v in [$Sept, $Oct, $Nov, $Dec, $Janv, $Fevr, $Mars, $Avr, $Mai, $Juin, $Juil])"
+     }
+    },
+    {
+     "id": "Fin_periode",
+     "fields": {
+      "type": "Date",
+      "label": "Fin de la période",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "# Dernier jour du dernier mois comportant des absences\nimport calendar, datetime\nv = [$Sept, $Oct, $Nov, $Dec, $Janv, $Fevr, $Mars, $Avr, $Mai, $Juin, $Juil]\nrs = $Dossier.Annee\nif not rs or not any(v):\n  return None\ni = max(k for k, x in enumerate(v) if x)\nannee = 2000 + int(rs[2:]) + (1 if i >= 4 else 0)\nmois = i + 9 if i < 4 else i - 3\nreturn datetime.date(annee, mois, calendar.monthrange(annee, mois)[1])",
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
+     }
+    },
+    {
+     "id": "Saisie_valide",
+     "fields": {
+      "type": "Bool",
+      "label": "Saisie valide",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "return all(v is None or 0 <= v <= 62 for v in [$Sept, $Oct, $Nov, $Dec, $Janv, $Fevr, $Mars, $Avr, $Mai, $Juin, $Juil])"
+     }
+    }
+   ]
+  },
+  {
+   "id": "Personnes",
+   "columns": [
+    {
+     "id": "Dossiers",
+     "fields": {
+      "type": "RefList:Dossiers"
+     }
+    },
+    {
+     "id": "Degres",
+     "fields": {
+      "type": "ChoiceList",
+      "label": "Degrés",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "sorted({d.Degre for d in $Dossiers if d.Degre})",
+      "widgetOptions": "{\"choices\": [\"1D\", \"2D\"]}"
+     }
+    },
+    {
+     "id": "Categorie",
+     "fields": {
+      "type": "Choice",
+      "label": "Catégorie",
+      "untieColIdFromLabel": true,
+      "widgetOptions": "{\"choices\": [\"Responsable légal\", \"Personne en charge\"]}"
+     }
+    },
+    {
+     "id": "Role",
+     "fields": {
+      "type": "Choice",
+      "label": "Rôle ou type",
+      "untieColIdFromLabel": true,
+      "widgetOptions": "{\"choices\": [\"Responsable légal 1\", \"Responsable légal 2\", \"Tuteur·Tutrice\", \"Famille d'accueil\", \"Autre membre de la famille\"]}"
+     }
+    },
+    {
+     "id": "Lien_parente",
+     "fields": {
+      "type": "Text",
+      "label": "Lien de parenté",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Titre",
+     "fields": {
+      "type": "Choice",
+      "widgetOptions": "{\"choices\": [\"Madame\", \"Monsieur\"]}"
+     }
+    },
+    {
+     "id": "Nom",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "Prenom",
+     "fields": {
+      "type": "Text",
+      "label": "Prénom",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Adresse",
+     "fields": {
+      "type": "Text"
+     }
+    },
+    {
+     "id": "Code_postal",
+     "fields": {
+      "type": "Text",
+      "label": "Code postal",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Commune",
+     "fields": {
+      "type": "Text",
+      "label": "Commune de résidence",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Code_INSEE",
+     "fields": {
+      "type": "Text",
+      "label": "Code INSEE",
+      "untieColIdFromLabel": true,
+      "widgetOptions": "{\"textColor\": \"#8A8A8A\"}"
+     }
+    },
+    {
+     "id": "Commune_hors_liste",
+     "fields": {
+      "type": "Bool",
+      "label": "Commune hors liste",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Telephone",
+     "fields": {
+      "type": "Text",
+      "label": "Téléphone",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Email",
+     "fields": {
+      "type": "Text",
+      "label": "E-mail",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Vit_a_cette_adresse",
+     "fields": {
+      "type": "Bool",
+      "label": "L'élève vit à cette adresse",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Adresse_complete",
+     "fields": {
+      "type": "Bool",
+      "label": "Adresse complète",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "return bool($Nom and $Adresse and $Code_postal and $Commune)"
+     }
+    },
+    {
+     "id": "Bloc_adresse",
+     "fields": {
+      "type": "Text",
+      "label": "Bloc adresse",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "titre = {\"Madame\": \"Mme\", \"Monsieur\": \"M.\"}.get($Titre, \"\")\nl = [\" \".join(x for x in [titre, $Nom, $Prenom] if x), $Adresse, \" \".join(x for x in [$Code_postal, $Commune] if x)]\nreturn \"\\n\".join(x for x in l if x)"
+     }
+    }
+   ]
+  }
+ ]
+}
