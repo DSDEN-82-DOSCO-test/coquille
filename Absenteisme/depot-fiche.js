@@ -52,6 +52,9 @@ function controler(champs) {
   if (!total) points.push('aucune demi-journée d\'absence n\'est indiquée');
   if (lisibles.length < absences.length) points.push('un nombre de demi-journées d\'absence est illisible');
   if (!signale || signale > new Date()) points.push('la date du signalement est absente ou incorrecte');
+  // INE facultatif : s'il est vide, le gestionnaire le complète
+  const ine = propre(champs['Zone de texte 1']).replace(/[\s-]/g, '').toUpperCase();
+  if (ine && !/^(\d{9}[A-Z]{2}|\d{10}[A-Z])$/.test(ine)) points.push('l\'INE n\'a pas le bon format (11 caractères : 9 chiffres et 2 lettres, ou 10 chiffres et 1 lettre)');
   if (!propre(champs.eleve_classe)) points.push('la classe n\'est pas indiquée');
   if (!propre(champs.resp_legal_1_nom)) points.push('le responsable légal 1 n\'est pas indiqué');
   else if (!/\b\d{5}\b/.test(propre(champs.resp_legal_1_adresse))) points.push('l\'adresse du responsable légal 1 est incomplète');

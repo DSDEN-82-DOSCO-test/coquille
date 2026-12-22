@@ -58,6 +58,7 @@ L'école dépose la fiche PDF remplie à l'écran sur `depot-fiche.html`, sans i
 - La page n'envoie qu'un fichier à la fois, sous un nom neutre. n8n accepte 60 dépôts par heure au plus, et ne renvoie aucune information sur les dossiers existants.
 - Rejetés, avec un motif : fiche scannée ou imprimée, autre PDF, PDF protégé, fichier de plus de 10 Mo, plusieurs fichiers, école, nom, prénom ou date de naissance manquants.
 - « Doublon probable » : fichier déjà importé, ou élève ayant déjà un dossier dans l'année. Rien n'est créé.
+- INE : repris s'il est pré-rempli par l'école et au bon format, sinon complété par le gestionnaire.
 - `Remarques` : ce que le gestionnaire doit compléter ou vérifier dans le dossier créé.
 - Relancer une ligne : remettre `Resultat` à « À traiter ».
 - Seul le niveau 1 est importé.
