@@ -7,6 +7,7 @@ Pages web externes de l'outil de gestion de l'absentéisme et de l'obligation sc
 - `grist/structure.json` : création de toutes les tables du document en un appel.
 - `grist/donnees-initiales.json` : lignes de `Parametres`, `Missions` et `Listes_valeurs`. Aucune donnée nominative.
 - `grist/structure-depot-pdf.json` : module facultatif (lot 0), table `Depots_PDF` du dépôt de l'ancien PDF par les écoles.
+- `n8n/import-pdf.json` : lecture des PDF déposés et création des dossiers (lot 0).
 
 ## Tables
 
@@ -19,7 +20,7 @@ Pages web externes de l'outil de gestion de l'absentéisme et de l'obligation sc
 | Annuaire_etablissements | établissement | Remplie par le widget Annuaire, aucune saisie |
 | Liens_etablissements | établissement | Jeton du lien « Déposer un nouveau signalement » |
 | Interims | établissement | E-mail de secours en cas d'intérim |
-| Depots_PDF (facultative) | PDF déposé | Journal des dépôts : résultat, rejet, dossier créé, fratrie proposée |
+| Depots_PDF (facultative) | PDF déposé | Journal des dépôts : résultat, rejet, points à vérifier, dossier créé, fratrie proposée |
 | Modeles, Listes_valeurs | modèle, valeur | Textes des envois, liens de parenté, motifs de refus |
 | Missions, Gestionnaires | degré, personne | Adresses fonctionnelles, signatures, droits |
 | Parametres, Journal_sauvegardes | document, sauvegarde | Réglages et témoin de sauvegarde |
@@ -41,6 +42,22 @@ Pages web externes de l'outil de gestion de l'absentéisme et de l'obligation sc
 5. Compléter `Parametres` et `Missions`, avec des adresses fonctionnelles uniquement.
 6. Annuaire : dans le document central, créer un preset nommé exactement `etablissements` (1D, 2D, administratif, public, privé, ouverts, téléphone et e-mail, e-mail de gestion), puis un accès au widget pour ce document. Le widget remplit la table `Annuaire_etablissements` déjà créée.
 7. Règles d'accès : voir ci-dessous, avant tout partage du document.
+
+## Dépôt des PDF (lot 0, 1er degré)
+
+L'école dépose la fiche PDF remplie à l'écran, n8n la lit et crée le dossier, son signalement de niveau 1, les absences et les responsables légaux. Le résultat est écrit dans `Depots_PDF`.
+
+1. Comptes de service Grist : un compte Lecteur et un compte Éditeur, réservés à ce document. Le document leur est partagé, et chacun a sa ligne dans `Gestionnaires` (degré `Tous`, actif).
+2. n8n : importer `n8n/import-pdf.json`, renseigner l'identifiant du document dans « Extraire ids » et un UUID comme chemin du webhook. Créer deux identifiants « Header Auth » (`Authorization` : `Bearer <clé>`), limités au domaine de Grist : lecture pour les nœuds « Lire » et « Télécharger », écriture pour les nœuds « Créer » et « Marquer ».
+3. Grist : dans les réglages du document, créer un webhook sur `Depots_PDF`, à l'ajout et à la mise à jour, colonne surveillée `Resultat`, vers l'adresse de production du webhook n8n.
+4. Grist : créer un formulaire sur `Depots_PDF` avec le seul champ `Fichier`, obligatoire, puis le publier.
+
+- Rejetés, avec un motif : fiche scannée ou imprimée, autre PDF, PDF protégé, fichier de plus de 10 Mo, plusieurs fichiers, école, nom, prénom ou date de naissance manquants.
+- « Doublon probable » : fichier déjà importé, ou élève ayant déjà un dossier dans l'année. Rien n'est créé.
+- `Remarques` : ce que le gestionnaire doit compléter ou vérifier dans le dossier créé.
+- Relancer une ligne : remettre `Resultat` à « À traiter ».
+- Seul le niveau 1 est importé.
+- n8n n'enregistre aucune exécution de ce workflow, qui contiendrait des données d'élèves.
 
 ## Règles d'accès
 

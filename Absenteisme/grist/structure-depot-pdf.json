@@ -49,6 +49,14 @@
      }
     },
     {
+     "id": "Remarques",
+     "fields": {
+      "type": "Text",
+      "label": "Points à vérifier",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
      "id": "Empreinte",
      "fields": {
       "type": "Text",
