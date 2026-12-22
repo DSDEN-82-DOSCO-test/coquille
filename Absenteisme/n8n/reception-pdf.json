@@ -1,0 +1,445 @@
+{
+  "name": "Absentéisme - Réception des PDF",
+  "nodes": [
+    {
+      "name": "Réception de la fiche",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "A_REMPLACER_PAR_UN_UUID",
+        "responseMode": "responseNode",
+        "options": {
+          "ignoreBots": true,
+          "allowedOrigins": "https://dsden-82-dosco-test.github.io"
+        }
+      }
+    },
+    {
+      "name": "Contrôler le fichier",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Un seul fichier PDF de 10 Mo au plus ; « site » est un champ leurre, toujours vide\nconst DOC = 'https://grist.numerique.gouv.fr/api/docs/ID_DOCUMENT_ABSENTEISME';\nconst recu = $input.first(), noms = Object.keys(recu.binary || {});\nlet ok = noms.length === 1 && noms[0] === 'fiche' && !recu.json.body?.site;\nif (ok) {\n  const b = await this.helpers.getBinaryDataBuffer(0, 'fiche');\n  ok = b.length <= 10 * 1024 * 1024 && b.subarray(0, 1024).toString('latin1').includes('%PDF-');\n}\nif (!ok) return [{ json: { ok, doc: DOC } }];\n// Nom et type imposés, jamais ceux de l'expéditeur\nreturn [{ json: { ok, doc: DOC }, binary: { fiche: { ...recu.binary.fiche, fileName: 'fiche.pdf', fileExtension: 'pdf', mimeType: 'application/pdf' } } }];\n"
+      }
+    },
+    {
+      "name": "Fichier valide ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Lire derniers dépôts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Contrôler le fichier').first().json.doc }}/tables/Depots_PDF/records?sort=-Depose_le&limit=60",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Grist · Absentéisme TEST · Lecture"
+        }
+      }
+    },
+    {
+      "name": "Limiter les envois",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// 60 dépôts par heure au plus, toutes écoles confondues\nconst heure = Date.now() / 1000 - 3600;\nconst recents = ($input.first().json.records || []).filter((r) => r.fields.Depose_le > heure).length;\nreturn [{ json: { ok: recents < 60 }, binary: $('Contrôler le fichier').first().binary }];\n"
+      }
+    },
+    {
+      "name": "Sous la limite ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Enregistrer le fichier",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Contrôler le fichier').first().json.doc }}/attachments",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 40000,
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "upload",
+              "inputDataFieldName": "fiche"
+            }
+          ]
+        }
+      },
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Grist · Absentéisme TEST · Ecriture"
+        }
+      }
+    },
+    {
+      "name": "Créer dépôt",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Contrôler le fichier').first().json.doc }}/tables/Depots_PDF/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ records: [{ fields: { Fichier: ['L', Number($json.body[0])], Origine: 'Mini-formulaire' } }] }) }}"
+      },
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Grist · Absentéisme TEST · Ecriture"
+        }
+      }
+    },
+    {
+      "name": "Fiche reçue",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1760,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true }) }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Fichier refusé",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        660,
+        240
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false }) }}",
+        "options": {
+          "responseCode": 400,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Trop d'envois",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1320,
+        240
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false }) }}",
+        "options": {
+          "responseCode": 429,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Service indisponible",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1760,
+        240
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false }) }}",
+        "options": {
+          "responseCode": 503,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Réception de la fiche": {
+      "main": [
+        [
+          {
+            "node": "Contrôler le fichier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contrôler le fichier": {
+      "main": [
+        [
+          {
+            "node": "Fichier valide ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fichier valide ?": {
+      "main": [
+        [
+          {
+            "node": "Lire derniers dépôts",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fichier refusé",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire derniers dépôts": {
+      "main": [
+        [
+          {
+            "node": "Limiter les envois",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Service indisponible",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limiter les envois": {
+      "main": [
+        [
+          {
+            "node": "Sous la limite ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sous la limite ?": {
+      "main": [
+        [
+          {
+            "node": "Enregistrer le fichier",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Trop d'envois",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enregistrer le fichier": {
+      "main": [
+        [
+          {
+            "node": "Créer dépôt",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Service indisponible",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Créer dépôt": {
+      "main": [
+        [
+          {
+            "node": "Fiche reçue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Service indisponible",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "Europe/Paris",
+    "executionTimeout": 120,
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "executionOrder": "v1"
+  }
+}

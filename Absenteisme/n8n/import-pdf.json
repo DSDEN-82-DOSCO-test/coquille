@@ -324,7 +324,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ records: [{ fields: $json.dossier }] }) }}"
+        "jsonBody": "={{ JSON.stringify({ records: [{ fields: { ...$json.dossier, Degre: '1D' } }] }) }}"
       },
       "credentials": {
         "httpHeaderAuth": {
