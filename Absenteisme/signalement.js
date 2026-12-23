@@ -251,10 +251,10 @@ function blocPersonne(x, i) {
     champ(p + 'titre', 'Titre', { choix: ['Madame', 'Monsieur'] }),
     champ(p + 'nom', 'Nom', { forme: enCapitales }), champ(p + 'prenom', 'Prénom', { forme: enPrenom }),
     rl && coche(p + 'etranger', 'Vit à l\'étranger', () => refaire('etranger'), false),
-    ferme && h('p', { class: 'mention large' }, 'Adresse non demandée. Aucun courrier postal n\'est envoyé à ce responsable : son e-mail est obligatoire.'),
+    ferme && h('p', { class: 'mention large' }, 'Adresse et téléphone non demandés. Aucun courrier postal n\'est envoyé à ce responsable : son e-mail est obligatoire.'),
     rl && x !== premier && !ferme && !premier.etranger && h('div', { class: 'actions large' }, h('button', { type: 'button', class: 'fr-btn fr-btn--tertiary fr-btn--sm', onclick: () => { for (const k of ['adresse', 'cp', 'commune', 'insee', 'codes']) x[k] = premier[k]; afficherPersonnes(); $(idDe(p + 'adresse')).focus(); } }, 'Reprendre l\'adresse du responsable légal 1')),
     champ(p + 'adresse', 'Adresse', { classe: 'large', max: 300, ferme }), commune, cp,
-    champ(p + 'tel', 'Téléphone', { type: 'tel', facultatif: true, max: 30, forme: enTel, aide: ferme ? 'Avec l\'indicatif du pays' : '10 chiffres' }), champ(p + 'mail', 'E-mail', { type: 'email', facultatif: !ferme, max: 254, aide: 'Par exemple nom@exemple.fr' }),
+    champ(p + 'tel', 'Téléphone', { type: 'tel', facultatif: true, max: 30, forme: enTel, ferme, aide: '10 chiffres' }), champ(p + 'mail', 'E-mail', { type: 'email', facultatif: !ferme, max: 254, aide: 'Par exemple nom@exemple.fr' }),
     coche(p + 'vit', 'L\'élève vit à cette adresse', null, ferme),
     x !== premier && boutonRetirer('Retirer : ' + titre.toLowerCase(), () => { S.personnes.splice(i, 1); afficherPersonnes(); $('ajout-' + x.cat).focus(); })));
 }

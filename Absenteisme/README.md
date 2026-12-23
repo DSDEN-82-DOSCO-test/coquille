@@ -77,8 +77,8 @@ L'établissement remplit `signalement.html` en cinq étapes, sans identifiant : 
 - Règles de saisie : `controles.js`, repris tel quel dans le nœud « Valider ». Modifier les deux ensemble.
 - Lien personnel : créé au premier signalement de l'établissement (`Liens_etablissements`), rappelé dans le récépissé. Il présélectionne l'établissement, sans autre donnée. Pour le révoquer, supprimer sa ligne : un nouveau lien est créé au signalement suivant.
 - Communes : suggestions de geo.api.gouv.fr, qui ne reçoit que le nom tapé et le code du département (`Parametres.Code_departement`). Celles du département viennent d'abord, puis les plus proches de l'établissement. n8n vérifie le code INSEE ; sinon `Personnes.Commune_hors_liste` est cochée.
-- Responsable légal à l'étranger : ni adresse ni courrier postal, e-mail obligatoire (`Personnes.Vit_a_l_etranger`). Lien de parenté « Autre » : la précision est enregistrée à la suite, « Autre : cousine ».
-- Téléphone : 10 chiffres, enregistrés sous la forme `05 00 00 00 00` ; à l'étranger, numéro avec indicatif du pays.
+- Responsable légal à l'étranger : ni adresse, ni téléphone, ni courrier postal, e-mail obligatoire (`Personnes.Vit_a_l_etranger`). Lien de parenté « Autre » : la précision est enregistrée à la suite, « Autre : cousine ».
+- Téléphone : 10 chiffres, enregistrés sous la forme `05 00 00 00 00`.
 - Limites : 8 élèves par envoi, 40 par établissement et 300 au total par jour. Un second envoi identique dans la journée ne crée rien.
 - La page n'affiche jamais de numéro de dossier ni l'existence d'un dossier : tout passe par la boîte de l'établissement. Un élève déjà suivi dans l'année apparaît dans `Dossiers.Doublons_probables`.
 - Si une écriture échoue, les lignes déjà créées sont retirées et la page conserve la saisie.
@@ -93,7 +93,7 @@ Après chaque import, n8n fabrique le dossier PDF de l'élève, le rattache à `
 
 - Le PDF reprend la présentation de la fiche de signalement d'origine ; ses cadres grandissent avec le texte. Mise en page : `dossierPdf` dans « Préparer le dossier ». Logo et polices Marianne : `pdf/charte.json`, lu en ligne par « Lire la charte » (adresse à adapter en PROD). S'il est indisponible, rien n'est envoyé et `Action_bilan` l'indique.
 - Objet et texte de l'e-mail : nœud « Rédiger l'e-mail ». L'adresse de relance est `nivsup.html?numdos=…`, dans le même dossier que `Parametres.Url_formulaire`.
-- Signature de l'e-mail : `Nom`, `Prenom`, `Fonction`, `Service`, `Signature` (texte libre, à défaut `Parametres.Nom_DSDEN`), `Telephone` du gestionnaire qui suit le dossier, puis l'adresse « Répondre à ». `Image_signature`, facultative : PNG ou JPEG de 300 Ko au maximum, sinon ignorée.
+- Signature de l'e-mail : `Nom`, `Prenom`, `Fonction`, `Service`, `Signature` (texte libre, à défaut `Parametres.Nom_DSDEN`), `Telephone` du gestionnaire qui suit le dossier, puis l'adresse « Répondre à ». `Image_signature`, facultative : PNG ou JPEG de 300 Ko au maximum, sinon ignorée. Elle remplace alors la signature en texte, conservée comme texte de remplacement.
 - Renvoyer un dossier : choisir « Renvoyer le dossier » dans `Signalements.Action`. Le PDF est refait avec les données à jour.
 - En TEST (`ENV` dans « Préparer le dossier »), seuls les établissements fictifs listés reçoivent un e-mail. Pour un autre établissement, le PDF est créé mais rien n'est envoyé. En PROD, mettre `ENV` à `PROD`.
 - Les coordonnées d'une personne en charge ne figurent jamais dans le dossier PDF.
