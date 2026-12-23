@@ -134,7 +134,7 @@ Après chaque signalement en ligne, ou avec « Renvoyer le dossier », n8n fabri
 Page « Signalements à traiter » : une vue « Personnalisée » sur la table `Signalements`, avec l'adresse de `widgets/signalements.html` et l'accès complet au document. Le widget agit avec les droits de la personne connectée et n'envoie aucune donnée hors de Grist. Il écrit la décision et `Action` ; n8n (`dossier-recepisse.json`, même webhook que « Renvoyer le dossier ») recontrôle, agit, puis note `Action_bilan`.
 
 1. Nouveau signalement : un e-mail d'alerte, sans nom d'élève, part aux gestionnaires actifs du degré.
-2. Contrôler : INE, « INE vérifié », lieu de vie. L'acceptation reste impossible tant que `Dossiers.Blocages` n'est pas vide.
+2. Une mention signale l'élève qui atteint 16 ans pendant l'année scolaire. Contrôler : INE, « INE vérifié », lieu de vie. L'acceptation reste impossible tant que `Dossiers.Blocages` n'est pas vide.
 3. Refuser : motif type ou texte libre, envoyé à l'établissement. Rien n'est envoyé aux responsables légaux.
 4. Accepter : le courrier est rattaché à `Signalements.Courrier`, une page par responsable légal ayant une adresse postale en France. Il exige `Parametres.Signataire_nom` et `Signataire_fonction` (`Delegation_signature` facultative).
 5. Saisir la date d'envoi du courrier signé : l'établissement reçoit le dossier à jour et le lien de relance ; chaque responsable légal ayant un e-mail reçoit le sien, sans pièce jointe. `Date_relance` se calcule seule.

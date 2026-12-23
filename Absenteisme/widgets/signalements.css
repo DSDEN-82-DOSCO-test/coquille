@@ -14,3 +14,4 @@
 .personnes p { margin: 0 0 .5rem; white-space: pre-line; overflow-wrap: anywhere; }
 .bloquant { padding: .5rem .75rem; border-left: 4px solid var(--border-plain-warning); }
 .court { max-width: 20rem; }
+.fiches .age { max-width: 100%; margin-top: .25rem; text-transform: none; white-space: normal; }
