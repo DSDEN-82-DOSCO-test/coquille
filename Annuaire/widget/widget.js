@@ -19,6 +19,7 @@ const COLONNES = [
   ['Tel_circo', 'Tel_circo', 'Text', 'Tél circo', 'tel_circo'], ['Email_circo', 'Mail_circo', 'Text', 'Email circo', 'mail_circo'],
   ['Email_IEN', 'Mail_IEN', 'Text', 'Email IEN', 'directs'], ['Email_CPC_num', 'Mail_CPC_num', 'Text', 'Email CPC num', 'directs'],
   ['Email_secr_circo', 'Mail_secretaire_circo', 'Text', 'Email Secr. Circo', 'directs'],
+  ['Mail_AS_secteur', 'Mail_AS_secteur', 'Text', 'E-mail AS de secteur', 'as'],
   ['Email_CPE', 'Mail_CPE', 'Text', 'Email_CPE', 'cpe'],
   ['Date_ouverture', 'Date_ouverture', 'Date'], ['Date_fermeture', 'Date_fermeture', 'Date'], ['Date_maj', 'Date_maj', 'Date'],
   ['Latitude', 'Latitude', 'Numeric', '', 'gps'], ['Longitude', 'Longitude', 'Numeric', '', 'gps'], ['Commentaire', 'Commentaire', 'Text'],

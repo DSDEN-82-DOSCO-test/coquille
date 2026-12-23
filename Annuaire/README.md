@@ -56,14 +56,14 @@ API tabulaire data.gouv.fr, sans clé :
 | Annuaire | `Denomination_complementaire` (« Dénomination complémentaire »), `Sigle`, `Cle_tri` | Formules (voir `grist/structure.json`) |
 | Sigles | `Nature`, `Sigle` | Texte |
 | Regroupements | `Code`, `Nom`, `MCS_origine` | Texte |
-| Regroupements | `Type_regroupement` | Choix : RPI, RPC, RASED |
+| Regroupements | `Type_regroupement` | Choix : RPI, RPC, RASED, AS de secteur |
 | Regroupements | `UAI_support` | Référence → Annuaire (afficher `UAI`) |
 | Regroupements | `Date_debut`, `Date_fin` | Date |
 | Regroupements | `Code_valide` (à ajouter) | Formule : voir « Regroupements » |
 | Regroupements | `Actif_obs` (à ajouter) | Formule : voir « Lecture à une date » |
 | Relations | `UAI_mere`, `UAI_fille` | Référence → Annuaire (afficher `UAI`) |
 | Relations | `Regroupement` | Référence → Regroupements (afficher `Code`) |
-| Relations | `Type_relation` | Choix : Circonscription, RPI, RPC, RASED, Rattachement collège, Rattachement lycée, SEGPA, SEP |
+| Relations | `Type_relation` | Choix : Circonscription, RPI, RPC, RASED, AS de secteur, Rattachement collège, Rattachement lycée, SEGPA, SEP |
 | Relations | `Date_debut`, `Date_fin` | Date |
 | Relations | `MCS_origine` | Texte |
 | Relations | `Relation_valide` (à ajouter) | Formule : voir « Relations » |
@@ -159,24 +159,36 @@ Une ligne `Source = manuelle` n'est jamais modifiée. Une source indisponible ne
 
 ## Regroupements
 
-Une ligne par RPI, RPC ou RASED, identifié par son code RAMSESE (`Code`), distinct de l'UAI. Le code commence par `Prefixe_UAI` :
+Une ligne par RPI, RPC ou RASED, identifié par son code RAMSESE (`Code`), distinct de l'UAI, ou par AS de secteur (assistante sociale de secteur, code interne). Le code commence par `Prefixe_UAI` :
 
 | Type | Format | Exemple (082) |
 |---|---|---|
 | RASED | préfixe + 2 chiffres (5 caractères) | `08206` |
 | RPI, RPC | préfixe + 3 chiffres (6 caractères) | `082001` |
+| AS de secteur | préfixe + `AS` + 2 chiffres | `082AS01` |
+
+AS de secteur : `Mail` obligatoire, adresse fonctionnelle d'un domaine de `Domaines_mail` (jamais nominative). Chaque établissement suivi reçoit une relation « AS de secteur » vers elle ; `Annuaire.Mail_AS_secteur` en donne l'adresse à la date d'observation, transmise si le preset coche « E-mail AS de secteur » (contacts supplémentaires, 1er degré).
 
 Les secteurs et districts scolaires de RAMSESE ne sont pas repris. Un code n'est jamais saisi dans une colonne `UAI` : l'annuaire reste limité aux UAI à 8 caractères. `UAI_support` : école siège, facultative. `Date_debut` et `Date_fin` bornent l'existence du regroupement (fin vide : en cours). `MCS_origine` : référence de la mesure de carte scolaire qui a créé la ligne (vide si saisie manuelle).
 
 Formule de `Code_valide` :
 
 ```python
+import re
 dep = Parametres.lookupOne().Prefixe_UAI or ""
-n = {"RASED": 2, "RPI": 3, "RPC": 3}.get($Type_regroupement)
 c = $Code or ""
 fin_ok = not ($Date_debut and $Date_fin and $Date_fin < $Date_debut)
 doublon = len(Regroupements.lookupRecords(Code=$Code)) > 1
-return bool(n and len(dep) == 3 and dep.isdigit() and len(c) == 3 + n and c.startswith(dep) and c[3:].isdigit() and fin_ok and not doublon)
+if not (len(dep) == 3 and dep.isdigit() and fin_ok and not doublon):
+  return False
+# AS de secteur : préfixe + « AS » + 2 chiffres, e-mail d'un domaine autorisé
+if $Type_regroupement == "AS de secteur":
+  dom = [d.strip().lower() for d in (Parametres.lookupOne().Domaines_mail or "").split(",") if d.strip()]
+  m = ($Mail or "").strip()
+  mail_ok = bool(re.match(r"^[A-Za-z0-9._%+-]{1,64}@([A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,})$", m)) and m.split("@")[1].lower() in dom
+  return bool(re.match(r"^%sAS\d{2}$" % dep, c)) and mail_ok
+n = {"RASED": 2, "RPI": 3, "RPC": 3}.get($Type_regroupement)
+return bool(n and len(c) == 3 + n and c.startswith(dep) and c[3:].isdigit())
 ```
 
 Contrôle équivalent pour les workflows et pages (JavaScript) : `new RegExp('^' + dep + (type === 'RASED' ? '\\d{2}' : '\\d{3}') + '$')`, où `dep` est `Prefixe_UAI`, après vérification qu'il fait 3 chiffres. Une ligne dont `Code_valide` est faux est ignorée par les workflows.
@@ -185,7 +197,7 @@ Contrôle équivalent pour les workflows et pages (JavaScript) : `new RegExp('^'
 
 Une ligne par lien, rattachée à l'établissement concerné (`UAI_fille`) :
 
-- RPI, RPC, RASED : `Regroupement` renseigné, `UAI_mere` vide. Le type doit être celui du regroupement.
+- RPI, RPC, RASED, AS de secteur : `Regroupement` renseigné, `UAI_mere` vide. Le type doit être celui du regroupement.
 - Rattachement collège ou lycée, SEGPA, SEP : `UAI_mere` renseigné (collège ou lycée), `Regroupement` vide.
 - Circonscription : `UAI_mere` = circonscription, `Regroupement` vide. Lignes tenues par la mise à jour annuelle pour les écoles (voir ci-dessous).
 
@@ -195,7 +207,7 @@ Formule de `Relation_valide` :
 
 ```python
 dates_ok = not ($Date_debut and $Date_fin and $Date_fin < $Date_debut)
-if $Type_relation in ("RPI", "RPC", "RASED"):
+if $Type_relation in ("RPI", "RPC", "RASED", "AS de secteur"):
   lien_ok = bool($Regroupement) and not $UAI_mere and $Regroupement.Type_regroupement == $Type_relation and $Regroupement.Code_valide
 else:
   lien_ok = bool($UAI_mere) and not $Regroupement
