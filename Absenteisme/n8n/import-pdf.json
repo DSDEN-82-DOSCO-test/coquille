@@ -405,7 +405,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ records: $('Lire la fiche').first().json.personnes.map((p) => ({ fields: { ...p, Dossiers: ['L', $('Créer dossier').first().json.records[0].id] } })) }) }}"
+        "jsonBody": "={{ JSON.stringify({ records: $('Lire la fiche').first().json.personnes.map((p) => ({ fields: { ...p, Telephone: [String(p.Telephone || '').replace(/[ .]/g, '').replace(/^(\\+|00)33(0?)(?=\\d{9}$)/, '0')].map((n) => /^0\\d{9}$/.test(n) ? n.replace(/\\d\\d(?=\\d)/g, '$& ') : p.Telephone)[0], Dossiers: ['L', $('Créer dossier').first().json.records[0].id] } })) }) }}"
       },
       "credentials": {
         "httpHeaderAuth": {

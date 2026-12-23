@@ -4,13 +4,15 @@
 const $ = (id) => document.getElementById(id);
 const ETAPES = ['Votre établissement', 'Élève', 'Responsables légaux', 'Absences', 'Validation'];
 const NOMS_MOIS = ['Sept.', 'Oct.', 'Nov.', 'Déc.', 'Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.'];
-const NOMS_CLASSES = { '6e': '6e', TPS: 'Très petite section', PS: 'Petite section', MS: 'Moyenne section', GS: 'Grande section' };
+const NOMS_CLASSES = { PS: 'Petite section', MS: 'Moyenne section', GS: 'Grande section' };
 const FIN_ANCIEN_PDF = '2028-09-01';
-const API_COMMUNES = 'https://geo.api.gouv.fr/communes?fields=nom,code,codesPostaux,codeDepartement&boost=population&limit=8&nom=';
+const API_GEO = 'https://geo.api.gouv.fr/';
+const CHAMPS_COMMUNE = 'fields=nom,code,codesPostaux,codeDepartement,centre';
 // Éléments à contrôler avant de quitter chaque étape
 const PREFIXES = { 2: ['eleves'], 3: ['personnes'], 4: ['absences', 'infos'], 5: ['signataire', 'confirme'] };
 
 let service = null;
+let voisines = null;
 let etab = null;
 let etape = 1;
 let modifie = false;
@@ -32,6 +34,7 @@ function ecrire(chemin, v) {
   const cles = chemin.split('.'), fin = cles.pop();
   cles.reduce((o, k) => (o[k] ??= {}), S)[fin] = v;
   modifie = true;
+  $('etat').textContent = '';
 }
 const idDe = (chemin) => 'c-' + chemin.replace(/\./g, '-');
 const dateFr = (iso) => iso.split('-').reverse().join('/');
@@ -46,10 +49,11 @@ function champ(chemin, titre, o = {}) {
   let e;
   if (o.choix) {
     e = h('select', { id, class: 'fr-select' }, h('option', { value: '' }, 'Choisir'), ...o.choix.map((c) => h('option', { value: c }, NOMS_CLASSES[c] || c)));
-    e.value = o.choix.includes(v) ? v : '';
+    e.disabled = !!o.ferme;
+    e.value = o.choix.includes(v) && !o.ferme ? v : '';
   } else {
     e = h(o.long ? 'textarea' : 'input', { id, class: 'fr-input', type: o.long ? null : o.type || 'text', rows: o.long, inputmode: o.clavier, maxlength: o.max || 100, autocomplete: 'off', min: o.min, max: o.type === 'date' ? service.jour : null, disabled: o.ferme });
-    e.value = v;
+    e.value = o.ferme ? '' : v;
   }
   if (!o.facultatif) e.required = true;
   // Le message disparaît dès que la saisie change, un nouveau contrôle a lieu en quittant l'étape
@@ -60,9 +64,9 @@ function champ(chemin, titre, o = {}) {
   if (o.forme) e.addEventListener('change', () => { e.value = o.forme(e.value); ecrire(chemin, e.value); });
   return h('div', { id: 'g-' + id, class: (o.choix ? 'fr-select-group' : 'fr-input-group') + (o.classe ? ' ' + o.classe : '') }, etiquette(id, titre, o.facultatif && !o.muet, o.aide), e, messages(id));
 }
-function coche(chemin, titre, suite) {
-  const id = idDe(chemin), e = h('input', { id, type: 'checkbox', 'aria-describedby': 'm-' + id });
-  e.checked = lire(chemin) === true;
+function coche(chemin, titre, suite, ferme) {
+  const id = idDe(chemin), e = h('input', { id, type: 'checkbox', disabled: ferme, 'aria-describedby': 'm-' + id });
+  e.checked = lire(chemin) === true && !ferme;
   e.addEventListener('change', () => { ecrire(chemin, e.checked); message(id, ''); if (chemin.endsWith('.vit')) message('personnes', ''); if (suite) suite(); });
   return h('div', { id: 'g-' + id, class: 'fr-checkbox-group large' }, e, h('label', { class: 'fr-label', for: id }, titre), messages(id));
 }
@@ -169,29 +173,61 @@ function afficherEleves() {
       champ(p + 'nom', 'Nom', { forme: enCapitales }), champ(p + 'prenom', 'Prénom', { forme: enPrenom }),
       champ(p + 'naissance', 'Date de naissance', { type: 'date' }), champ(p + 'genre', 'Genre', { choix: ['Féminin', 'Masculin'] }),
       champ(p + 'classe', 'Classe', { choix: CLASSES[etab.type] }),
-      champ(p + 'ine', 'INE', { forme: enIne, facultatif: true, max: 20, aide: '11 caractères. S\'il est inconnu, la DSDEN le complétera.' }),
+      champ(p + 'ine', 'INE', { forme: enIne, facultatif: true, max: 20, aide: '11 caractères. S\'il est inconnu, le/la gestionnaire absentéisme le complétera.' }),
       S.eleves.length > 1 && boutonRetirer('Retirer l\'élève ' + (i + 1), () => { S.eleves.splice(i, 1); S.absences.splice(i, 1); if (!S.absences.length) S.absences = [{ mois: [] }]; afficherEleves(); $('ajout-eleve').focus(); })));
   }));
   $('ajout-eleve').hidden = S.eleves.length >= LIMITES.eleves;
 }
 
 /* ---- Étape 3 : personnes ---- */
-async function chercherCommune(q) {
-  if (enCapitales(q).length < 2) return [];
+async function demander(chemin) {
+  const r = await fetch(API_GEO + chemin, { credentials: 'omit', signal: AbortSignal.timeout(5000) });
+  if (!r.ok) throw new Error('communes');
+  return r.json();
+}
+// Communes du département, chargées une fois
+async function chargerVoisines() {
+  if (voisines) return;
+  try { voisines = await demander(`departements/${service.departement}/communes?${CHAMPS_COMMUNE}`); } catch (e) { voisines = null; }
+}
+// Point de départ des distances : commune de l'établissement, sinon milieu du département
+function repere() {
+  const c = voisines.find((x) => x.code === etab.insee)?.centre?.coordinates;
+  if (c) return c;
+  const p = voisines.map((x) => x.centre?.coordinates).filter(Boolean);
+  return [0, 1].map((k) => p.reduce((s, x) => s + x[k], 0) / p.length);
+}
+function distance([a, b], c) {
+  if (!c) return Infinity;
+  const [x, y] = c.coordinates;
+  return Math.hypot((x - a) * Math.cos(b * Math.PI / 180), y - b);
+}
+// D'abord les communes du département, puis le nom exact et les plus proches ailleurs
+async function chercherCommune(saisie) {
+  const q = enCapitales(saisie), cle = (c) => enCapitales(c.nom).replace(/-/g, ' '), mots = q.replace(/-/g, ' ');
+  if (q.length < 2) return [];
+  const rang = (c) => (cle(c) === mots ? 0 : cle(c).startsWith(mots) ? 1 : 2);
+  await chargerVoisines();
+  const locales = (voisines || []).filter((c) => (' ' + cle(c)).includes(' ' + mots)).sort((a, b) => rang(a) - rang(b) || a.nom.localeCompare(b.nom, 'fr')).slice(0, 6);
+  let autres = [];
   try {
     // Seul le nom de la commune est envoyé à l'API de l'État
-    const r = await fetch(API_COMMUNES + encodeURIComponent(enCapitales(q)), { credentials: 'omit', signal: AbortSignal.timeout(5000) });
-    return (await r.json()).map((c) => ({ ...c, titre: `${c.nom} (${c.codeDepartement})` }));
-  } catch (e) { return []; }
+    autres = await demander(`communes?${CHAMPS_COMMUNE}&boost=population&limit=${voisines ? 200 : 12}&nom=${encodeURIComponent(q)}`);
+    if (voisines) {
+      const ici = repere();
+      autres = autres.filter((c) => c.codeDepartement !== service.departement).sort((a, b) => rang(a) - rang(b) || distance(ici, a.centre) - distance(ici, b.centre));
+    }
+  } catch (e) { /* les communes du département restent proposées */ }
+  return [...locales, ...autres.slice(0, 12 - locales.length)].map((c) => ({ ...c, titre: `${c.nom} (${c.codeDepartement})` }));
 }
 function blocPersonne(x, i) {
-  const p = `personnes.${i}.`, rl = x.cat === 'RL', codes = idDe(p + 'codes');
+  const p = `personnes.${i}.`, rl = x.cat === 'RL', ferme = rl && x.etranger === true, accueil = x.role === ACCUEIL, codes = idDe(p + 'codes');
   const verifierCp = () => {
     const connus = x.codes || [];
     message(idDe(p + 'cp'), x.insee && connus.length && x.cp && !connus.includes(x.cp) ? 'Ce code postal ne correspond pas à la commune. Vérifiez-le.' : '', 'warning');
   };
-  const cp = champ(p + 'cp', 'Code postal', { clavier: 'numeric', max: 10, suite: verifierCp });
-  const commune = champ(p + 'commune', 'Commune', { forme: enCapitales, classe: 'combo', suite: () => { x.insee = ''; x.codes = []; } });
+  const cp = champ(p + 'cp', 'Code postal', { clavier: 'numeric', max: 10, ferme, suite: verifierCp });
+  const commune = champ(p + 'commune', 'Commune', { forme: enCapitales, classe: 'combo', ferme, suite: () => { x.insee = ''; x.codes = []; } });
   const liste = h('datalist', { id: codes }, ...(x.codes || []).map((c) => h('option', { value: c })));
   cp.append(liste);
   cp.querySelector('input').setAttribute('list', codes);
@@ -206,15 +242,20 @@ function blocPersonne(x, i) {
   });
   const rang = S.personnes.slice(0, i + 1).filter((y) => y.cat === x.cat).length, premier = S.personnes.find((y) => y.cat === 'RL');
   const titre = (rl ? 'Responsable légal ' : 'Personne en charge ') + rang;
+  // Réaffiche les blocs quand un choix ouvre ou ferme d'autres champs
+  const refaire = (nom) => { afficherPersonnes(); $(idDe(p + nom)).focus(); };
   return h('fieldset', { class: 'bloc' }, h('legend', {}, titre), h('div', { class: 'champs' },
-    champ(p + 'role', rl ? 'Rôle' : 'Type', { choix: ROLES[x.cat] }),
-    champ(p + 'lien', 'Lien de parenté', { choix: service.liens, facultatif: !rl }),
+    champ(p + 'role', rl ? 'Rôle' : 'Type', { choix: ROLES[x.cat], suite: (v) => { if ((v === ACCUEIL) !== accueil) refaire('role'); } }),
+    champ(p + 'lien', 'Lien de parenté', { choix: service.liens, facultatif: !rl, ferme: accueil, suite: () => refaire('lien') }),
+    x.lien === AUTRE && !accueil && champ(p + 'lienAutre', 'Lien de parenté - Autre', { max: 60, aide: 'Par exemple : cousine, ami de la famille' }),
     champ(p + 'titre', 'Titre', { choix: ['Madame', 'Monsieur'] }),
     champ(p + 'nom', 'Nom', { forme: enCapitales }), champ(p + 'prenom', 'Prénom', { forme: enPrenom }),
-    rl && x !== premier && h('div', { class: 'actions large' }, h('button', { type: 'button', class: 'fr-btn fr-btn--tertiary fr-btn--sm', onclick: () => { for (const k of ['adresse', 'cp', 'commune', 'insee', 'codes']) x[k] = premier[k]; afficherPersonnes(); $(idDe(p + 'adresse')).focus(); } }, 'Reprendre l\'adresse du responsable légal 1')),
-    champ(p + 'adresse', 'Adresse', { classe: 'large', max: 300 }), commune, cp,
-    champ(p + 'tel', 'Téléphone', { type: 'tel', facultatif: true, max: 30 }), champ(p + 'mail', 'E-mail', { type: 'email', facultatif: true, max: 254 }),
-    coche(p + 'vit', 'L\'élève vit à cette adresse'),
+    rl && coche(p + 'etranger', 'Vit à l\'étranger', () => refaire('etranger'), false),
+    ferme && h('p', { class: 'mention large' }, 'Adresse non demandée. Aucun courrier postal n\'est envoyé à ce responsable : son e-mail est obligatoire.'),
+    rl && x !== premier && !ferme && !premier.etranger && h('div', { class: 'actions large' }, h('button', { type: 'button', class: 'fr-btn fr-btn--tertiary fr-btn--sm', onclick: () => { for (const k of ['adresse', 'cp', 'commune', 'insee', 'codes']) x[k] = premier[k]; afficherPersonnes(); $(idDe(p + 'adresse')).focus(); } }, 'Reprendre l\'adresse du responsable légal 1')),
+    champ(p + 'adresse', 'Adresse', { classe: 'large', max: 300, ferme }), commune, cp,
+    champ(p + 'tel', 'Téléphone', { type: 'tel', facultatif: true, max: 30, forme: enTel, aide: ferme ? 'Avec l\'indicatif du pays' : '10 chiffres' }), champ(p + 'mail', 'E-mail', { type: 'email', facultatif: !ferme, max: 254, aide: 'Par exemple nom@exemple.fr' }),
+    coche(p + 'vit', 'L\'élève vit à cette adresse', null, ferme),
     x !== premier && boutonRetirer('Retirer : ' + titre.toLowerCase(), () => { S.personnes.splice(i, 1); afficherPersonnes(); $('ajout-' + x.cat).focus(); })));
 }
 function afficherPersonnes() {
@@ -272,7 +313,7 @@ function afficherRecap() {
   $('recap').replaceChildren(
     bloc('Établissement', 1, [['Nom', `${etab.nom}, ${etab.commune}`], ['UAI', etab.uai]]),
     bloc(propre.eleves.length > 1 ? 'Élèves' : 'Élève', 2, propre.eleves.map((x) => [`${x.nom} ${x.prenom}`, `${x.genre === 'Féminin' ? 'Née' : 'Né'} le ${dateFr(x.naissance)}\nClasse : ${NOMS_CLASSES[x.classe] || x.classe}\nINE : ${x.ine || 'non renseigné'}`])),
-    bloc('Responsables légaux et personnes en charge', 3, propre.personnes.map((x) => [[x.role, x.lien].filter(Boolean).join(', '), [`${x.titre} ${x.nom} ${x.prenom}`, x.adresse, `${x.cp} ${x.commune}`, x.tel, x.mail, x.vit && 'L\'élève vit à cette adresse'].filter(Boolean).join('\n')])),
+    bloc('Responsables légaux et personnes en charge', 3, propre.personnes.map((x) => [[x.role, x.lien].filter(Boolean).join(', '), [`${x.titre} ${x.nom} ${x.prenom}`, ...(x.etranger ? ['Vit à l\'étranger'] : [x.adresse, `${x.cp} ${x.commune}`]), x.tel, x.mail, x.vit && 'L\'élève vit à cette adresse'].filter(Boolean).join('\n')])),
     bloc('Demi-journées d\'absence', 4, [...propre.eleves.slice(0, S.memes ? 1 : undefined).map((x, i) => [S.memes && propre.eleves.length > 1 ? 'Tous les enfants' : `${x.nom} ${x.prenom}`, abs(propre.absences[i])]), ...(propre.infos ? [['Informations complémentaires', propre.infos]] : [])]));
   const pret = () => { $('continuer').disabled = !(S.confirme && ligne(S.signataire)); };
   $('signature').replaceChildren(h('section', {}, h('h3', { class: 'fr-h6' }, 'Confirmation'),
@@ -346,7 +387,7 @@ function reprendre(c) {
     // Nom et prénom sont dans un seul champ : les mots en capitales forment le nom
     const mots = lu(`resp_legal_${i}_nom`).split(' '), maj = (m) => /\p{Lu}{2}|^\p{Lu}'\p{Lu}/u.test(m) && m === m.toUpperCase(), noms = mots.filter(maj), autres = mots.filter((m) => !maj(m)), separe = noms.length && autres.length;
     const lieu = String(c[`resp_legal_${i}_adresse`] ?? '').split(/[\r\n]+/).map(ligne).filter(Boolean).join(', '), m = /^(.*?)[\s,-]*\b(\d{5})\b[\s,-]*([^\d]*)$/.exec(lieu);
-    return { cat: 'RL', role: ROLES.RL[i - 1], nom: enCapitales(separe ? noms.join(' ') : mots.join(' ')), prenom: separe ? enPrenom(autres.join(' ')) : '', adresse: m ? m[1] : lieu, cp: m ? m[2] : '', commune: m ? enCapitales(m[3]) : '', tel: lu(`resp_legal_${i}_tel`), mail: lu(`resp_legal_${i}_email`) };
+    return { cat: 'RL', role: ROLES.RL[i - 1], nom: enCapitales(separe ? noms.join(' ') : mots.join(' ')), prenom: separe ? enPrenom(autres.join(' ')) : '', adresse: m ? m[1] : lieu, cp: m ? m[2] : '', commune: m ? enCapitales(m[3]) : '', tel: enTel(lu(`resp_legal_${i}_tel`)), mail: lu(`resp_legal_${i}_email`) };
   });
   if (rl.length) s.personnes = rl;
   S = s;

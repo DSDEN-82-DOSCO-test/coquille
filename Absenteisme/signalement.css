@@ -4,6 +4,7 @@
 .fr-checkbox-group + .champs, .fr-checkbox-group + .fr-input-group, .fr-checkbox-group + .actions { margin-top: .75rem; }
 #m-personnes:not(:empty), #m-eleves:not(:empty) { margin-bottom: 1rem; }
 .fr-stepper { margin-bottom: 1rem; }
+.fr-stepper__details { text-align: right; }
 .navigation { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border-default-grey); }
 .piege { position: absolute; left: -100vw; width: 1px; height: 1px; overflow: hidden; }
 
@@ -12,6 +13,7 @@
 .bloc legend { float: left; width: 100%; margin: 0 0 .75rem; padding: 0; font-weight: 700; }
 .bloc legend + * { clear: both; }
 .bloc .large { grid-column: 1 / -1; }
+.page .bloc .mention { margin: 0; }
 .bloc .actions:last-child { margin-bottom: 0; }
 
 /* Suggestions sous un champ */

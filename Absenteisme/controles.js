@@ -3,17 +3,23 @@
 
 const MOIS_ABS = ['Sept', 'Oct', 'Nov', 'Dec', 'Janv', 'Fevr', 'Mars', 'Avr', 'Mai', 'Juin', 'Juil'];
 const CLASSES = {
-  Ecole: ['TPS', 'PS', 'MS', 'GS', 'CP', 'CE1', 'CE2', 'CM1', 'CM2', 'ULIS', 'UPE2A', 'Autre'],
-  'Collège': ['6e', '5e', '4e', '3e', 'ULIS', 'UPE2A', 'Autre'],
-  'Lycée': ['2de', '1re', 'Tle', 'CAP 1', 'CAP 2', '6e', '5e', '4e', '3e', 'ULIS', 'UPE2A', 'Autre'],
+  Ecole: ['PS', 'MS', 'GS', 'CP', 'CE1', 'CE2', 'CM1', 'CM2'],
+  'Collège': ['6e', '5e', '4e', '3e'],
+  'Lycée': ['2de', '1re', 'Tle', 'CAP 1', 'CAP 2', '6e', '5e', '4e', '3e'],
 };
 const ROLES = { RL: ['Responsable légal 1', 'Responsable légal 2', 'Tuteur·Tutrice'], PC: ['Famille d\'accueil', 'Autre membre de la famille'] };
 const LIMITES = { eleves: 8, RL: 3, PC: 2, infos: 3000 };
+const AUTRE = 'Autre', ACCUEIL = ROLES.PC[0];
 
 const ligne = (v) => (typeof v === 'string' ? v : '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/[’‘`´]/g, '\'').replace(/ +/g, ' ').trim();
 const enCapitales = (v) => ligne(v).replace(/œ/gi, 'OE').replace(/æ/gi, 'AE').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z' -]/g, ' ').replace(/ +/g, ' ').trim().slice(0, 100);
 const enPrenom = (v) => ligne(v).normalize('NFC').replace(/[^\p{L}' -]/gu, ' ').replace(/ +/g, ' ').trim().toLowerCase().replace(/(^|[ -])(\p{L})/gu, (_, a, b) => a + b.toUpperCase()).slice(0, 100);
 const enIne = (v) => ligne(v).replace(/[\s-]/g, '').toUpperCase().slice(0, 20);
+// Dix chiffres groupés par deux, l'indicatif +33 étant remplacé par 0 ; un autre numéro est laissé tel quel
+const enTel = (v) => {
+  const t = ligne(v).slice(0, 30), n = t.replace(/[ .()-]/g, '').replace(/^(\+|00)33(0?)(?=\d{9}$)/, '0');
+  return /^0\d{9}$/.test(n) ? n.replace(/\d\d(?=\d)/g, '$& ') : t;
+};
 // Rang du mois en cours dans l'année scolaire : 0 pour septembre, 10 pour juillet et août
 const rangMois = (jour) => Math.min((Number(jour.slice(5, 7)) + 3) % 12, 10);
 const anneeScolaire = (jour) => Number(jour.slice(0, 4)) - (Number(jour.slice(5, 7)) < 9 ? 1 : 0);
@@ -32,7 +38,7 @@ function valider(envoi, { jour, type, liens }) {
     if (!r.nom) non(p + 'nom', 'Indiquez le nom de l\'élève.');
     if (!r.prenom) non(p + 'prenom', 'Indiquez le prénom de l\'élève.');
     const age = dateIso(r.naissance) ? Number(jour.slice(0, 4)) - Number(r.naissance.slice(0, 4)) : -1;
-    if (age < 2 || age > 25) non(p + 'naissance', 'Indiquez la date de naissance, par exemple 05/03/2018.');
+    if (age < 3 || age > 25) non(p + 'naissance', 'Indiquez la date de naissance, par exemple 05/03/2018.');
     r.genre = parmi(x.genre, ['Féminin', 'Masculin'], p + 'genre', 'Choisissez le genre.');
     r.classe = parmi(x.classe, CLASSES[type] || [], p + 'classe', 'Choisissez la classe.');
     if (r.ine && !/^(\d{9}[A-Z]{2}|\d{10}[A-Z])$/.test(r.ine)) non(p + 'ine', 'L\'INE compte 11 caractères : 9 chiffres et 2 lettres, ou 10 chiffres et 1 lettre. Laissez vide s\'il est inconnu.');
@@ -44,17 +50,24 @@ function valider(envoi, { jour, type, liens }) {
 
   const personnes = liste(e.personnes).slice(0, LIMITES.RL + LIMITES.PC + 1).map((x, i) => {
     const p = `personnes.${i}.`, cat = x.cat === 'PC' ? 'PC' : 'RL';
-    const r = { cat, nom: enCapitales(x.nom), prenom: enPrenom(x.prenom), adresse: ligne(x.adresse).slice(0, 300), cp: ligne(x.cp).toUpperCase().slice(0, 10), commune: enCapitales(x.commune), insee: /^\d[\dAB]\d{3}$/.test(x.insee) ? x.insee : '', tel: ligne(x.tel).slice(0, 30), mail: ligne(x.mail).slice(0, 254), vit: x.vit === true };
+    const r = { cat, nom: enCapitales(x.nom), prenom: enPrenom(x.prenom), adresse: ligne(x.adresse).slice(0, 300), cp: ligne(x.cp).toUpperCase().slice(0, 10), commune: enCapitales(x.commune), insee: /^\d[\dAB]\d{3}$/.test(x.insee) ? x.insee : '', tel: enTel(x.tel), mail: ligne(x.mail).slice(0, 254), etranger: cat === 'RL' && x.etranger === true, vit: x.vit === true };
+    if (r.etranger) Object.assign(r, { adresse: '', cp: '', commune: '', insee: '', vit: false });
     r.role = parmi(x.role, ROLES[cat], p + 'role', cat === 'RL' ? 'Choisissez le rôle.' : 'Choisissez le type.');
-    r.lien = cat === 'PC' && !x.lien ? '' : parmi(x.lien, liens, p + 'lien', 'Choisissez le lien de parenté.');
+    r.lien = cat === 'PC' && (!x.lien || r.role === ACCUEIL) ? '' : parmi(x.lien, liens, p + 'lien', 'Choisissez le lien de parenté.');
+    if (r.lien === AUTRE) {
+      const precis = ligne(x.lienAutre).replace(/[^\p{L}' ,-]/gu, ' ').replace(/ +/g, ' ').trim().slice(0, 60);
+      if (precis.length < 2) non(p + 'lienAutre', 'Précisez le lien de parenté.');
+      r.lien = AUTRE + ' : ' + precis;
+    }
     r.titre = parmi(x.titre, ['Madame', 'Monsieur'], p + 'titre', 'Choisissez le titre.');
     if (!r.nom) non(p + 'nom', 'Indiquez le nom.');
     if (!r.prenom) non(p + 'prenom', 'Indiquez le prénom.');
-    if (!r.adresse) non(p + 'adresse', 'Indiquez l\'adresse.');
-    if (!r.commune) non(p + 'commune', 'Indiquez la commune.');
-    if (!(r.insee ? /^\d{5}$/ : /^[A-Z0-9 -]{3,10}$/).test(r.cp)) non(p + 'cp', 'Indiquez le code postal, par exemple 82000.');
-    if (r.tel && !/^\+?[\d .()-]{6,30}$/.test(r.tel)) non(p + 'tel', 'Indiquez un numéro valide, par exemple 05 63 00 00 00, ou laissez vide.');
-    if (r.mail && !/^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,}$/.test(r.mail)) non(p + 'mail', 'Indiquez une adresse valide, par exemple nom@exemple.fr, ou laissez vide.');
+    if (!r.etranger && !r.adresse) non(p + 'adresse', 'Indiquez l\'adresse.');
+    if (!r.etranger && !r.commune) non(p + 'commune', 'Indiquez la commune.');
+    if (!r.etranger && !(r.insee ? /^\d{5}$/ : /^[A-Z0-9 -]{3,10}$/).test(r.cp)) non(p + 'cp', 'Indiquez le code postal, par exemple 82000.');
+    if (r.tel && !/^0\d( \d\d){4}$/.test(r.tel) && !(r.etranger && /^(\+|00)[\d .()-]+$/.test(r.tel) && /^\d{8,17}$/.test(r.tel.replace(/\D/g, '')))) non(p + 'tel', r.etranger ? 'Indiquez un numéro avec l\'indicatif du pays, par exemple +34 600 00 00 00, ou laissez vide.' : 'Le numéro doit compter 10 chiffres, par exemple 05 00 00 00 00. Laissez vide s\'il est inconnu.');
+    if (r.etranger && !r.mail) non(p + 'mail', 'Indiquez l\'e-mail : aucun courrier postal n\'est envoyé à l\'étranger.');
+    if (r.mail && !/^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,}$/.test(r.mail)) non(p + 'mail', 'Indiquez une adresse valide, par exemple nom@exemple.fr' + (r.etranger ? '.' : ', ou laissez vide.'));
     return r;
   });
   for (const c of ['RL', 'PC']) if (personnes.filter((x) => x.cat === c).length > LIMITES[c]) non('personnes', 'Trop de personnes indiquées.');
