@@ -1,4 +1,4 @@
-// Widget Grist : propositions de fratrie, fratries réunies, ajout et retrait d'un enfant.
+// Widget Grist : propositions de fratrie, fratries, ajout et retrait d'un enfant.
 // Il écrit seulement la décision dans Dossiers ; n8n l'applique et note le résultat.
 'use strict';
 
@@ -74,7 +74,7 @@ function carteProposition(d) {
   if (d.Fratrie_communs) li.append(el('p', { className: 'mention communs', textContent: 'En commun : ' + d.Fratrie_communs.split('\n').join(' ; ') }));
   if (enCours) li.append(el('p', { className: 'mention', textContent: 'Décision en cours d\'application.' }));
   else li.append(el('div', { className: 'actions' },
-    bouton('Réunir', 'avec ' + nom(d.fiche), () => decider('Réunir')),
+    bouton('Associer', 'à ' + nom(d.fiche), () => decider('Réunir')),
     bouton('Ne pas associer', 'à ' + nom(d.fiche), () => decider('Écarter'), true)));
   return li;
 }
@@ -110,7 +110,7 @@ function afficherFratries() {
   const q = norme($('filtre').value.trim());
   const l = fratries.filter((f) => !q || norme(f.Numero).includes(q) || f.enfants.some((e) => texte(e).includes(q)));
   $('fratries').replaceChildren(...l.map(carteFratrie));
-  $('nb-fratries').textContent = l.length ? pluriel(l.length, 'fratrie', 'fratries') : (fratries.length ? 'Aucune fratrie trouvée.' : 'Aucune fratrie réunie pour le moment.');
+  $('nb-fratries').textContent = l.length ? pluriel(l.length, 'fratrie', 'fratries') : (fratries.length ? 'Aucune fratrie trouvée.' : 'Aucune fratrie pour le moment.');
 }
 
 function afficherChoix() {
@@ -148,8 +148,8 @@ async function appliquer(id, decision, ids) {
       await lire();
       const d = dossiers.get(id);
       if (!d || d.Fratrie_decision) continue;
-      message = (d.Fratrie_bilan || 'Décision appliquée.').replace(/^Écarté : /, 'Non associé : ');
-      classe = /^(Réuni|Non associé|Retiré)/.test(message) ? 'ok' : 'erreur';
+      message = (d.Fratrie_bilan || 'Décision appliquée.').replace(/^Écarté : /, 'Non associé : ').replace(/^Réuni avec /, 'Associé à ').replace(/ à réunir$/, ' à associer');
+      classe = /^(Associé|Non associé|Retiré)/.test(message) ? 'ok' : 'erreur';
       if (classe === 'ok') choisis.clear();
       break;
     }
