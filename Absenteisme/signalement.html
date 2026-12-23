@@ -10,11 +10,11 @@
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../vendor/dsfr/dsfr.min.css?v=1.15.4">
   <link rel="stylesheet" href="../commun.css?v=3">
-  <link rel="stylesheet" href="signalement.css?v=3">
+  <link rel="stylesheet" href="signalement.css?v=4">
   <script src="config.js?v=4" defer></script>
   <script src="controles.js?v=3" defer></script>
   <script src="lecture-pdf.js?v=1" defer></script>
-  <script src="signalement.js?v=6" defer></script>
+  <script src="signalement.js?v=7" defer></script>
 </head>
 <body>
   <main class="page">
@@ -32,7 +32,7 @@
         <h2 id="succes-titre" class="fr-alert__title">Signalement transmis</h2>
         <p id="succes-texte"></p>
       </div>
-      <p class="suite"><button id="autre" class="fr-btn fr-btn--secondary" type="button">Faire un autre signalement</button></p>
+      <p class="suite"><button id="poursuivre" class="fr-btn" type="button" hidden>Poursuivre la saisie</button> <button id="autre" class="fr-btn fr-btn--secondary" type="button">Faire un autre signalement</button></p>
     </div>
 
     <form id="formulaire" novalidate hidden>

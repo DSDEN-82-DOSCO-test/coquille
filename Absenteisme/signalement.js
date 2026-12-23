@@ -26,6 +26,8 @@ let reprise = false;
 // Jeton du brouillon ouvert, lu dans la partie de l'adresse qui n'est jamais envoyée au serveur
 let jetonBrouillon = '';
 let rappelBrouillon = '';
+// Clé de cette page : complète le brouillon qu'elle vient de créer, sans pouvoir l'ouvrir
+let clePage = '';
 let S;
 
 const nouveau = () => ({ eleves: [{}], personnes: [{ cat: 'RL', role: ROLES.RL[0] }], absences: [{ mois: [] }], memes: true, infos: '', signataire: '', confirme: false });
@@ -366,16 +368,20 @@ async function envoyer(url, corps) {
   if (recu.ok !== true) throw new Error(String(r.status));
   return recu;
 }
-// Message final, puis formulaire vide
-function terminer(titre, texte) {
+function vider() {
+  S = nouveau();
+  jetonBrouillon = rappelBrouillon = clePage = '';
+}
+// Message final ; la saisie n'est gardée que pour un brouillon
+function terminer(titre, texte, garder = false) {
   modifie = false;
   $('succes-titre').textContent = titre;
   $('succes-texte').textContent = texte;
   $('formulaire').hidden = true;
   $('succes').hidden = false;
+  $('poursuivre').hidden = !garder;
   $('succes').focus();
-  S = nouveau();
-  jetonBrouillon = rappelBrouillon = '';
+  if (!garder) vider();
   history.replaceState({ etape: 1 }, '', location.pathname + location.search);
 }
 async function suivre(ev) {
@@ -387,7 +393,7 @@ async function suivre(ev) {
   if (premiere) { aller(premiere); etapeValide(premiere); return; }
   occuper(true, 'Envoi en cours…');
   try {
-    await envoyer(CONFIG.signalementEnvoyer, { ...envoi(), brouillon: jetonBrouillon, site: $('site').value });
+    await envoyer(CONFIG.signalementEnvoyer, { ...envoi(), brouillon: jetonBrouillon, page: clePage, site: $('site').value });
     terminer('Signalement transmis', `Vous allez recevoir sur la boîte e-mail de votre établissement un récépissé ${S.eleves.length > 1 ? 'par élève, ' : ''}portant le numéro du dossier ainsi qu'une copie du dossier en PDF à archiver.`);
   } catch (e) {
     $('etat').className = 'etat erreur';
@@ -403,9 +409,10 @@ async function enregistrerBrouillon() {
   occuper(true, 'Enregistrement du brouillon…');
   try {
     const { eleves, personnes, absences, memes, infos } = S;
-    const r = await envoyer(CONFIG.brouillon, { action: 'enregistrer', uai: etab.uai, brouillon: jetonBrouillon, saisie: { eleves, personnes, absences, memes, infos, etape }, site: $('site').value });
+    if (!jetonBrouillon) clePage ||= crypto.randomUUID();
+    const r = await envoyer(CONFIG.brouillon, { action: 'enregistrer', uai: etab.uai, brouillon: jetonBrouillon, page: clePage, saisie: { eleves, personnes, absences, memes, infos, etape }, site: $('site').value });
     terminer('Brouillon enregistré', (r.nouveau ? 'Un e-mail contenant le lien « Finaliser le signalement » vient d\'être envoyé sur la boîte de votre établissement.' : 'Le lien « Finaliser le signalement » déjà reçu par votre établissement reste valable.')
-      + ` Le signalement n'est pas encore transmis à la DSDEN. Sans envoi de votre part, ce brouillon sera supprimé le ${dateFr(r.fin)}.`);
+      + ` Le signalement n'est pas encore transmis à la DSDEN. Sans action de votre part, ce brouillon sera supprimé le ${dateFr(r.fin)}.`, true);
   } catch (e) {
     $('etat').className = 'etat erreur';
     $('etat').textContent = { 409: 'Le brouillon ne peut pas être enregistré : aucun e-mail ne peut être envoyé à cet établissement. Terminez le signalement ou contactez la DSDEN.', 429: 'Trop de brouillons enregistrés aujourd\'hui. Terminez le signalement ou réessayez demain.' }[e.message] || 'Le brouillon n\'a pas pu être enregistré. Votre saisie est conservée : réessayez dans quelques minutes, sans fermer cette page.';
@@ -427,7 +434,7 @@ async function lireBrouillon() {
   S = { ...vide, ...Object.fromEntries(Object.entries(saisie).filter(([, v]) => !Array.isArray(v) || v.length)) };
   // Les mois d'une année scolaire passée ne sont pas repris
   if (anneeScolaire(r.cree) !== anneeScolaire(service.jour)) S.absences = vide.absences;
-  rappelBrouillon = `Brouillon du ${dateFr(r.cree)} repris. Sans envoi, il sera supprimé le ${dateFr(r.fin)}.`;
+  rappelBrouillon = `Brouillon du ${dateFr(r.cree)} repris. Sans action de votre part, il sera supprimé le ${dateFr(r.fin)}.`;
   const e = service.etablissements.find((x) => x.uai === r.uai);
   if (!e) return 1;
   choisirEtab(e, false);
@@ -516,7 +523,8 @@ $('pdf').addEventListener('change', choisirPdf);
 $('formulaire').addEventListener('submit', suivre);
 $('brouillon').addEventListener('click', enregistrerBrouillon);
 $('precedent').addEventListener('click', () => aller(etape - 1));
-$('autre').addEventListener('click', () => { $('succes').hidden = true; $('formulaire').hidden = false; if (reprise) $('changer').click(); reprise = false; $('pdf').value = ''; aller(1); });
+$('poursuivre').addEventListener('click', () => { $('succes').hidden = true; $('formulaire').hidden = false; aller(etape); });
+$('autre').addEventListener('click', () => { vider(); $('succes').hidden = true; $('formulaire').hidden = false; if (reprise) $('changer').click(); reprise = false; $('pdf').value = ''; aller(1); });
 window.addEventListener('popstate', (ev) => { const n = ev.state?.etape; if (n && etab && !$('formulaire').hidden) aller(Math.min(n, etape), false); });
 window.addEventListener('beforeunload', (ev) => { if (modifie) ev.preventDefault(); });
 ouvrir();

@@ -98,12 +98,13 @@ L'établissement remplit `signalement.html` en cinq étapes, sans identifiant : 
 
 ### Brouillons
 
-« Enregistrer le brouillon », à partir de l'étape 2, garde la saisie sans la contrôler. L'établissement reçoit par e-mail un lien « Finaliser le signalement », qui reste le même jusqu'à l'envoi. La page n'affiche jamais ce lien.
+« Enregistrer le brouillon », à partir de l'étape 2, garde la saisie sans la contrôler. L'établissement reçoit par e-mail un lien « Finaliser le signalement », qui reste le même jusqu'à l'envoi. La page n'affiche jamais ce lien. « Poursuivre la saisie » permet de continuer sans l'ouvrir.
 
 1. n8n : importer `n8n/brouillons.json`, renseigner l'identifiant du document dans « Contrôler la demande » et « Jour », un UUID comme chemin du webhook, les identifiants Grist et SMTP. Mettre l'adresse de production dans `config.js` (`brouillon`).
 2. Grist : fermer la table `Brouillons` aux gestionnaires par une règle d'accès.
 
 - Le jeton est placé après `#` dans l'adresse : il n'est pas transmis au serveur de la page. Supprimer la ligne dans `Brouillons` désactive le lien.
+- La page qui crée un brouillon peut le compléter le jour même grâce à une clé rangée dans `Contenu` (`page`), qui ne permet pas de l'ouvrir. Un enregistrement depuis le lien efface cette clé.
 - Chaque jour à 8 h : suppression à 60 jours ; rappel à 15 jours, reporté au premier jour ouvré hors vacances (`Parametres.Zone_vacances`, calendrier de data.education.gouv.fr).
 - À l'envoi d'un signalement, `formulaire.json` supprime le brouillon et ceux du même élève dans le même établissement.
 - Au plus 10 nouveaux brouillons par établissement et 100 au total par jour. Si l'e-mail ne part pas, rien n'est conservé.

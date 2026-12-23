@@ -1,6 +1,7 @@
 /* Formulaire de signalement : étapes, listes de suggestions, grille des mois */
 .page { max-width: 56rem; }
 .suite, .page > .mention { margin-top: 1rem; }
+.suite { display: flex; flex-wrap: wrap; gap: .75rem; }
 .fr-checkbox-group + .champs, .fr-checkbox-group + .fr-input-group, .fr-checkbox-group + .actions { margin-top: .75rem; }
 #m-personnes:not(:empty), #m-eleves:not(:empty) { margin-bottom: 1rem; }
 .fr-stepper { margin-bottom: 1rem; }
