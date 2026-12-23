@@ -16,6 +16,15 @@ const nom = (f) => [f.dossier.Nom, f.dossier.Prenom].filter(Boolean).join(' ') |
 const aujourdhui = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
 const secondes = (iso) => Date.parse(iso + 'T00:00:00Z') / 1000;
 
+// Seizième anniversaire s'il tombe pendant l'année scolaire du dossier (1er septembre au 31 août)
+function seizeAns(d) {
+  const an = 2000 + Number((/^RS(\d\d)$/.exec(d.Annee) || [])[1]);
+  if (!d.Date_naissance || !an) return '';
+  const n = new Date(d.Date_naissance * 1000), fete = Date.UTC(n.getUTCFullYear() + 16, n.getUTCMonth(), n.getUTCDate()) / 1000;
+  if (fete < Date.UTC(an, 8, 1) / 1000 || fete >= Date.UTC(an + 1, 8, 1) / 1000) return '';
+  return `${fete > secondes(aujourdhui()) ? 'Aura 16 ans le' : 'A eu 16 ans le'} ${jour(fete)}, pendant cette année scolaire : fin de l'instruction obligatoire.`;
+}
+
 function el(balise, props = {}, ...enfants) {
   const { attrs = {}, ...p } = props, e = Object.assign(document.createElement(balise), p);
   for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
@@ -97,7 +106,8 @@ function carte(f, contenu) {
   const li = el('li', {}, el('div', { className: 'tete' }, el('div', {},
     el('h3', { className: 'fr-text--md', textContent: nom(f) }),
     el('p', { className: 'mention', textContent: [d.Classe, d.Etablissement, d.Degre, 'dossier ' + d.NumDos].filter(Boolean).join(' · ') }),
-    el('p', { className: 'mention', textContent: `Signalé le ${jour(f.Date_signalement)}${age > 0 ? `, il y a ${pluriel(age, 'jour', 'jours')}` : ''} · ${pluriel(f.absences.Total || 0, 'demi-journée non justifiée', 'demi-journées non justifiées')}` })), b));
+    el('p', { className: 'mention', textContent: `Signalé le ${jour(f.Date_signalement)}${age > 0 ? `, il y a ${pluriel(age, 'jour', 'jours')}` : ''} · ${pluriel(f.absences.Total || 0, 'demi-journée non justifiée', 'demi-journées non justifiées')}` }),
+    seizeAns(d) && el('p', { className: 'fr-badge fr-badge--warning fr-badge--sm age', textContent: seizeAns(d) })), b));
   if (f.Action_bilan && !f.Recepisse_le || relancable(f) || /non généré|Erreur technique/.test(f.Action_bilan || '')) li.append(el('p', { className: 'mention', textContent: 'Dernière action : ' + f.Action_bilan }));
   if (estOuverte) li.append(el('div', { className: 'panneau', id }, ...contenu(f)));
   return li;
