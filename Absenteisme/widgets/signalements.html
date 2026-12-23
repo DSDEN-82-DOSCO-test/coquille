@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://grist.numerique.gouv.fr; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Signalements à traiter</title>
+  <link rel="stylesheet" href="../../vendor/dsfr/dsfr.min.css?v=1.15.4">
+  <link rel="stylesheet" href="../../commun.css?v=4">
+  <link rel="stylesheet" href="signalements.css?v=1">
+  <script src="https://grist.numerique.gouv.fr/grist-plugin-api.js"></script>
+  <script src="signalements.js?v=1" defer></script>
+</head>
+<body>
+  <main class="page page--large">
+    <h1 class="fr-h4">Signalements à traiter</h1>
+    <p id="etat" class="etat" role="status" tabindex="-1">Chargement…</p>
+    <div id="contenu" hidden>
+      <section id="s-relancer" aria-labelledby="t-relancer" hidden>
+        <h2 class="fr-h5" id="t-relancer">E-mails à relancer</h2>
+        <ul id="relancer" class="fiches"></ul>
+      </section>
+      <section aria-labelledby="t-traiter">
+        <h2 class="fr-h5" id="t-traiter">Nouveaux signalements</h2>
+        <p id="traiter-vide" hidden>Aucun signalement à traiter.</p>
+        <ul id="traiter" class="fiches"></ul>
+      </section>
+      <section aria-labelledby="t-envoyer">
+        <h2 class="fr-h5" id="t-envoyer">Courriers à envoyer</h2>
+        <p id="envoyer-vide" hidden>Aucun courrier à envoyer.</p>
+        <ul id="envoyer" class="fiches"></ul>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

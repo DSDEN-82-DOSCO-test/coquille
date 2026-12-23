@@ -5,7 +5,7 @@ Pages web externes de l'outil de gestion de l'absentéisme et de l'obligation sc
 ## Contenu
 
 - `grist/structure.json` : création de toutes les tables du document en un appel.
-- `grist/donnees-initiales.json` : lignes de `Parametres`, `Missions` et `Listes_valeurs`. Aucune donnée nominative.
+- `grist/donnees-initiales.json` : lignes de `Parametres`, `Missions`, `Listes_valeurs` et `Modeles`. Aucune donnée nominative.
 - `grist/structure-depot-pdf.json` : module facultatif (lot 0), table `Depots_PDF` pour l'import d'anciens PDF par le gestionnaire.
 - `signalement.html` : signalement en ligne de niveau 1. `lecture-pdf.js` y lit l'ancienne fiche PDF, dans le navigateur.
 - `depot-fiche.html` : adresse de dépôt de la fiche PDF, qui ouvre `signalement.html?fiche`.
@@ -13,7 +13,8 @@ Pages web externes de l'outil de gestion de l'absentéisme et de l'obligation sc
 - `config.js` : adresses des webhooks n8n, seul fichier différent entre TEST et PROD.
 - `n8n/import-pdf.json` : lecture des PDF déposés et création des dossiers (lot 0).
 - `n8n/fratries.json` : réunit ou écarte une fratrie, sur décision du gestionnaire.
-- `n8n/dossier-recepisse.json` : dossier PDF de l'élève et récépissé envoyé à l'établissement.
+- `n8n/dossier-recepisse.json` : dossier PDF, courrier d'avertissement et e-mails (récépissé, alerte, refus, notifications).
+- `widgets/` : widgets Grist des gestionnaires, « Fratries » et « Signalements à traiter ».
 
 ## Tables
 
@@ -122,11 +123,38 @@ Après chaque signalement en ligne, ou avec « Renvoyer le dossier », n8n fabri
 3. Grist : créer un webhook sur `Signalements`, à la mise à jour, avec `Action` dans « Filtrer les changements dans ces colonnes », vers l'adresse de production du webhook.
 
 - Le PDF reprend la présentation de la fiche de signalement d'origine ; ses cadres grandissent avec le texte. Mise en page : `dossierPdf` dans « Préparer le dossier ». Logo et polices Marianne : `pdf/charte.json`, lu en ligne par « Lire la charte » (adresse à adapter en PROD). S'il est indisponible, rien n'est envoyé et `Action_bilan` l'indique.
-- Objet et texte de l'e-mail : nœud « Rédiger l'e-mail ». Il n'invite pas à relancer : l'établissement ne doit pas le faire avant l'avertissement (niveau 1) ou la convocation (niveau 2). Dans le PDF, l'adresse de relance `nivsup.html` n'apparaît qu'une fois `Date_envoi` saisie pour le dernier niveau ; elle figurera, avec `?numdos=…`, dans les e-mails annonçant ces étapes.
+- Objet et texte de l'e-mail : nœud « Rédiger les e-mails ». Il n'invite pas à relancer : l'établissement ne doit pas le faire avant l'avertissement (niveau 1) ou la convocation (niveau 2). Dans le PDF, l'adresse de relance `nivsup.html` n'apparaît qu'une fois `Date_envoi` saisie pour le dernier niveau ; elle figure, avec `?numdos=…`, dans l'e-mail annonçant l'envoi de l'avertissement.
 - Signature de l'e-mail : `Prenom`, `Nom`, `Fonction` et `Service` du gestionnaire qui suit le dossier, `Parametres.Adresse`, son `Telephone`, `Parametres.Site_web`, puis le logo de `pdf/charte.json` en 450 px de large.
 - Renvoyer un dossier : choisir « Renvoyer le dossier » dans `Signalements.Action`. Le PDF est refait avec les données à jour.
 - En TEST (`ENV` dans « Préparer le dossier »), seuls les établissements fictifs listés reçoivent un e-mail. Pour un autre établissement, le PDF est créé mais rien n'est envoyé. En PROD, mettre `ENV` à `PROD`.
 - Les coordonnées d'une personne en charge ne figurent jamais dans le dossier PDF.
+
+## Traitement du niveau 1
+
+Page « Signalements à traiter » : une vue « Personnalisée » sur la table `Signalements`, avec l'adresse de `widgets/signalements.html` et l'accès complet au document. Le widget agit avec les droits de la personne connectée et n'envoie aucune donnée hors de Grist. Il écrit la décision et `Action` ; n8n (`dossier-recepisse.json`, même webhook que « Renvoyer le dossier ») recontrôle, agit, puis note `Action_bilan`.
+
+1. Nouveau signalement : un e-mail d'alerte, sans nom d'élève, part aux gestionnaires actifs du degré.
+2. Contrôler : INE, « INE vérifié », lieu de vie. L'acceptation reste impossible tant que `Dossiers.Blocages` n'est pas vide.
+3. Refuser : motif type ou texte libre, envoyé à l'établissement. Rien n'est envoyé aux responsables légaux.
+4. Accepter : le courrier est rattaché à `Signalements.Courrier`, une page par responsable légal ayant une adresse postale en France. Il exige `Parametres.Signataire_nom` et `Signataire_fonction` (`Delegation_signature` facultative).
+5. Saisir la date d'envoi du courrier signé : l'établissement reçoit le dossier à jour et le lien de relance ; chaque responsable légal ayant un e-mail reçoit le sien, sans pièce jointe. `Date_relance` se calcule seule.
+
+- Un e-mail non parti apparaît dans « E-mails à relancer » ; seuls les envois manquants repartent.
+- En TEST, les e-mails des responsables légaux arrivent dans la boîte fictive de l'établissement, avec un objet « [TEST, pour …] ».
+- Textes : table `Modeles`, par `Code` et `Degre` (le degré exact l'emporte sur « Tous »). Un modèle absent ou un champ inconnu bloque l'action, avec le motif dans `Action_bilan`.
+
+| Code | Usage |
+|---|---|
+| AVERTISSEMENT | Courrier, une ligne par degré |
+| AVERTISSEMENT_16 | Courrier pour un élève hors instruction obligatoire, sans sanction pénale |
+| MAIL_AVERTISSEMENT_RL | Responsable légal ayant reçu le courrier |
+| MAIL_AVERTISSEMENT_RL_16 | Responsable légal d'un élève hors instruction obligatoire |
+| MAIL_AVERTISSEMENT_RL_SANS_COURRIER | Responsable légal à l'étranger ou sans adresse complète |
+| MAIL_AVERTISSEMENT_ETAB, MAIL_REFUS | Établissement |
+| MAIL_ALERTE | Gestionnaire |
+
+- Champs : `{eleve}`, `{ne}` (né ou née), `{naissance}`, `{classe}`, `{etablissement}`, `{numdos}`, `{niveau}`, `{demi_journees}`, `{date_signalement}`, `{date_decision}`, `{date_envoi}`, `{date_relance}`, `{motif}`, `{lien_relance}`, et `{civilite}` pour les responsables légaux. Aucun champ ne donne accès aux personnes en charge.
+- Mise en forme : ligne vide entre les paragraphes, `- ` pour une liste ; dans les e-mails seulement, `## ` pour un titre, `**gras**` et `[texte]({lien_relance})`.
 
 ## Règles d'accès
 

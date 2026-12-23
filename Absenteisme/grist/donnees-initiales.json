@@ -153,5 +153,108 @@
     }
    }
   ]
+ },
+ "Modeles": {
+  "records": [
+   {
+    "fields": {
+     "Code": "AVERTISSEMENT",
+     "Type": "Courrier",
+     "Degre": "1D",
+     "Destinataire": "Responsables légaux",
+     "Objet": "Avertissement pour défaut d'assiduité scolaire de {eleve}",
+     "Contenu": "{civilite},\n\nLa direction de l'école m'a signalé, le {date_signalement}, l'absentéisme de {eleve}, {ne} le {naissance}, en classe de {classe} ({etablissement}). Le signalement fait état de {demi_journees} d'absence sans motif légitime ni excuse valable depuis le début de l'année scolaire.\n\nL'instruction est obligatoire pour chaque enfant dès l'âge de trois ans et jusqu'à l'âge de seize ans (article L. 131-1 du code de l'éducation). L'article L. 131-8 du même code impose aux personnes responsables de l'enfant de faire connaître sans délai le motif de chaque absence. Les seuls motifs réputés légitimes sont la maladie de l'enfant, la maladie transmissible ou contagieuse d'un membre de la famille, une réunion solennelle de famille, un empêchement causé par une difficulté accidentelle des communications et l'absence temporaire des personnes responsables lorsque l'enfant les suit. Les autres motifs sont appréciés par mes services.\n\nEn application des articles L. 131-8 et R. 131-7 du code de l'éducation, je vous adresse le présent avertissement et vous demande de veiller dès à présent à l'assiduité de {eleve}.\n\nSi les absences se poursuivent, mes services pourront vous convoquer, puis saisir le procureur de la République. Vous vous exposez aux sanctions suivantes :\n- une amende pouvant atteindre 750 euros en cas de manquement à l'obligation d'assiduité scolaire (article R. 624-7 du code pénal) ;\n- deux ans d'emprisonnement et 30 000 euros d'amende si le manquement à vos obligations compromet gravement l'éducation de l'enfant (article 227-17 du code pénal).\n\nDes dispositifs peuvent vous accompagner dans votre rôle éducatif. La direction de l'école reste votre premier interlocuteur pour rechercher avec vous une solution. Vous pouvez aussi vous adresser à la caisse d'allocations familiales, qui vous indiquera les actions de soutien à la parentalité proposées près de chez vous.\n\nJe vous prie d'agréer, {civilite}, l'expression de ma considération distinguée.",
+     "Actif": true
+    }
+   },
+   {
+    "fields": {
+     "Code": "AVERTISSEMENT",
+     "Type": "Courrier",
+     "Degre": "2D",
+     "Destinataire": "Responsables légaux",
+     "Objet": "Avertissement pour défaut d'assiduité scolaire de {eleve}",
+     "Contenu": "{civilite},\n\nLe chef d'établissement m'a signalé, le {date_signalement}, l'absentéisme de {eleve}, {ne} le {naissance}, en classe de {classe} ({etablissement}). Le signalement fait état de {demi_journees} d'absence sans motif légitime ni excuse valable depuis le début de l'année scolaire.\n\nL'instruction est obligatoire pour chaque enfant dès l'âge de trois ans et jusqu'à l'âge de seize ans (article L. 131-1 du code de l'éducation). L'article L. 131-8 du même code impose aux personnes responsables de l'enfant de faire connaître sans délai le motif de chaque absence. Les seuls motifs réputés légitimes sont la maladie de l'enfant, la maladie transmissible ou contagieuse d'un membre de la famille, une réunion solennelle de famille, un empêchement causé par une difficulté accidentelle des communications et l'absence temporaire des personnes responsables lorsque l'enfant les suit. Les autres motifs sont appréciés par mes services.\n\nEn application des articles L. 131-8 et R. 131-7 du code de l'éducation, je vous adresse le présent avertissement et vous demande de veiller dès à présent à l'assiduité de {eleve}.\n\nSi les absences se poursuivent, mes services pourront vous convoquer, puis saisir le procureur de la République. Vous vous exposez aux sanctions suivantes :\n- une amende pouvant atteindre 750 euros en cas de manquement à l'obligation d'assiduité scolaire (article R. 624-7 du code pénal) ;\n- deux ans d'emprisonnement et 30 000 euros d'amende si le manquement à vos obligations compromet gravement l'éducation de l'enfant (article 227-17 du code pénal).\n\nDes dispositifs peuvent vous accompagner dans votre rôle éducatif. Le chef d'établissement, le conseiller principal d'éducation et l'assistant de service social de l'établissement restent vos premiers interlocuteurs pour rechercher avec vous une solution. Vous pouvez aussi vous adresser à la caisse d'allocations familiales, qui vous indiquera les actions de soutien à la parentalité proposées près de chez vous.\n\nJe vous prie d'agréer, {civilite}, l'expression de ma considération distinguée.",
+     "Actif": true
+    }
+   },
+   {
+    "fields": {
+     "Code": "AVERTISSEMENT_16",
+     "Type": "Courrier",
+     "Degre": "Tous",
+     "Destinataire": "Responsables légaux",
+     "Objet": "Rappel de l'obligation d'assiduité scolaire de {eleve}",
+     "Contenu": "{civilite},\n\nLe chef d'établissement m'a signalé, le {date_signalement}, l'absentéisme de {eleve}, {ne} le {naissance}, en classe de {classe} ({etablissement}). Le signalement fait état de {demi_journees} d'absence sans motif légitime ni excuse valable depuis le début de l'année scolaire.\n\nL'instruction n'est plus obligatoire à l'âge de {eleve}. Tout élève inscrit dans un établissement reste cependant tenu à l'assiduité (article L. 511-1 du code de l'éducation) : il doit suivre tous les enseignements de son emploi du temps, et chaque absence doit être justifiée auprès de l'établissement.\n\nJe vous demande de veiller dès à présent à son assiduité. Des absences répétées sans motif légitime peuvent donner lieu à des sanctions disciplinaires et compromettre sa scolarité et son orientation.\n\nDes dispositifs peuvent vous accompagner dans votre rôle éducatif. Le chef d'établissement, le conseiller principal d'éducation et l'assistant de service social de l'établissement restent vos premiers interlocuteurs pour rechercher avec vous une solution. Vous pouvez aussi vous adresser à la caisse d'allocations familiales, qui vous indiquera les actions de soutien à la parentalité proposées près de chez vous.\n\nJe vous prie d'agréer, {civilite}, l'expression de ma considération distinguée.",
+     "Actif": true
+    }
+   },
+   {
+    "fields": {
+     "Code": "MAIL_AVERTISSEMENT_RL",
+     "Type": "E-mail",
+     "Degre": "Tous",
+     "Destinataire": "Responsables légaux",
+     "Objet": "Courrier d'avertissement concernant l'assiduité scolaire de {eleve}",
+     "Contenu": "Bonjour,\n\nÀ la suite du signalement transmis par l'établissement ({etablissement}), un courrier d'avertissement concernant l'assiduité scolaire de **{eleve}** vous a été adressé par voie postale le {date_envoi}.\n\nMerci d'en prendre connaissance dès sa réception et de vous rapprocher de l'établissement pour rechercher ensemble une solution.\n\nPour toute question, vous pouvez répondre à ce message en rappelant le numéro de dossier **{numdos}**.",
+     "Actif": true
+    }
+   },
+   {
+    "fields": {
+     "Code": "MAIL_AVERTISSEMENT_RL_16",
+     "Type": "E-mail",
+     "Degre": "Tous",
+     "Destinataire": "Responsables légaux",
+     "Objet": "Courrier concernant l'assiduité scolaire de {eleve}",
+     "Contenu": "Bonjour,\n\nÀ la suite du signalement transmis par l'établissement ({etablissement}), un courrier rappelant l'obligation d'assiduité scolaire de **{eleve}** a été adressé par voie postale le {date_envoi} à ses responsables légaux ayant une adresse en France.\n\nMerci de vous rapprocher de l'établissement pour rechercher ensemble une solution.\n\nPour toute question, vous pouvez répondre à ce message en rappelant le numéro de dossier **{numdos}**.",
+     "Actif": true
+    }
+   },
+   {
+    "fields": {
+     "Code": "MAIL_AVERTISSEMENT_RL_SANS_COURRIER",
+     "Type": "E-mail",
+     "Degre": "Tous",
+     "Destinataire": "Responsables légaux",
+     "Objet": "Avertissement concernant l'assiduité scolaire de {eleve}",
+     "Contenu": "Bonjour,\n\nL'établissement ({etablissement}) nous a signalé, le {date_signalement}, l'absentéisme de **{eleve}** : {demi_journees} d'absence sans motif légitime ni excuse valable. Un avertissement a été adressé à ses responsables légaux le {date_envoi}. Faute d'adresse postale en France, il vous est transmis par ce message.\n\nL'instruction est obligatoire de trois à seize ans et chaque absence doit être justifiée sans délai (articles L. 131-1 et L. 131-8 du code de l'éducation). Si les absences se poursuivent, nos services pourront vous convoquer, puis saisir le procureur de la République. Vous vous exposez aux sanctions suivantes :\n\n- une amende pouvant atteindre 750 euros en cas de manquement à l'obligation d'assiduité scolaire (article R. 624-7 du code pénal) ;\n- deux ans d'emprisonnement et 30 000 euros d'amende si le manquement à vos obligations compromet gravement l'éducation de l'enfant (article 227-17 du code pénal).\n\nMerci de vous rapprocher de l'établissement pour rechercher ensemble une solution. Il peut vous orienter vers des dispositifs d'accompagnement parental.\n\nPour toute question, vous pouvez répondre à ce message en rappelant le numéro de dossier **{numdos}**.",
+     "Actif": true
+    }
+   },
+   {
+    "fields": {
+     "Code": "MAIL_AVERTISSEMENT_ETAB",
+     "Type": "E-mail",
+     "Degre": "Tous",
+     "Destinataire": "Établissement",
+     "Objet": "Avertissement envoyé aux responsables légaux de {eleve} ({classe}) - NumDos {numdos}",
+     "Contenu": "Bonjour,\n\nÀ la suite de votre signalement d'absentéisme du {date_signalement}, un courrier d'avertissement a été adressé aux responsables légaux de **{eleve}** le {date_envoi}.\n\nNuméro de dossier : **{numdos}**\n\nLe dossier de l'élève, mis à jour, est joint à cet e-mail. Il remplace la version précédente dans le dossier de l'élève.\n\n## Si l'absentéisme de cet élève persiste\n\nSi les absences se poursuivent malgré cet avertissement, vous pouvez [relancer votre signalement]({lien_relance}) en rappelant le numéro de dossier **{numdos}**.",
+     "Actif": true
+    }
+   },
+   {
+    "fields": {
+     "Code": "MAIL_REFUS",
+     "Type": "E-mail",
+     "Degre": "Tous",
+     "Destinataire": "Établissement",
+     "Objet": "Signalement non retenu pour {eleve} ({classe}) - NumDos {numdos}",
+     "Contenu": "Bonjour,\n\nVotre signalement d'absentéisme du {date_signalement} concernant **{eleve}** n'a pas été retenu.\n\nMotif : **{motif}**\n\nNuméro de dossier : **{numdos}**\n\nLes responsables légaux n'ont pas été contactés. Pour toute précision, vous pouvez répondre à ce message.",
+     "Actif": true
+    }
+   },
+   {
+    "fields": {
+     "Code": "MAIL_ALERTE",
+     "Type": "E-mail",
+     "Degre": "Tous",
+     "Destinataire": "Gestionnaire",
+     "Objet": "Nouveau signalement absentéisme à traiter - NumDos {numdos}",
+     "Contenu": "Bonjour,\n\nUn signalement d'absentéisme de niveau {niveau} vient d'être déposé.\n\n- Numéro de dossier : **{numdos}**\n- Établissement : {etablissement}\n- Date du signalement : {date_signalement}\n- Absences non justifiées : {demi_journees}\n\nIl est à traiter dans Grist, page « Signalements à traiter ».",
+     "Actif": true
+    }
+   }
+  ]
  }
 }
