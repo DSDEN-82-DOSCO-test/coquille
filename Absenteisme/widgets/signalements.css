@@ -1,0 +1,16 @@
+/* Widget Signalements à traiter : complément de commun.css */
+.fiches { margin: 0 0 1rem; padding: 0; list-style: none; }
+.fiches > li { margin-bottom: .75rem; padding: .75rem 1rem; border: 1px solid var(--border-default-grey); }
+.tete { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; }
+.tete > div { flex: 1 1 16rem; }
+.fiches h3, .fiches .mention { margin: 0; }
+.panneau { margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--border-default-grey); }
+.panneau h4 { margin: 1rem 0 .5rem; }
+.panneau dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .5rem 1rem; margin: 0; padding: 0; }
+.panneau dt { color: var(--text-mention-grey); font-size: .875rem; }
+.panneau dd { margin: 0; padding: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.personnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: .5rem 1rem; margin: 0; padding: 0; list-style: none; }
+.personnes > li { padding: .5rem .75rem; border-left: 2px solid var(--border-default-grey); }
+.personnes p { margin: 0 0 .5rem; white-space: pre-line; overflow-wrap: anywhere; }
+.bloquant { padding: .5rem .75rem; border-left: 4px solid var(--border-plain-warning); }
+.court { max-width: 20rem; }
