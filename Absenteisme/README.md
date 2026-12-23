@@ -75,7 +75,7 @@ L'établissement remplit `signalement.html` en cinq étapes, sans identifiant : 
 2. Page : mettre l'adresse de production des deux webhooks dans `config.js`.
 
 - Règles de saisie : `controles.js`, repris tel quel dans le nœud « Valider ». Modifier les deux ensemble.
-- Lien personnel : créé au premier signalement de l'établissement (`Liens_etablissements`), rappelé dans le récépissé. Il présélectionne l'établissement, sans autre donnée. Pour le révoquer, vider puis ressaisir `Jeton`, ou supprimer la ligne.
+- Lien personnel : créé au premier signalement de l'établissement (`Liens_etablissements`), rappelé dans le récépissé. Il présélectionne l'établissement, sans autre donnée. Pour le révoquer, supprimer sa ligne : un nouveau lien est créé au signalement suivant.
 - Communes : suggestions de geo.api.gouv.fr, qui ne reçoit que le nom tapé. n8n vérifie le code INSEE ; sinon `Personnes.Commune_hors_liste` est cochée.
 - Limites : 8 élèves par envoi, 40 par établissement et 300 au total par jour. Un second envoi identique dans la journée ne crée rien.
 - La page n'affiche jamais de numéro de dossier ni l'existence d'un dossier : tout passe par la boîte de l'établissement. Un élève déjà suivi dans l'année apparaît dans `Dossiers.Doublons_probables`.
