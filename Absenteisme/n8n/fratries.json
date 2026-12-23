@@ -84,7 +84,7 @@
           "combinator": "and",
           "conditions": [
             {
-              "leftValue": "={{ ['Réunir', 'Écarter'].includes($json.records?.[0]?.fields?.Fratrie_decision) }}",
+              "leftValue": "={{ ['Réunir', 'Écarter', 'Retirer'].includes($json.records?.[0]?.fields?.Fratrie_decision) }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
@@ -120,7 +120,7 @@
       }
     },
     {
-      "name": "Lire responsables légaux",
+      "name": "Lire les personnes",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -129,7 +129,7 @@
       ],
       "parameters": {
         "method": "GET",
-        "url": "={{ $('Extraire ids').first().json.doc }}/tables/Personnes/records?filter={{ encodeURIComponent(JSON.stringify({ Categorie: ['Responsable légal'] })) }}",
+        "url": "={{ $('Extraire ids').first().json.doc }}/tables/Personnes/records?filter={{ encodeURIComponent(JSON.stringify({ Categorie: ['Responsable légal', 'Personne en charge'] })) }}",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {
@@ -152,7 +152,7 @@
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// Fratrie décidée par le gestionnaire : « Réunir » ou « Écarter »\nconst espaces = (v) => String(v ?? '').replace(/[’‘`´]/g, \"'\").replace(/\\s+/g, ' ').trim();\nconst cle = (v) => espaces(v).replace(/œ/gi, 'OE').replace(/æ/gi, 'AE').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toUpperCase().replace(/[^A-Z]/g, '');\nconst liste = (v) => (Array.isArray(v) ? v.slice(1) : []);\nconst identite = (p) => cle(espaces(p.Nom) + espaces(p.Prenom));\nconst COMPLETES = { Titre: 'titre', Lien_parente: 'lien de parenté', Telephone: 'téléphone', Email: 'e-mail' };\n\nfunction preparer(dossier, dossiers, personnes) {\n  const f = dossier.fields, moi = dossier.id, parId = new Map(dossiers.map((d) => [d.id, d.fields]));\n  const fin = (bilan, { maj = [], supprimer = [], ecartee = liste(f.Fratrie_ecartee) } = {}) => ({\n    appliquer: maj.length > 0, maj, supprimer,\n    dossier: { id: moi, fields: { Fratrie_decision: '', Fratrie_ajout: ['L'], Fratrie_ecartee: ['L', ...ecartee], Fratrie_bilan: bilan.slice(0, 500) } },\n    echec: { id: moi, fields: { Fratrie_decision: '', Fratrie_bilan: 'Non appliqué, à relancer' } },\n  });\n  const num = (ids) => ids.map((n) => parId.get(n)?.NumDos).filter(Boolean).join(', ');\n  // Seuls les dossiers de la même année peuvent être réunis, quels que soient le degré et l'établissement\n  const proche = (n) => { const d = parId.get(n); return n !== moi && d && d.Annee === f.Annee; };\n  const proposes = liste(f.Fratrie_proposee).filter(proche), choisis = liste(f.Fratrie_ajout).filter(proche);\n  // Les dossiers choisis à la main l'emportent sur les dossiers proposés\n  const cibles = new Set(choisis.length ? choisis : proposes);\n  if (f.Fratrie_decision === 'Écarter') return fin(cibles.size ? 'Écarté : ' + num([...cibles]) : 'Aucun dossier à écarter', { ecartee: [...new Set([...liste(f.Fratrie_ecartee), ...cibles])] });\n  if (!cibles.size) return fin('Aucun dossier à réunir');\n  const legaux = personnes.filter((p) => p.fields.Categorie === 'Responsable légal' && identite(p.fields)).sort((a, b) => a.id - b.id);\n  const de = (p, ids) => liste(p.fields.Dossiers).some((d) => ids.has(d));\n  const maj = [], supprimer = [], ecarts = new Set(), reunis = new Set(), vus = new Set(), manuels = new Set(choisis);\n  for (const mien of legaux.filter((p) => de(p, new Set([moi])))) {\n    if (vus.has(mien.id)) continue;\n    // Dossier proposé : même nom et même adresse ; dossier choisi à la main : même nom\n    const memes = legaux.filter((p) => !vus.has(p.id) && (p === mien || (de(p, cibles) && identite(p.fields) === identite(mien.fields) && ((mien.fields.Cle_foyer && p.fields.Cle_foyer === mien.fields.Cle_foyer) || de(p, manuels)))));\n    memes.forEach((p) => { vus.add(p.id); if (p !== mien) liste(p.fields.Dossiers).forEach((d) => { if (cibles.has(d)) reunis.add(d); }); });\n    if (memes.length < 2) continue;\n    // La ligne la plus ancienne est conservée et complétée, jamais remplacée\n    const [garde, ...autres] = memes, champs = {};\n    for (const [c, nom] of Object.entries(COMPLETES)) {\n      champs[c] = garde.fields[c] || '';\n      for (const p of autres) {\n        const v = p.fields[c] || '';\n        if (!champs[c]) champs[c] = v;\n        else if (v && cle(v) + v.replace(/\\D/g, '') !== cle(champs[c]) + champs[c].replace(/\\D/g, '')) ecarts.add(`${nom} différent, non repris (${v})`);\n      }\n    }\n    if (autres.some((p) => p.fields.Cle_foyer !== garde.fields.Cle_foyer)) ecarts.add('adresses différentes, la plus ancienne est conservée');\n    if (autres.some((p) => !!p.fields.Vit_a_cette_adresse !== !!garde.fields.Vit_a_cette_adresse)) ecarts.add('lieu de vie de l\\'élève à vérifier');\n    champs.Dossiers = ['L', ...new Set(memes.flatMap((p) => liste(p.fields.Dossiers)))];\n    maj.push({ id: garde.id, fields: champs });\n    supprimer.push(...autres.map((p) => p.id));\n  }\n  if (!reunis.size) return fin('Aucun responsable légal commun');\n  return fin(['Réuni avec ' + num([...reunis]), ...ecarts].join(' ; '), { maj, supprimer, ecartee: liste(f.Fratrie_ecartee).filter((n) => !reunis.has(n)) });\n}\n\nconst lire = (n) => $(n).first().json.records || [];\nreturn [{ json: preparer(lire('Lire dossier')[0], lire(\"Lire dossiers de l'année\"), lire('Lire responsables légaux')) }];\n"
+        "jsCode": "// Fratrie décidée par le gestionnaire : « Réunir », « Écarter » ou « Retirer »\nconst espaces = (v) => String(v ?? '').replace(/[’‘`´]/g, \"'\").replace(/\\s+/g, ' ').trim();\nconst cle = (v) => espaces(v).replace(/œ/gi, 'OE').replace(/æ/gi, 'AE').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toUpperCase().replace(/[^A-Z]/g, '');\nconst liste = (v) => (Array.isArray(v) ? v.slice(1) : []);\nconst identite = (p) => cle(espaces(p.Nom) + espaces(p.Prenom));\nconst COMPLETES = { Titre: 'titre', Lien_parente: 'lien de parenté', Telephone: 'téléphone', Email: 'e-mail' };\nconst COPIEES = ['Categorie', 'Role', 'Lien_parente', 'Titre', 'Nom', 'Prenom', 'Adresse', 'Code_postal', 'Commune', 'Code_INSEE', 'Commune_hors_liste', 'Vit_a_l_etranger', 'Telephone', 'Email', 'Vit_a_cette_adresse'];\n\nfunction preparer(dossier, dossiers, personnes) {\n  const f = dossier.fields, moi = dossier.id, parId = new Map(dossiers.map((d) => [d.id, d.fields]));\n  const fin = (bilan, { maj = [], supprimer = [], copies = [], fratrie = { id: 0, creer: false, dossiers: [] }, ecartee = liste(f.Fratrie_ecartee) } = {}) => ({\n    maj, supprimer, copies, fratrie,\n    dossier: { id: moi, fields: { Fratrie_decision: '', Fratrie_ajout: ['L'], Fratrie_ecartee: ['L', ...ecartee], Fratrie_bilan: bilan.slice(0, 500) } },\n    echec: { id: moi, fields: { Fratrie_decision: '', Fratrie_bilan: 'Non appliqué, à relancer' } },\n  });\n  const noms = (ids) => ids.map((n) => parId.get(n)).filter(Boolean).map((d) => `${espaces(d.Nom + ' ' + d.Prenom)} (${d.NumDos})`).join(', ');\n  const de = (p, ids) => liste(p.fields.Dossiers).some((d) => ids.has(d));\n\n  if (f.Fratrie_decision === 'Retirer') {\n    const autres = f.Fratrie_ref ? dossiers.filter((d) => d.fields.Fratrie_ref === f.Fratrie_ref && d.id !== moi).map((d) => d.id) : [];\n    if (!f.Fratrie_ref) return fin('Ce dossier ne fait partie d\\'aucune fratrie');\n    // Chaque personne commune est dédoublée : le dossier retiré garde sa propre copie\n    const communes = personnes.filter((p) => de(p, new Set([moi])) && de(p, new Set(autres)));\n    return fin(autres.length ? 'Retiré de la fratrie de ' + noms(autres) : 'Retiré de la fratrie', {\n      copies: communes.map((p) => ({ ...Object.fromEntries(COPIEES.map((c) => [c, p.fields[c] ?? null])), Dossiers: ['L', moi] })),\n      maj: communes.map((p) => ({ id: p.id, fields: { Dossiers: ['L', ...liste(p.fields.Dossiers).filter((d) => d !== moi)] } })),\n      // Une fratrie réduite à un seul enfant n'est pas conservée\n      fratrie: { id: 0, creer: false, dossiers: autres.length === 1 ? [moi, ...autres] : [moi] },\n      ecartee: [...new Set([...liste(f.Fratrie_ecartee), ...autres])],\n    });\n  }\n\n  // Seuls les dossiers de la même année peuvent être réunis, quels que soient le degré et l'établissement\n  const proche = (n) => { const d = parId.get(n); return n !== moi && d && d.Annee === f.Annee; };\n  const proposes = liste(f.Fratrie_proposee).filter(proche), choisis = liste(f.Fratrie_ajout).filter(proche);\n  // Les dossiers choisis à la main l'emportent sur les dossiers proposés\n  const cibles = new Set(choisis.length ? choisis : proposes);\n  if (f.Fratrie_decision === 'Écarter') return fin(cibles.size ? 'Écarté : ' + noms([...cibles]) : 'Aucun dossier à écarter', { ecartee: [...new Set([...liste(f.Fratrie_ecartee), ...cibles])] });\n  if (!cibles.size) return fin('Aucun dossier à réunir');\n  const legaux = personnes.filter((p) => p.fields.Categorie === 'Responsable légal' && identite(p.fields)).sort((a, b) => a.id - b.id);\n  const maj = [], supprimer = [], ecarts = new Set(), communs = new Set(), vus = new Set(), manuels = new Set(choisis);\n  for (const mien of legaux.filter((p) => de(p, new Set([moi])))) {\n    if (vus.has(mien.id)) continue;\n    // Dossier proposé : même nom et même adresse ; dossier choisi à la main : même nom\n    const memes = legaux.filter((p) => !vus.has(p.id) && (p === mien || (de(p, cibles) && identite(p.fields) === identite(mien.fields) && ((mien.fields.Cle_foyer && p.fields.Cle_foyer === mien.fields.Cle_foyer) || de(p, manuels)))));\n    memes.forEach((p) => { vus.add(p.id); liste(p.fields.Dossiers).forEach((d) => { if (cibles.has(d)) communs.add(d); }); });\n    if (memes.length < 2) continue;\n    // La ligne la plus ancienne est conservée et complétée, jamais remplacée\n    const [garde, ...autres] = memes, champs = {};\n    for (const [c, nom] of Object.entries(COMPLETES)) {\n      champs[c] = garde.fields[c] || '';\n      for (const p of autres) {\n        const v = p.fields[c] || '';\n        if (!champs[c]) champs[c] = v;\n        else if (v && cle(v) + v.replace(/\\D/g, '') !== cle(champs[c]) + champs[c].replace(/\\D/g, '')) ecarts.add(`${nom} différent, non repris (${v})`);\n      }\n    }\n    if (autres.some((p) => p.fields.Cle_foyer !== garde.fields.Cle_foyer)) ecarts.add('adresses différentes, la plus ancienne est conservée');\n    if (autres.some((p) => !!p.fields.Vit_a_cette_adresse !== !!garde.fields.Vit_a_cette_adresse)) ecarts.add('lieu de vie de l\\'élève à vérifier');\n    champs.Dossiers = ['L', ...new Set(memes.flatMap((p) => liste(p.fields.Dossiers)))];\n    maj.push({ id: garde.id, fields: champs });\n    supprimer.push(...autres.map((p) => p.id));\n  }\n  // Le choix manuel du gestionnaire suffit, même sans responsable légal commun\n  const reunis = new Set([...communs, ...choisis]);\n  if (!reunis.size) return fin('Aucun responsable légal commun');\n  const sans = choisis.filter((n) => !communs.has(n));\n  if (sans.length) ecarts.add('aucun responsable légal commun avec ' + noms(sans));\n  // La fratrie la plus ancienne est conservée, les autres la rejoignent\n  const ref = (n) => parId.get(n)?.Fratrie_ref || 0;\n  const refs = [...new Set([moi, ...reunis].map(ref).filter(Boolean))].sort((a, b) => a - b), id = refs[0] || 0;\n  const membres = [...new Set([moi, ...reunis, ...dossiers.filter((d) => refs.includes(d.fields.Fratrie_ref)).map((d) => d.id)])];\n  return fin(['Réuni avec ' + noms([...reunis]), ...ecarts].join(' ; '), {\n    maj, supprimer, fratrie: { id, creer: !id, dossiers: membres.filter((n) => !id || ref(n) !== id) },\n    ecartee: liste(f.Fratrie_ecartee).filter((n) => !membres.includes(n)),\n  });\n}\n\nconst lire = (n) => $(n).first().json.records || [];\nreturn [{ json: preparer(lire('Lire dossier')[0], lire(\"Lire dossiers de l'année\"), lire('Lire les personnes')) }];\n"
       }
     },
     {
@@ -160,7 +160,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1760,
+        2200,
         0
       ],
       "parameters": {
@@ -173,7 +173,7 @@
           "combinator": "and",
           "conditions": [
             {
-              "leftValue": "={{ $json.appliquer }}",
+              "leftValue": "={{ $('Préparer la fratrie').first().json.maj.length > 0 }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
@@ -190,7 +190,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1980,
+        2420,
         0
       ],
       "parameters": {
@@ -203,7 +203,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ records: $json.maj }) }}"
+        "jsonBody": "={{ JSON.stringify({ records: $('Préparer la fratrie').first().json.maj }) }}"
       },
       "credentials": {
         "httpHeaderAuth": {
@@ -217,7 +217,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2200,
+        2860,
         0
       ],
       "parameters": {
@@ -244,7 +244,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2420,
+        3960,
         0
       ],
       "parameters": {
@@ -270,8 +270,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2420,
-        200
+        3960,
+        240
       ],
       "parameters": {
         "method": "PATCH",
@@ -290,6 +290,214 @@
           "name": "GRIST · Absentéisme TEST · Écriture"
         }
       }
+    },
+    {
+      "name": "Personnes à copier ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1760,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $('Préparer la fratrie').first().json.copies.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      },
+      "id": "452cb216-0f33-4dcb-a00f-455c798c5be7"
+    },
+    {
+      "name": "Doublons à supprimer ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2640,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $('Préparer la fratrie').first().json.supprimer.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      },
+      "id": "bcc0a1dc-64ea-4049-b6f0-f6d7d37c6600"
+    },
+    {
+      "name": "Fratrie à modifier ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3080,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $('Préparer la fratrie').first().json.fratrie.dossiers.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      },
+      "id": "9e47fb2d-09ea-4112-beb9-2c0a900c05c5"
+    },
+    {
+      "name": "Fratrie à créer ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3300,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $('Préparer la fratrie').first().json.fratrie.creer }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      },
+      "id": "4607a1a6-e50b-440f-aeba-b47b7124a9d5"
+    },
+    {
+      "name": "Copier les personnes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Extraire ids').first().json.doc }}/tables/Personnes/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ records: $('Préparer la fratrie').first().json.copies.map((fields) => ({ fields })) }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Écriture"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "id": "2ff20d61-2c99-4b4a-a282-8d3f15ec2b94"
+    },
+    {
+      "name": "Créer la fratrie",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3520,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Extraire ids').first().json.doc }}/tables/Fratries/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ records: [{ fields: { Creee_le: Date.parse($now.setZone('Europe/Paris').toFormat('yyyy-MM-dd') + 'T00:00:00Z') / 1000 } }] }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Écriture"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "id": "13a522c4-51c7-4c3b-a3cb-f99673df182e"
+    },
+    {
+      "name": "Rattacher les dossiers",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3740,
+        0
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $('Extraire ids').first().json.doc }}/tables/Dossiers/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ records: $('Préparer la fratrie').first().json.fratrie.dossiers.map((id) => ({ id, fields: { Fratrie_ref: $('Préparer la fratrie').first().json.fratrie.creer ? $('Créer la fratrie').first().json.records[0].id : $('Préparer la fratrie').first().json.fratrie.id } })) }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Écriture"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "id": "5147e4d4-8dae-4a6e-9321-663d6f6e7da1"
     }
   ],
   "connections": {
@@ -360,14 +568,14 @@
       "main": [
         [
           {
-            "node": "Lire responsables légaux",
+            "node": "Lire les personnes",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Lire responsables légaux": {
+    "Lire les personnes": {
       "main": [
         [
           {
@@ -382,7 +590,7 @@
       "main": [
         [
           {
-            "node": "Personnes à réunir ?",
+            "node": "Personnes à copier ?",
             "type": "main",
             "index": 0
           }
@@ -400,7 +608,7 @@
         ],
         [
           {
-            "node": "Noter le bilan",
+            "node": "Doublons à supprimer ?",
             "type": "main",
             "index": 0
           }
@@ -411,7 +619,7 @@
       "main": [
         [
           {
-            "node": "Supprimer les personnes en double",
+            "node": "Doublons à supprimer ?",
             "type": "main",
             "index": 0
           }
@@ -429,7 +637,7 @@
       "main": [
         [
           {
-            "node": "Noter le bilan",
+            "node": "Fratrie à modifier ?",
             "type": "main",
             "index": 0
           }
@@ -459,6 +667,132 @@
         [
           {
             "node": "Un dossier à la fois",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Personnes à copier ?": {
+      "main": [
+        [
+          {
+            "node": "Copier les personnes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Personnes à réunir ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Copier les personnes": {
+      "main": [
+        [
+          {
+            "node": "Personnes à réunir ?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Noter l'échec",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Doublons à supprimer ?": {
+      "main": [
+        [
+          {
+            "node": "Supprimer les personnes en double",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fratrie à modifier ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fratrie à modifier ?": {
+      "main": [
+        [
+          {
+            "node": "Fratrie à créer ?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Noter le bilan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fratrie à créer ?": {
+      "main": [
+        [
+          {
+            "node": "Créer la fratrie",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rattacher les dossiers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Créer la fratrie": {
+      "main": [
+        [
+          {
+            "node": "Rattacher les dossiers",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Noter l'échec",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rattacher les dossiers": {
+      "main": [
+        [
+          {
+            "node": "Noter le bilan",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Noter l'échec",
             "type": "main",
             "index": 0
           }

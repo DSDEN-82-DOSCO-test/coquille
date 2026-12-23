@@ -912,7 +912,9 @@
      "fields": {
       "type": "RefList:Dossiers",
       "isFormula": true,
-      "formula": "r = set()\nfor p in Personnes.lookupRecords(Dossiers=CONTAINS($id), Categorie=\"Responsable légal\"):\n  r |= {d.id for d in p.Dossiers if d.id != $id and d.Annee == $Annee}\nreturn sorted(r)"
+      "formula": "return sorted(d.id for d in Dossiers.lookupRecords(Fratrie_ref=$Fratrie_ref) if d.id != $id) if $Fratrie_ref else []",
+      "label": "Frères et sœurs",
+      "untieColIdFromLabel": true
      }
     },
     {
@@ -922,7 +924,17 @@
       "untieColIdFromLabel": true,
       "type": "RefList:Dossiers",
       "isFormula": true,
-      "formula": "# Même responsable légal à la même adresse, même année, tous degrés\ndeja = {d.id for d in $Fratrie} | {d.id for d in $Fratrie_ecartee}\nr = set()\nfor p in Personnes.lookupRecords(Dossiers=CONTAINS($id), Categorie=\"Responsable légal\"):\n  if p.Cle_foyer:\n    for q in Personnes.lookupRecords(Cle_foyer=p.Cle_foyer):\n      r |= {d.id for d in q.Dossiers if d.id != $id and d.Annee == $Annee and d.Cle_identite != $Cle_identite and $id not in [x.id for x in d.Fratrie_ecartee]}\nreturn sorted(r - deja)"
+      "formula": "# Même responsable légal à la même adresse, même année, tous degrés\ndeja = {d.id for d in $Fratrie} | {d.id for d in $Fratrie_ecartee}\nr = set()\nfor p in Personnes.lookupRecords(Dossiers=CONTAINS($id), Categorie=\"Responsable légal\"):\n  for q in [p] + (list(Personnes.lookupRecords(Cle_foyer=p.Cle_foyer)) if p.Cle_foyer else []):\n    r |= {d.id for d in q.Dossiers if d.id != $id and d.Annee == $Annee and d.Cle_identite != $Cle_identite and $id not in [x.id for x in d.Fratrie_ecartee]}\nreturn sorted(r - deja)"
+     }
+    },
+    {
+     "id": "Fratrie_a_traiter",
+     "fields": {
+      "type": "Bool",
+      "label": "Fratrie : à traiter",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "# Une seule ligne par famille et par degré\nreturn $Etat_dossier == \"Actif\" and bool($Fratrie_proposee) and not any(d.id < $id and d.Degre == $Degre for d in $Fratrie_proposee)"
      }
     },
     {
@@ -939,7 +951,7 @@
       "label": "Fratrie : décision",
       "untieColIdFromLabel": true,
       "type": "Choice",
-      "widgetOptions": "{\"choices\": [\"Réunir\", \"Écarter\"]}"
+      "widgetOptions": "{\"choices\": [\"Réunir\", \"Écarter\", \"Retirer\"]}"
      }
     },
     {
@@ -1016,6 +1028,124 @@
       "formula": "NOW()",
       "recalcWhen": 2,
       "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true, \"timeFormat\": \"HH:mm\", \"isCustomTimeFormat\": true}"
+     }
+    }
+   ]
+  },
+  {
+   "id": "Fratries",
+   "columns": [
+    {
+     "id": "Numero",
+     "fields": {
+      "type": "Text",
+      "label": "N° de fratrie",
+      "untieColIdFromLabel": true,
+      "isFormula": false,
+      "formula": "import hashlib\n# Numéro tiré du rang de la ligne et d'une clé secrète : unique, sans suite devinable\ncle = Parametres.lookupOne().Cle_numeros\nif not cle:\n  return \"\"\nalphabet = \"23456789ABCDEFGHJKMNPQRSTUVWXYZ\"  # sans 0, O, 1, I ni L\nn = $id\nwhile True:\n  g, d = n >> 13, n & 8191\n  for tour in range(4):\n    h = hashlib.sha256((\"F|%s|%d|%d\" % (cle, tour, d)).encode()).hexdigest()\n    g, d = d, g ^ (int(h[:8], 16) & 8191)\n  n = (g << 13) | d\n  if n < 31 ** 5:\n    break\ncode = \"\"\nfor i in range(5):\n  n, r = divmod(n, 31)\n  code += alphabet[r]\nreturn \"F-\" + code",
+      "recalcWhen": 0
+     }
+    },
+    {
+     "id": "Libelle",
+     "fields": {
+      "type": "Text",
+      "label": "Fratrie",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "# Texte affiché dans les dossiers\nreturn \"%s : %s\" % ($Numero, \", \".join(((d.Nom or \"\") + \" \" + (d.Prenom or \"\")).strip() for d in $Enfants)) if $Enfants else $Numero"
+     }
+    },
+    {
+     "id": "Annee",
+     "fields": {
+      "type": "Text",
+      "label": "Année scolaire",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "return $Enfants[0].Annee if $Enfants else \"\""
+     }
+    },
+    {
+     "id": "Etat",
+     "fields": {
+      "type": "Text",
+      "label": "État",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "# Sans enfant : fratrie dissoute\nreturn $Enfants[0].Etat_dossier if $Enfants else \"Vide\""
+     }
+    },
+    {
+     "id": "Enfants",
+     "fields": {
+      "type": "RefList:Dossiers",
+      "label": "Enfants",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "Dossiers.lookupRecords(Fratrie_ref=$id, order_by=\"Date_naissance\")"
+     }
+    },
+    {
+     "id": "Nb_enfants",
+     "fields": {
+      "type": "Int",
+      "label": "Nombre d'enfants",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "len($Enfants)"
+     }
+    },
+    {
+     "id": "Degres",
+     "fields": {
+      "type": "ChoiceList",
+      "label": "Degrés",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "sorted({d.Degre for d in $Enfants if d.Degre})",
+      "widgetOptions": "{\"choices\": [\"1D\", \"2D\"]}"
+     }
+    },
+    {
+     "id": "Niveau_max",
+     "fields": {
+      "type": "Int",
+      "label": "Niveau le plus élevé",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "max(d.Niveau for d in $Enfants) if $Enfants else None"
+     }
+    },
+    {
+     "id": "Suivi",
+     "fields": {
+      "type": "Text",
+      "label": "Suivi par enfant",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "return \"\\n\".join(\"%s (%s) : niveau %s, %s\" % (d.Prenom, d.Etablissement, d.Niveau, d.Etape) for d in $Enfants)",
+      "widgetOptions": "{\"wrap\": true}"
+     }
+    },
+    {
+     "id": "Responsables",
+     "fields": {
+      "type": "Text",
+      "label": "Responsables légaux",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "# Les personnes en charge ne sont jamais reprises ici\nr = []\nfor d in $Enfants:\n  for p in Personnes.lookupRecords(Dossiers=CONTAINS(d.id), Categorie=\"Responsable légal\", order_by=\"Role\"):\n    n = \" \".join(x for x in [p.Titre, p.Nom, p.Prenom] if x)\n    if n not in r:\n      r.append(n)\nreturn \"\\n\".join(r)",
+      "widgetOptions": "{\"wrap\": true}"
+     }
+    },
+    {
+     "id": "Creee_le",
+     "fields": {
+      "type": "Date",
+      "label": "Créée le",
+      "untieColIdFromLabel": true,
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
      }
     }
    ]

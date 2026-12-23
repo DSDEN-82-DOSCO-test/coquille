@@ -1,0 +1,12 @@
+{
+ "columns": [
+  {
+   "id": "Fratrie_ref",
+   "fields": {
+    "type": "Ref:Fratries",
+    "label": "Fratrie",
+    "untieColIdFromLabel": true
+   }
+  }
+ ]
+}

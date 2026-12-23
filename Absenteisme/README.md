@@ -22,6 +22,7 @@ Pages web externes de l'outil de gestion de l'absentéisme et de l'obligation sc
 | Dossiers | élève et année scolaire | Identité, scolarité, numéro de dossier, étape, contrôles |
 | Signalements | dossier et niveau | Dates, décision, courrier, notifications |
 | Absences | signalement | Demi-journées par mois, de septembre à juillet |
+| Fratries | famille et année scolaire | Numéro de fratrie, enfants, suivi ; créée par n8n, sans saisie |
 | Personnes | personne | Responsables légaux et personnes en charge, communs aux fratries |
 | Annuaire_etablissements | établissement | Remplie par le widget Annuaire, aucune saisie |
 | Liens_etablissements | établissement | Jeton du lien « Déposer un nouveau signalement » |
@@ -42,9 +43,9 @@ Pages web externes de l'outil de gestion de l'absentéisme et de l'obligation sc
 ## Mise en place
 
 1. Créer un document Grist vide, puis ouvrir la console d'API (menu du compte > « Console API »).
-2. `POST /docs/{docId}/tables` : coller `grist/structure.json`, puis, pour le dépôt de PDF, `grist/structure-depot-pdf.json` dans un second appel.
+2. `POST /docs/{docId}/tables` : coller `grist/structure.json`, puis `grist/structure-lien-fratrie.json` avec `POST /docs/{docId}/tables/Dossiers/columns` et, pour le dépôt de PDF, `grist/structure-depot-pdf.json` avec `POST /docs/{docId}/tables`.
 3. `POST /docs/{docId}/tables/{tableId}/records` : coller chaque bloc de `grist/donnees-initiales.json` dans sa table.
-4. Régler « Afficher la colonne » des références : `NumDos` pour `Signalements.Dossier`, `Absences.Dossier`, `Personnes.Dossiers` et `Depots_PDF.Dossier` ; `Libelle` (nom, prénom, classe, numéro) pour `Dossiers.Fratrie`, `Dossiers.Fratrie_proposee`, `Dossiers.Fratrie_ajout` et `Dossiers.Fratrie_ecartee`, et pour `Absences.Signalement`.
+4. Régler « Montrer la colonne » des références : `NumDos` pour `Signalements.Dossier`, `Absences.Dossier`, `Personnes.Dossiers` et `Depots_PDF.Dossier` ; `Libelle` (nom, prénom, classe, numéro) pour `Dossiers.Fratrie`, `Dossiers.Fratrie_proposee`, `Dossiers.Fratrie_ajout`, `Dossiers.Fratrie_ecartee`, `Dossiers.Fratrie_ref` et `Fratries.Enfants`, et pour `Absences.Signalement`.
 5. Compléter `Parametres` et `Missions`, avec des adresses fonctionnelles uniquement.
 6. Annuaire : dans le document central, créer un preset nommé exactement `etablissements` (1D, 2D, public, privé, ouverts et fermés, téléphone et e-mail, contacts supplémentaires), puis un accès au widget pour ce document. Le widget remplit la table `Annuaire_etablissements` déjà créée.
 7. Règles d'accès : voir ci-dessous, avant tout partage du document.
@@ -79,7 +80,7 @@ Le gestionnaire peut aussi ajouter des fiches reçues autrement dans `Depots_PDF
 
 L'établissement remplit `signalement.html` en cinq étapes, sans identifiant : établissement, élève ou fratrie (même établissement, mêmes responsables légaux, même adresse), responsables légaux et personnes en charge, absences, validation. L'ancienne fiche PDF peut pré-remplir le formulaire ; elle est lue dans le navigateur et n'est pas envoyée. `n8n/formulaire.json` fournit l'annuaire à l'ouverture, recontrôle l'envoi, crée un dossier par élève avec des personnes communes, puis appelle le récépissé.
 
-1. n8n : importer `n8n/formulaire.json`. Renseigner l'identifiant du document dans « Contrôler la demande » et « Contrôler l'envoi », un UUID différent comme chemin de chaque webhook, l'origine de la page dans « Allowed Origins », les identifiants Grist (lecture pour « Lire », écriture pour « Créer » et « Annuler ») et l'identifiant du workflow du récépissé.
+1. n8n : importer `n8n/formulaire.json`. Renseigner l'identifiant du document dans « Contrôler la demande » et « Contrôler l'envoi », un UUID différent comme chemin de chaque webhook, l'origine de la page dans « Allowed Origins », les identifiants Grist (lecture pour « Lire », écriture pour « Créer », « Rattacher » et « Annuler ») et l'identifiant du workflow du récépissé.
 2. Page : mettre l'adresse de production des deux webhooks dans `config.js`.
 
 - Règles de saisie : `controles.js`, repris tel quel dans le nœud « Valider ». Modifier les deux ensemble.
@@ -93,13 +94,19 @@ L'établissement remplit `signalement.html` en cinq étapes, sans identifiant : 
 
 ## Fratries
 
-`Dossiers.Fratrie_proposee` cite les dossiers de la même année ayant un responsable légal de même nom à la même adresse, quels que soient le degré, l'établissement et l'origine du dossier : la famille peut être convoquée une seule fois pour tous ses enfants. Un gestionnaire voit le nom, le prénom, la classe et le numéro d'un dossier de l'autre degré, mais ne peut pas l'ouvrir. Les personnes en charge ne sont jamais prises en compte. Rien n'est réuni sans décision du gestionnaire et rien n'est montré aux établissements.
+`Dossiers.Fratrie_proposee` cite les dossiers de la même année ayant un responsable légal de même nom à la même adresse, quels que soient le degré, l'établissement et l'origine du dossier : la famille peut être convoquée une seule fois pour tous ses enfants. Tous les gestionnaires voient les enfants d'une fratrie, quel que soit leur degré : ils font partie du même service. Chacun n'ouvre que les dossiers de son degré. Les personnes en charge ne sont jamais prises en compte. Rien n'est réuni sans décision du gestionnaire et rien n'est montré aux établissements.
+
+Une fratrie réunie est une ligne de `Fratries`, avec un numéro propre (`F-…`), interne au service. Les dossiers y sont rattachés par `Dossiers.Fratrie_ref`. Des enfants signalés ensemble en ligne sont réunis dès l'envoi. Une fratrie sans enfant (`Etat` « Vide ») peut être supprimée.
 
 - `Fratrie_decision` « Réunir » : les responsables communs deviennent une seule ligne de `Personnes`, rattachée à chaque dossier. Un téléphone ou un e-mail différent est noté dans `Fratrie_bilan`, sans être repris.
 - « Écarter » : la proposition ne revient plus (`Fratrie_ecartee`).
-- Sans proposition, par exemple si les adresses diffèrent, choisir les dossiers dans `Fratrie_ajout`, puis « Réunir ». Un responsable de même nom et prénom doit exister dans chaque dossier.
+- « Retirer » : le dossier quitte sa fratrie et garde sa propre copie des responsables. Réduite à un enfant, la fratrie est dissoute.
+- Sans proposition, par exemple si les adresses diffèrent, choisir les dossiers dans `Fratrie_ajout`, puis « Réunir ». Sans responsable légal commun, `Fratrie_bilan` le signale.
+- `Fratrie_a_traiter` : une seule ligne par famille et par degré, pour les filtres.
 
-1. n8n : importer `n8n/fratries.json`, renseigner l'identifiant du document dans « Extraire ids », un UUID comme chemin du webhook et les identifiants Grist (lecture pour « Lire », écriture pour « Réunir », « Supprimer » et « Noter »).
+Page « Fratries » : `Dossiers` filtrée sur `Fratrie_a_traiter` (« Traiter les propositions de fratrie », bloc repris dans le tableau de bord), `Fratries` filtrée sur `Etat` « Actif », puis `Dossiers` sélectionnée par `Fratries` (`Fratrie_ref`).
+
+1. n8n : importer `n8n/fratries.json`, renseigner l'identifiant du document dans « Extraire ids », un UUID comme chemin du webhook et les identifiants Grist (lecture pour « Lire », écriture pour « Copier », « Réunir », « Supprimer », « Créer », « Rattacher » et « Noter »).
 2. Grist : créer un webhook sur `Dossiers`, à la mise à jour, avec `Fratrie_decision` dans « Filtrer les changements dans ces colonnes », vers l'adresse de production du webhook.
 
 ## Dossier PDF et récépissé
@@ -131,7 +138,7 @@ Pour chaque table, dans cet ordre (première règle vérifiée appliquée) :
 | Dossiers, Signalements, Absences, Interims, Depots_PDF | `user.Gest.Actif and user.Gest.Degre in ["1D", "2D"] and rec.Degre == user.Gest.Degre` | Lire, modifier, créer |
 | Personnes | `user.Gest.Actif and user.Gest.Degre in ["1D", "2D"] and user.Gest.Degre in rec.Degres` | Lire, modifier, créer |
 | Modeles, Listes_valeurs | `user.Gest.Actif` | Lire, modifier, créer |
-| Annuaire_etablissements, Journal_sauvegardes | `user.Gest.Actif` | Lire |
+| Annuaire_etablissements, Fratries, Journal_sauvegardes | `user.Gest.Actif` | Lire |
 | Parametres, colonnes `Annee_courante`, `Date_du_jour`, `Derniere_sauvegarde`, `Sauvegarde_en_retard` | `user.Gest.Actif` | Lire |
 
 3. Tous les autres : tout refuser. `Missions`, `Gestionnaires`, `Liens_etablissements` et le reste de `Parametres` sont donc fermés aux gestionnaires.
