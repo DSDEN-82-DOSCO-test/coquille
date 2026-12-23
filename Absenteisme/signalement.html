@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src https://n8n.incubateur.education.gouv.fr https://geo.api.gouv.fr; base-uri 'none'; form-action 'none'">
+  <title>Signaler un absentéisme</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../vendor/dsfr/dsfr.min.css?v=1.15.4">
+  <link rel="stylesheet" href="../commun.css?v=3">
+  <link rel="stylesheet" href="signalement.css?v=1">
+  <script src="config.js?v=2" defer></script>
+  <script src="controles.js?v=1" defer></script>
+  <script src="lecture-pdf.js?v=1" defer></script>
+  <script src="signalement.js?v=1" defer></script>
+</head>
+<body>
+  <main class="page">
+    <h1 class="fr-h3">Signaler un absentéisme</h1>
+    <noscript><p class="erreur">Cette page a besoin de JavaScript. Activez-le dans votre navigateur, puis rechargez la page.</p></noscript>
+    <p id="chargement" role="status">Chargement en cours…</p>
+
+    <div id="panne" class="fr-alert fr-alert--error" tabindex="-1" hidden>
+      <h2 class="fr-alert__title">Service momentanément indisponible</h2>
+      <p>Le signalement en ligne ne répond pas. Rien n'a été enregistré. Réessayez dans quelques minutes.</p>
+    </div>
+
+    <div id="succes" tabindex="-1" hidden>
+      <div class="fr-alert fr-alert--success">
+        <h2 class="fr-alert__title">Signalement transmis</h2>
+        <p id="succes-texte"></p>
+      </div>
+      <p class="suite"><button id="autre" class="fr-btn fr-btn--secondary" type="button">Faire un autre signalement</button></p>
+    </div>
+
+    <form id="formulaire" novalidate hidden>
+      <div class="fr-stepper">
+        <h2 id="titre-etape" class="fr-stepper__title" tabindex="-1"></h2>
+        <div id="frise" class="fr-stepper__steps" data-fr-current-step="1" data-fr-steps="5"></div>
+        <p id="suivante" class="fr-stepper__details"></p>
+      </div>
+      <p id="consigne" class="mention"></p>
+
+      <div id="etape-1" class="etape">
+        <div id="expire" class="fr-alert fr-alert--warning fr-alert--sm" hidden><p>Ce lien a expiré. Recherchez votre établissement ci-dessous.</p></div>
+        <div id="recherche">
+          <div class="fr-input-group combo" id="g-etab">
+            <label class="fr-label" for="etab">Votre établissement
+              <span id="a-etab" class="fr-hint-text">Nom, commune, sigle ou UAI, par exemple « EE PU Montauban »</span>
+            </label>
+            <input id="etab" class="fr-input" type="text" autocomplete="off" spellcheck="false" aria-describedby="a-etab m-etab">
+            <div id="m-etab" class="fr-messages-group" aria-live="polite"></div>
+          </div>
+          <details id="ancien" class="ancien">
+            <summary>J'ai déjà rempli l'ancien formulaire PDF</summary>
+            <div class="fr-upload-group" id="g-pdf">
+              <label class="fr-label" for="pdf">Fiche de signalement
+                <span id="a-pdf" class="fr-hint-text">Fiche remplie à l'écran, ni imprimée ni scannée. Elle est lue dans votre navigateur pour pré-remplir ce formulaire, sans être envoyée. 10 Mo au maximum.</span>
+              </label>
+              <input id="pdf" class="fr-upload" type="file" accept=".pdf,application/pdf" aria-describedby="a-pdf m-pdf">
+              <div id="m-pdf" class="fr-messages-group" aria-live="polite"></div>
+            </div>
+          </details>
+        </div>
+        <div id="choisi" class="choisi" tabindex="-1" hidden>
+          <p id="choisi-nom" class="choisi-nom"></p>
+          <p id="choisi-degre" class="mention"></p>
+          <div class="actions">
+            <button id="confirmer" class="fr-btn" type="button">C'est bien mon établissement</button>
+            <button id="changer" class="fr-btn fr-btn--secondary" type="button">Changer d'établissement</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="etape-2" class="etape" hidden>
+        <p id="repris" class="fr-alert fr-alert--info fr-alert--sm" hidden>Votre fiche PDF a pré-rempli ce formulaire. Vérifiez chaque étape et complétez les champs vides.</p>
+        <div id="eleves"></div>
+        <div id="m-eleves" class="fr-messages-group" aria-live="polite"></div>
+        <button id="ajout-eleve" class="fr-btn fr-btn--tertiary fr-btn--sm" type="button">Ajouter un frère ou une sœur</button>
+        <p class="mention suite">Fratrie : seulement si les enfants ont les mêmes responsables légaux et la même adresse. Sinon, faites un signalement par élève.</p>
+      </div>
+
+      <div id="etape-3" class="etape" hidden>
+        <div id="personnes"></div>
+        <div id="m-personnes" class="fr-messages-group" aria-live="polite"></div>
+        <div class="actions">
+          <button id="ajout-RL" class="fr-btn fr-btn--tertiary fr-btn--sm" type="button">Ajouter un responsable légal</button>
+          <button id="ajout-PC" class="fr-btn fr-btn--tertiary fr-btn--sm" type="button">Ajouter une personne en charge de l'élève</button>
+        </div>
+        <p class="mention">Personne en charge : famille d'accueil ou autre membre de la famille chez qui vit l'élève. Ses coordonnées ne sont jamais communiquées aux responsables légaux.</p>
+      </div>
+
+      <div id="etape-4" class="etape" hidden>
+        <p>Nombre de <strong>demi-journées d'absence non justifiées</strong> par mois. Laissez vide un mois sans absence.</p>
+        <div id="mode"></div>
+        <div id="absences"></div>
+        <div id="infos-zone"></div>
+      </div>
+
+      <div id="etape-5" class="etape" hidden>
+        <div id="recap"></div>
+        <div id="signature"></div>
+      </div>
+
+      <div class="piege" aria-hidden="true"><label for="site">Ne pas remplir</label><input id="site" type="text" tabindex="-1" autocomplete="off"></div>
+      <div id="navigation" class="actions navigation" hidden>
+        <button id="precedent" class="fr-btn fr-btn--secondary" type="button">Précédent</button>
+        <button id="continuer" class="fr-btn" type="submit">Continuer</button>
+      </div>
+      <p id="etat" class="etat" role="status"></p>
+    </form>
+
+    <p class="mention">Les informations saisies ne sont transmises à la DSDEN qu'au dernier clic sur «&nbsp;Envoyer le signalement&nbsp;».</p>
+  </main>
+</body>
+</html>

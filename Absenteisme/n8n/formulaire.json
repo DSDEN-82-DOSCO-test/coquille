@@ -1,0 +1,1307 @@
+{
+  "name": "Absentéisme - Formulaire en ligne",
+  "settings": {
+    "timezone": "Europe/Paris",
+    "executionTimeout": 180,
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "name": "Ouverture du formulaire",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "A_REMPLACER_PAR_UN_UUID",
+        "responseMode": "responseNode",
+        "options": {
+          "ignoreBots": true,
+          "allowedOrigins": "https://dsden-82-dosco-test.github.io"
+        }
+      }
+    },
+    {
+      "name": "Contrôler la demande",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Jeton facultatif du lien personnel de l'établissement\nconst DOC = 'https://grist.numerique.gouv.fr/api/docs/ID_DOCUMENT_ABSENTEISME';\nconst jeton = String($input.first().json.body?.etab ?? '').toLowerCase();\nconst uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(jeton);\nreturn [{ json: { doc: DOC, jeton: uuid ? jeton : '-' } }];\n"
+      }
+    },
+    {
+      "name": "Lire annuaire",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Contrôler la demande').first().json.doc }}/tables/Annuaire_etablissements/records?filter={{ encodeURIComponent(JSON.stringify({ Etat: ['Ouvert'] })) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Lecture"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "name": "Lire listes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Contrôler la demande').first().json.doc }}/tables/Listes_valeurs/records?filter={{ encodeURIComponent(JSON.stringify({ Liste: ['Lien de parenté'], Actif: [true] })) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Lecture"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "name": "Lire seuil",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Contrôler la demande').first().json.doc }}/tables/Parametres/records?limit=1",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Lecture"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "name": "Lire lien personnel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Contrôler la demande').first().json.doc }}/tables/Liens_etablissements/records?filter={{ encodeURIComponent(JSON.stringify({ Jeton: [$('Contrôler la demande').first().json.jeton] })) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Lecture"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "name": "Préparer l'ouverture",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Données publiques de l'annuaire et listes du formulaire, aucune donnée d'élève\nconst lire = (n) => ($(n).first().json.records || []).map((r) => r.fields);\nconst t = (v) => String(v ?? '').trim();\nconst etablissements = lire('Lire annuaire')\n  .filter((e) => ['1D', '2D'].includes(e.Degre) && ['Ecole', 'Collège', 'Lycée'].includes(e.Type_etab) && /^\\d{7}[A-Z]$/.test(t(e.UAI)))\n  .map((e) => ({ uai: t(e.UAI), nom: t(e.Nom_court) || t(e.Nom), commune: t(e.Commune), degre: e.Degre, type: e.Type_etab }))\n  .sort((a, b) => a.commune.localeCompare(b.commune, 'fr') || a.nom.localeCompare(b.nom, 'fr'));\nconst liens = lire('Lire listes').sort((a, b) => a.Ordre - b.Ordre).map((l) => t(l.Libelle));\nconst jeton = $('Contrôler la demande').first().json.jeton;\nconst uai = jeton === '-' ? '' : t(lire('Lire lien personnel').find((l) => t(l.Jeton).toLowerCase() === jeton)?.UAI);\nreturn [{ json: { jour: $now.setZone('Europe/Paris').toFormat('yyyy-MM-dd'), seuil: lire('Lire seuil')[0]?.Seuil_absences || 4, etablissements, liens, uai } }];\n"
+      }
+    },
+    {
+      "name": "Formulaire ouvert",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1540,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Service indisponible",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1320,
+        240
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false }) }}",
+        "options": {
+          "responseCode": 503,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Réception du signalement",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        600
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "A_REMPLACER_PAR_UN_UUID",
+        "responseMode": "responseNode",
+        "options": {
+          "ignoreBots": true,
+          "allowedOrigins": "https://dsden-82-dosco-test.github.io"
+        }
+      }
+    },
+    {
+      "name": "Contrôler l'envoi",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        600
+      ],
+      "parameters": {
+        "jsCode": "// Premier contrôle, sans lecture de Grist ; « site » est un champ leurre, toujours vide\nconst DOC = 'https://grist.numerique.gouv.fr/api/docs/ID_DOCUMENT_ABSENTEISME';\nconst b = $input.first().json.body;\nconst ok = !!b && typeof b === 'object' && !Array.isArray(b) && !b.site && /^\\d{7}[A-Z]$/.test(b.uai) && JSON.stringify(b).length <= 40000;\nconst jour = $now.setZone('Europe/Paris').toFormat('yyyy-MM-dd');\nreturn [{ json: { ok, doc: DOC, uai: ok ? b.uai : '', jour, epoque: Date.parse(jour + 'T00:00:00Z') / 1000 } }];\n"
+      }
+    },
+    {
+      "name": "Envoi recevable ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        600
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Lire établissement",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        600
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Contrôler l\\'envoi').first().json.doc }}/tables/Annuaire_etablissements/records?filter={{ encodeURIComponent(JSON.stringify({ UAI: [$('Contrôler l\\'envoi').first().json.uai] })) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Lecture"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "name": "Lire liens de parenté",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        600
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Contrôler l\\'envoi').first().json.doc }}/tables/Listes_valeurs/records?filter={{ encodeURIComponent(JSON.stringify({ Liste: ['Lien de parenté'], Actif: [true] })) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Lecture"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "name": "Lire signalements du jour",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        600
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Contrôler l\\'envoi').first().json.doc }}/tables/Signalements/records?filter={{ encodeURIComponent(JSON.stringify({ Date_signalement: [$('Contrôler l\\'envoi').first().json.epoque], Origine: ['Formulaire web'] })) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Lecture"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "name": "Lire dossiers de l'établissement",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        600
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Contrôler l\\'envoi').first().json.doc }}/tables/Dossiers/records?filter={{ encodeURIComponent(JSON.stringify({ UAI: [$('Contrôler l\\'envoi').first().json.uai] })) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Lecture"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "name": "Lire lien de l'établissement",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        600
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Contrôler l\\'envoi').first().json.doc }}/tables/Liens_etablissements/records?filter={{ encodeURIComponent(JSON.stringify({ UAI: [$('Contrôler l\\'envoi').first().json.uai] })) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Lecture"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "name": "Valider",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        600
+      ],
+      "parameters": {
+        "jsCode": "// Règles de saisie du signalement, communes à la page et à n8n (nœud « Valider » de formulaire.json) : modifier les deux ensemble\n'use strict';\n\nconst MOIS_ABS = ['Sept', 'Oct', 'Nov', 'Dec', 'Janv', 'Fevr', 'Mars', 'Avr', 'Mai', 'Juin', 'Juil'];\nconst CLASSES = {\n  Ecole: ['TPS', 'PS', 'MS', 'GS', 'CP', 'CE1', 'CE2', 'CM1', 'CM2', 'ULIS', 'UPE2A', 'Autre'],\n  'Collège': ['6e', '5e', '4e', '3e', 'ULIS', 'UPE2A', 'Autre'],\n  'Lycée': ['2de', '1re', 'Tle', 'CAP 1', 'CAP 2', '6e', '5e', '4e', '3e', 'ULIS', 'UPE2A', 'Autre'],\n};\nconst ROLES = { RL: ['Responsable légal 1', 'Responsable légal 2', 'Tuteur·Tutrice'], PC: ['Famille d\\'accueil', 'Autre membre de la famille'] };\nconst LIMITES = { eleves: 8, RL: 3, PC: 2, infos: 3000 };\n\nconst ligne = (v) => (typeof v === 'string' ? v : '').replace(/[\\u0000-\\u001f\\u007f]/g, ' ').replace(/[’‘`´]/g, '\\'').replace(/ +/g, ' ').trim();\nconst enCapitales = (v) => ligne(v).replace(/œ/gi, 'OE').replace(/æ/gi, 'AE').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toUpperCase().replace(/[^A-Z' -]/g, ' ').replace(/ +/g, ' ').trim().slice(0, 100);\nconst enPrenom = (v) => ligne(v).normalize('NFC').replace(/[^\\p{L}' -]/gu, ' ').replace(/ +/g, ' ').trim().toLowerCase().replace(/(^|[ -])(\\p{L})/gu, (_, a, b) => a + b.toUpperCase()).slice(0, 100);\nconst enIne = (v) => ligne(v).replace(/[\\s-]/g, '').toUpperCase().slice(0, 20);\n// Rang du mois en cours dans l'année scolaire : 0 pour septembre, 10 pour juillet et août\nconst rangMois = (jour) => Math.min((Number(jour.slice(5, 7)) + 3) % 12, 10);\nconst anneeScolaire = (jour) => Number(jour.slice(0, 4)) - (Number(jour.slice(5, 7)) < 9 ? 1 : 0);\nconst dateIso = (v) => { const d = /^\\d{4}-\\d{2}-\\d{2}$/.test(v) ? new Date(v + 'T00:00:00Z') : null; return d && !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v; };\n\n// contexte : { jour: 'AAAA-MM-JJ', type: type d'établissement, liens: liens de parenté admis }\n// Renvoie les erreurs ({ champ, texte }) et les données mises en forme\nfunction valider(envoi, { jour, type, liens }) {\n  const erreurs = [], e = envoi && typeof envoi === 'object' ? envoi : {};\n  const non = (champ, texte) => erreurs.push({ champ, texte });\n  const liste = (v) => (Array.isArray(v) ? v.map((x) => (x && typeof x === 'object' ? x : {})) : []);\n  const parmi = (v, choix, champ, texte) => { if (choix.includes(v)) return v; non(champ, texte); return ''; };\n\n  const eleves = liste(e.eleves).slice(0, LIMITES.eleves + 1).map((x, i) => {\n    const p = `eleves.${i}.`, r = { nom: enCapitales(x.nom), prenom: enPrenom(x.prenom), ine: enIne(x.ine), naissance: ligne(x.naissance) };\n    if (!r.nom) non(p + 'nom', 'Indiquez le nom de l\\'élève.');\n    if (!r.prenom) non(p + 'prenom', 'Indiquez le prénom de l\\'élève.');\n    const age = dateIso(r.naissance) ? Number(jour.slice(0, 4)) - Number(r.naissance.slice(0, 4)) : -1;\n    if (age < 2 || age > 25) non(p + 'naissance', 'Indiquez la date de naissance, par exemple 05/03/2018.');\n    r.genre = parmi(x.genre, ['Féminin', 'Masculin'], p + 'genre', 'Choisissez le genre.');\n    r.classe = parmi(x.classe, CLASSES[type] || [], p + 'classe', 'Choisissez la classe.');\n    if (r.ine && !/^(\\d{9}[A-Z]{2}|\\d{10}[A-Z])$/.test(r.ine)) non(p + 'ine', 'L\\'INE compte 11 caractères : 9 chiffres et 2 lettres, ou 10 chiffres et 1 lettre. Laissez vide s\\'il est inconnu.');\n    return r;\n  });\n  if (!eleves.length || eleves.length > LIMITES.eleves) non('eleves', 'Indiquez de 1 à ' + LIMITES.eleves + ' élèves.');\n  const identites = eleves.map((x) => [x.nom, x.prenom, x.naissance].join('|'));\n  identites.forEach((x, i) => { if (eleves[i].nom && identites.indexOf(x) < i) non(`eleves.${i}.nom`, 'Cet élève est déjà indiqué plus haut.'); });\n\n  const personnes = liste(e.personnes).slice(0, LIMITES.RL + LIMITES.PC + 1).map((x, i) => {\n    const p = `personnes.${i}.`, cat = x.cat === 'PC' ? 'PC' : 'RL';\n    const r = { cat, nom: enCapitales(x.nom), prenom: enPrenom(x.prenom), adresse: ligne(x.adresse).slice(0, 300), cp: ligne(x.cp).toUpperCase().slice(0, 10), commune: enCapitales(x.commune), insee: /^\\d[\\dAB]\\d{3}$/.test(x.insee) ? x.insee : '', tel: ligne(x.tel).slice(0, 30), mail: ligne(x.mail).slice(0, 254), vit: x.vit === true };\n    r.role = parmi(x.role, ROLES[cat], p + 'role', cat === 'RL' ? 'Choisissez le rôle.' : 'Choisissez le type.');\n    r.lien = cat === 'PC' && !x.lien ? '' : parmi(x.lien, liens, p + 'lien', 'Choisissez le lien de parenté.');\n    r.titre = parmi(x.titre, ['Madame', 'Monsieur'], p + 'titre', 'Choisissez le titre.');\n    if (!r.nom) non(p + 'nom', 'Indiquez le nom.');\n    if (!r.prenom) non(p + 'prenom', 'Indiquez le prénom.');\n    if (!r.adresse) non(p + 'adresse', 'Indiquez l\\'adresse.');\n    if (!r.commune) non(p + 'commune', 'Indiquez la commune.');\n    if (!(r.insee ? /^\\d{5}$/ : /^[A-Z0-9 -]{3,10}$/).test(r.cp)) non(p + 'cp', 'Indiquez le code postal, par exemple 82000.');\n    if (r.tel && !/^\\+?[\\d .()-]{6,30}$/.test(r.tel)) non(p + 'tel', 'Indiquez un numéro valide, par exemple 05 63 00 00 00, ou laissez vide.');\n    if (r.mail && !/^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\\.[A-Za-z]{2,}$/.test(r.mail)) non(p + 'mail', 'Indiquez une adresse valide, par exemple nom@exemple.fr, ou laissez vide.');\n    return r;\n  });\n  for (const c of ['RL', 'PC']) if (personnes.filter((x) => x.cat === c).length > LIMITES[c]) non('personnes', 'Trop de personnes indiquées.');\n  if (!personnes.some((x) => x.cat === 'RL')) non('personnes', 'Indiquez au moins un responsable légal.');\n  personnes.forEach((x, i) => { if (/\\d$/.test(x.role) && personnes.findIndex((y) => y.role === x.role) < i) non(`personnes.${i}.role`, 'Ce rôle est déjà attribué.'); });\n  if (!personnes.some((x) => x.vit)) non('personnes', 'Cochez « L\\'élève vit à cette adresse » pour une personne au moins. S\\'il ne vit chez aucun responsable légal, ajoutez la personne en charge de l\\'élève.');\n\n  const dernier = rangMois(jour), grilles = Array.isArray(e.absences) ? e.absences : [];\n  const absences = eleves.map((_, i) => {\n    const g = grilles[i] && typeof grilles[i] === 'object' ? grilles[i] : {}, p = `absences.${i}.`;\n    const mois = MOIS_ABS.map((_, m) => {\n      const v = Array.isArray(g.mois) ? g.mois[m] : null;\n      if (v === null || v === undefined || v === '') return null;\n      if (Number.isInteger(v) && v >= 0 && v <= 62 && m <= dernier) return v;\n      non(`${p}mois.${m}`, m > dernier ? 'Ce mois n\\'a pas commencé.' : 'Indiquez un nombre entier de 0 à 62.');\n      return null;\n    });\n    const justifiees = g.justifiees === true, nb = justifiees && Number.isInteger(g.nb) && g.nb > 0 && g.nb <= 400 ? g.nb : null;\n    if (justifiees && !nb) non(p + 'nb', 'Indiquez le nombre de demi-journées justifiées.');\n    if (!justifiees && !mois.some((v) => v > 0) && !erreurs.some((x) => x.champ.startsWith(p))) non(p + 'mois.' + dernier, 'Indiquez au moins une demi-journée d\\'absence.');\n    return { mois, justifiees, nb };\n  });\n\n  const infos = (typeof e.infos === 'string' ? e.infos : '').replace(/\\r\\n?/g, '\\n').replace(/[\\u0000-\\u0009\\u000b-\\u001f\\u007f]/g, ' ').trim();\n  if (infos.length > LIMITES.infos) non('infos', 'Le texte dépasse ' + LIMITES.infos + ' caractères.');\n  const signataire = ligne(e.signataire).slice(0, 100);\n  if (!/\\p{L}{2}/u.test(signataire)) non('signataire', 'Indiquez vos nom et prénom.');\n  if (e.confirme !== true) non('confirme', 'Cochez la case pour confirmer le signalement.');\n  return { erreurs, propre: { eleves, personnes, absences, infos, signataire } };\n}\n\n// ---- Partie propre à n8n ----\nconst lignesDe = (n) => ($(n).first().json.records || []).map((r) => ({ id: r.id, ...r.fields }));\nconst recu = $('Réception du signalement').first().json.body, { jour, uai, epoque } = $('Contrôler l\\'envoi').first().json;\nconst etab = lignesDe('Lire établissement').find((e) => e.UAI === uai && e.Etat === 'Ouvert' && CLASSES[e.Type_etab] && ['1D', '2D'].includes(e.Degre));\nconst refus = (statut) => [{ json: { statut } }];\nif (!etab) return refus(400);\nconst { erreurs, propre } = valider(recu, { jour, type: etab.Type_etab, liens: lignesDe('Lire liens de parenté').map((l) => l.Libelle) });\nif (erreurs.length) return refus(400);\n\n// Au plus 40 élèves par établissement et 300 au total par jour\nconst dujour = lignesDe('Lire signalements du jour'), dossiers = new Map(lignesDe('Lire dossiers de l\\'établissement').map((d) => [d.id, d]));\nconst locaux = dujour.filter((s) => dossiers.has(s.Dossier));\nif (locaux.length + propre.eleves.length > 40 || dujour.length + propre.eleves.length > 300) return refus(429);\n// Même élève déjà transmis aujourd'hui par le même établissement : second envoi de la même saisie, rien n'est recréé\nconst secondes = (d) => Date.parse(d + 'T00:00:00Z') / 1000, cle = (n, p, d) => [n, p, d].join('|');\nconst faits = new Set(locaux.map((s) => dossiers.get(s.Dossier)).map((d) => cle(d.Nom, d.Prenom, d.Date_naissance)));\nconst garder = propre.eleves.map((x) => !faits.has(cle(x.nom, x.prenom, secondes(x.naissance))));\nif (!garder.some(Boolean)) return refus(200);\n\nreturn [{ json: {\n  statut: 0,\n  dossiers: propre.eleves.filter((_, i) => garder[i]).map((x) => ({ UAI: uai, Degre: etab.Degre, Nom: x.nom, Prenom: x.prenom, Date_naissance: secondes(x.naissance), Genre: x.genre, Classe: x.classe, INE: x.ine })),\n  absences: propre.absences.filter((_, i) => garder[i]).map((a) => ({ ...Object.fromEntries(MOIS_ABS.map((m, k) => [m, a.mois[k]])), Justifiees_frequentes: a.justifiees, Nb_justifiees: a.nb })),\n  signalement: { Niveau: 1, Date_signalement: epoque, Origine: 'Formulaire web', Signataire: propre.signataire, Informations: propre.infos },\n  personnes: propre.personnes,\n} }];\n"
+      }
+    },
+    {
+      "name": "À enregistrer ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1980,
+        600
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.statut === 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Communes à vérifier",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        600
+      ],
+      "parameters": {
+        "jsCode": "// Une vérification par personne : par code INSEE s'il est connu, sinon par nom et code postal\nreturn $('Valider').first().json.personnes.map((p) => ({ json: { recherche: p.insee ? 'code=' + p.insee : 'nom=' + encodeURIComponent(p.commune) + '&codePostal=' + (/^\\d{5}$/.test(p.cp) ? p.cp : '00000') } }));\n"
+      }
+    },
+    {
+      "name": "Vérifier les communes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2420,
+        600
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://geo.api.gouv.fr/communes?fields=nom,code&{{ $json.recherche }}",
+        "options": {
+          "timeout": 5000,
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Préparer les lignes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        600
+      ],
+      "parameters": {
+        "jsCode": "// Code INSEE conservé seulement si l'API confirme la commune ; sinon elle est signalée au gestionnaire\nconst norme = (v) => String(v ?? '').replace(/œ/gi, 'OE').replace(/æ/gi, 'AE').replace(/’/g, \"'\").normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toUpperCase();\nconst reponses = $input.all().map((x) => (Array.isArray(x.json.body) ? x.json.body : []));\nconst v = $('Valider').first().json;\nconst personnes = v.personnes.map((p, i) => {\n  const c = reponses[i]?.find((x) => norme(x.nom) === p.commune);\n  return {\n    Categorie: p.cat === 'PC' ? 'Personne en charge' : 'Responsable légal', Role: p.role, Lien_parente: p.lien, Titre: p.titre, Nom: p.nom, Prenom: p.prenom,\n    Adresse: p.adresse, Code_postal: p.cp, Commune: p.commune, Code_INSEE: c ? c.code : '', Commune_hors_liste: !c, Telephone: p.tel, Email: p.mail, Vit_a_cette_adresse: p.vit,\n  };\n});\nreturn [{ json: { ...v, personnes } }];\n"
+      }
+    },
+    {
+      "name": "Créer dossiers",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2860,
+        600
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Contrôler l\\'envoi').first().json.doc }}/tables/Dossiers/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ records: $json.dossiers.map((fields) => ({ fields })) }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Écriture"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "name": "Créer signalements",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3080,
+        600
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Contrôler l\\'envoi').first().json.doc }}/tables/Signalements/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ records: $json.records.map((r) => ({ fields: { ...$('Préparer les lignes').first().json.signalement, Dossier: r.id } })) }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Écriture"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "name": "Créer absences",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3300,
+        600
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Contrôler l\\'envoi').first().json.doc }}/tables/Absences/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ records: $json.records.map((r, i) => ({ fields: { ...$('Préparer les lignes').first().json.absences[i], Signalement: r.id } })) }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Écriture"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "name": "Créer personnes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3520,
+        600
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Contrôler l\\'envoi').first().json.doc }}/tables/Personnes/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ records: $('Préparer les lignes').first().json.personnes.map((p) => ({ fields: { ...p, Dossiers: ['L', ...$('Créer dossiers').first().json.records.map((r) => r.id)] } })) }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Écriture"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "name": "Signalement reçu",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        3740,
+        600
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true }) }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Lien personnel à créer ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3960,
+        600
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $('Lire lien de l\\'établissement').first().json.records.length === 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Créer lien personnel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4180,
+        480
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Contrôler l\\'envoi').first().json.doc }}/tables/Liens_etablissements/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ records: [{ fields: { UAI: $('Contrôler l\\'envoi').first().json.uai } }] }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Écriture"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Récépissés à envoyer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4400,
+        600
+      ],
+      "parameters": {
+        "jsCode": "return $('Créer signalements').first().json.records.map((r) => ({ json: { signalementId: r.id } }));\n"
+      }
+    },
+    {
+      "name": "Envoyer les récépissés",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        4620,
+        600
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ID_WORKFLOW_RECEPISSE"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "signalementId": "={{ $json.signalementId }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "signalementId",
+              "displayName": "signalementId",
+              "type": "number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Envoi refusé",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        660,
+        840
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false }) }}",
+        "options": {
+          "responseCode": 400,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Service indisponible (envoi)",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1540,
+        840
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false }) }}",
+        "options": {
+          "responseCode": 503,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Réponse sans écriture",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2200,
+        840
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: $json.statut === 200 }) }}",
+        "options": {
+          "responseCode": "={{ $json.statut }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Lignes à annuler",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3300,
+        840
+      ],
+      "parameters": {
+        "jsCode": "// Une écriture a échoué : les lignes déjà créées sont retirées, l'école pourra renvoyer sa saisie\nconst ids = (n) => { try { return $(n).first().json.records.map((r) => r.id); } catch (e) { return []; } };\nreturn [['Absences', 'Créer absences'], ['Signalements', 'Créer signalements'], ['Dossiers', 'Créer dossiers']]\n  .map(([table, n]) => ({ json: { table, ids: ids(n) } })).filter((x) => x.json.ids.length);\n"
+      }
+    },
+    {
+      "name": "Annuler les lignes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3520,
+        840
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Contrôler l\\'envoi').first().json.doc }}/tables/{{ $json.table }}/data/delete",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.ids) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Écriture"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Annulation terminée",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3740,
+        840
+      ],
+      "parameters": {
+        "jsCode": "return [{ json: {} }];\n"
+      }
+    }
+  ],
+  "connections": {
+    "Ouverture du formulaire": {
+      "main": [
+        [
+          {
+            "node": "Contrôler la demande",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contrôler la demande": {
+      "main": [
+        [
+          {
+            "node": "Lire annuaire",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire annuaire": {
+      "main": [
+        [
+          {
+            "node": "Lire listes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Service indisponible",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire listes": {
+      "main": [
+        [
+          {
+            "node": "Lire seuil",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Service indisponible",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire seuil": {
+      "main": [
+        [
+          {
+            "node": "Lire lien personnel",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Service indisponible",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire lien personnel": {
+      "main": [
+        [
+          {
+            "node": "Préparer l'ouverture",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Service indisponible",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Préparer l'ouverture": {
+      "main": [
+        [
+          {
+            "node": "Formulaire ouvert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Réception du signalement": {
+      "main": [
+        [
+          {
+            "node": "Contrôler l'envoi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contrôler l'envoi": {
+      "main": [
+        [
+          {
+            "node": "Envoi recevable ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Envoi recevable ?": {
+      "main": [
+        [
+          {
+            "node": "Lire établissement",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Envoi refusé",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire établissement": {
+      "main": [
+        [
+          {
+            "node": "Lire liens de parenté",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Service indisponible (envoi)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire liens de parenté": {
+      "main": [
+        [
+          {
+            "node": "Lire signalements du jour",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Service indisponible (envoi)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire signalements du jour": {
+      "main": [
+        [
+          {
+            "node": "Lire dossiers de l'établissement",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Service indisponible (envoi)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire dossiers de l'établissement": {
+      "main": [
+        [
+          {
+            "node": "Lire lien de l'établissement",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Service indisponible (envoi)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire lien de l'établissement": {
+      "main": [
+        [
+          {
+            "node": "Valider",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Service indisponible (envoi)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valider": {
+      "main": [
+        [
+          {
+            "node": "À enregistrer ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "À enregistrer ?": {
+      "main": [
+        [
+          {
+            "node": "Communes à vérifier",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Réponse sans écriture",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Communes à vérifier": {
+      "main": [
+        [
+          {
+            "node": "Vérifier les communes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vérifier les communes": {
+      "main": [
+        [
+          {
+            "node": "Préparer les lignes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Préparer les lignes": {
+      "main": [
+        [
+          {
+            "node": "Créer dossiers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Créer dossiers": {
+      "main": [
+        [
+          {
+            "node": "Créer signalements",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Service indisponible (envoi)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Créer signalements": {
+      "main": [
+        [
+          {
+            "node": "Créer absences",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Lignes à annuler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Créer absences": {
+      "main": [
+        [
+          {
+            "node": "Créer personnes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Lignes à annuler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Créer personnes": {
+      "main": [
+        [
+          {
+            "node": "Signalement reçu",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Lignes à annuler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signalement reçu": {
+      "main": [
+        [
+          {
+            "node": "Lien personnel à créer ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lien personnel à créer ?": {
+      "main": [
+        [
+          {
+            "node": "Créer lien personnel",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Récépissés à envoyer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Créer lien personnel": {
+      "main": [
+        [
+          {
+            "node": "Récépissés à envoyer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Récépissés à envoyer": {
+      "main": [
+        [
+          {
+            "node": "Envoyer les récépissés",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lignes à annuler": {
+      "main": [
+        [
+          {
+            "node": "Annuler les lignes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Annuler les lignes": {
+      "main": [
+        [
+          {
+            "node": "Annulation terminée",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Annulation terminée": {
+      "main": [
+        [
+          {
+            "node": "Service indisponible (envoi)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

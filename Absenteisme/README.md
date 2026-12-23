@@ -67,6 +67,20 @@ L'école dépose la fiche PDF remplie à l'écran sur `depot-fiche.html`, sans i
 - Seul le niveau 1 est importé.
 - n8n n'enregistre aucune exécution de ces workflows, qui contiendrait des données d'élèves.
 
+## Signalement en ligne (niveau 1, 1er et 2nd degré)
+
+L'établissement remplit `signalement.html` en cinq étapes, sans identifiant : établissement, élève ou fratrie, responsables légaux et personnes en charge, absences, validation. L'ancienne fiche PDF peut pré-remplir le formulaire ; elle est lue dans le navigateur et n'est pas envoyée. `n8n/formulaire.json` fournit l'annuaire à l'ouverture, recontrôle l'envoi, crée un dossier par élève avec des personnes communes, puis appelle le récépissé.
+
+1. n8n : importer `n8n/formulaire.json`. Renseigner l'identifiant du document dans « Contrôler la demande » et « Contrôler l'envoi », un UUID différent comme chemin de chaque webhook, l'origine de la page dans « Allowed Origins », les identifiants Grist (lecture pour « Lire », écriture pour « Créer » et « Annuler ») et l'identifiant du workflow du récépissé.
+2. Page : mettre l'adresse de production des deux webhooks dans `config.js`.
+
+- Règles de saisie : `controles.js`, repris tel quel dans le nœud « Valider ». Modifier les deux ensemble.
+- Lien personnel : créé au premier signalement de l'établissement (`Liens_etablissements`), rappelé dans le récépissé. Il présélectionne l'établissement, sans autre donnée. Pour le révoquer, vider puis ressaisir `Jeton`, ou supprimer la ligne.
+- Communes : suggestions de geo.api.gouv.fr, qui ne reçoit que le nom tapé. n8n vérifie le code INSEE ; sinon `Personnes.Commune_hors_liste` est cochée.
+- Limites : 8 élèves par envoi, 40 par établissement et 300 au total par jour. Un second envoi identique dans la journée ne crée rien.
+- La page n'affiche jamais de numéro de dossier ni l'existence d'un dossier : tout passe par la boîte de l'établissement. Un élève déjà suivi dans l'année apparaît dans `Dossiers.Doublons_probables`.
+- Si une écriture échoue, les lignes déjà créées sont retirées et la page conserve la saisie.
+
 ## Dossier PDF et récépissé
 
 Après chaque import, n8n fabrique le dossier PDF de l'élève, le rattache à `Dossiers.Dossier_PDF`, puis envoie le récépissé à l'adresse de l'établissement dans l'annuaire, avec copie à l'adresse de secours en cas d'intérim. Le résultat est écrit dans `Signalements.Action_bilan`. `Recepisse_le` est la date du dernier envoi.
