@@ -12,6 +12,7 @@ Pages web externes de l'outil de gestion de l'absentéisme et de l'obligation sc
 - `nivsup.html` : page de relance (niveaux 2 et 3), indiquée dans le récépissé. Page d'attente jusqu'au lot 2.
 - `config.js` : adresses des webhooks n8n, seul fichier différent entre TEST et PROD.
 - `n8n/import-pdf.json` : lecture des PDF déposés et création des dossiers (lot 0).
+- `n8n/fratries.json` : réunit ou écarte une fratrie, sur décision du gestionnaire.
 - `n8n/dossier-recepisse.json` : dossier PDF de l'élève et récépissé envoyé à l'établissement.
 
 ## Tables
@@ -25,7 +26,7 @@ Pages web externes de l'outil de gestion de l'absentéisme et de l'obligation sc
 | Annuaire_etablissements | établissement | Remplie par le widget Annuaire, aucune saisie |
 | Liens_etablissements | établissement | Jeton du lien « Déposer un nouveau signalement » |
 | Interims | établissement | E-mail de secours en cas d'intérim |
-| Depots_PDF (facultative) | PDF déposé | Journal des dépôts : résultat, rejet, points à vérifier, dossier créé, fratrie proposée |
+| Depots_PDF (facultative) | PDF déposé | Journal des dépôts : résultat, rejet, points à vérifier, dossier créé |
 | Modeles, Listes_valeurs | modèle, valeur | Textes des envois, liens de parenté, motifs de refus |
 | Missions, Gestionnaires | degré, personne | Adresses fonctionnelles, signatures, droits |
 | Parametres, Journal_sauvegardes | document, sauvegarde | Réglages et témoin de sauvegarde |
@@ -43,7 +44,7 @@ Pages web externes de l'outil de gestion de l'absentéisme et de l'obligation sc
 1. Créer un document Grist vide, puis ouvrir la console d'API (menu du compte > « Console API »).
 2. `POST /docs/{docId}/tables` : coller `grist/structure.json`, puis, pour le dépôt de PDF, `grist/structure-depot-pdf.json` dans un second appel.
 3. `POST /docs/{docId}/tables/{tableId}/records` : coller chaque bloc de `grist/donnees-initiales.json` dans sa table.
-4. Régler « Afficher la colonne » des références : `NumDos` pour `Signalements.Dossier`, `Absences.Dossier`, `Personnes.Dossiers`, `Dossiers.Fratrie`, `Depots_PDF.Dossier` et `Depots_PDF.Fratrie_proposee` ; `Libelle` pour `Absences.Signalement`.
+4. Régler « Afficher la colonne » des références : `NumDos` pour `Signalements.Dossier`, `Absences.Dossier`, `Personnes.Dossiers`, `Dossiers.Fratrie`, `Dossiers.Fratrie_proposee`, `Dossiers.Fratrie_ajout`, `Dossiers.Fratrie_ecartee` et `Depots_PDF.Dossier` ; `Libelle` pour `Absences.Signalement`.
 5. Compléter `Parametres` et `Missions`, avec des adresses fonctionnelles uniquement.
 6. Annuaire : dans le document central, créer un preset nommé exactement `etablissements` (1D, 2D, public, privé, ouverts et fermés, téléphone et e-mail, contacts supplémentaires), puis un accès au widget pour ce document. Le widget remplit la table `Annuaire_etablissements` déjà créée.
 7. Règles d'accès : voir ci-dessous, avant tout partage du document.
@@ -52,19 +53,26 @@ Pages web externes de l'outil de gestion de l'absentéisme et de l'obligation sc
 
 L'école passe par `depot-fiche.html` : sa fiche pré-remplit le signalement en ligne, où elle complète ce que la fiche ne demandait pas (titre, lien de parenté, lieu de vie, personne en charge). Le PDF n'est pas envoyé.
 
-Le gestionnaire peut aussi ajouter une fiche reçue autrement dans `Depots_PDF`. n8n la lit et crée le dossier, son signalement de niveau 1, les absences et les responsables légaux ; il reste alors à compléter ces informations. Le résultat est écrit dans `Depots_PDF`.
+Le gestionnaire peut aussi ajouter des fiches reçues autrement dans `Depots_PDF`. n8n les lit et crée, pour chacune, le dossier, son signalement de niveau 1, les absences et les responsables légaux ; il reste alors à compléter ces informations. Le résultat est écrit dans `Depots_PDF`.
 
 1. Comptes de service Grist : un compte Lecteur et un compte Éditeur, réservés à ce document. Le document leur est partagé, et chacun a sa ligne dans `Gestionnaires` (degré `Tous`, actif).
-2. n8n : importer `n8n/import-pdf.json`. Renseigner l'identifiant du document dans « Extraire ids » et un UUID comme chemin du webhook. Créer deux identifiants « Header Auth » (`Authorization` : `Bearer <clé>`), limités au domaine de Grist : lecture pour les nœuds « Lire » et « Télécharger », écriture pour les nœuds « Créer », « Marquer », « Réunir » et « Supprimer ».
-3. Grist : dans les réglages du document, créer un webhook sur `Depots_PDF`, à l'ajout et à la mise à jour, avec `Resultat` et `Fratrie_decision` dans « Filtrer les changements dans ces colonnes » et « Colonne de déclenchement » vide, vers l'adresse de production du webhook de `import-pdf.json`.
+2. n8n : importer `n8n/import-pdf.json`. Renseigner l'identifiant du document dans « Extraire ids » et un UUID comme chemin du webhook. Créer deux identifiants « Header Auth » (`Authorization` : `Bearer <clé>`), limités au domaine de Grist : lecture pour les nœuds « Lire » et « Télécharger », écriture pour les nœuds « Créer », « Marquer », « Répartir » et « Retirer ».
+3. Grist : dans les réglages du document, créer un webhook sur `Depots_PDF`, à l'ajout et à la mise à jour, avec `Resultat` dans « Filtrer les changements dans ces colonnes » et « Colonne de déclenchement » vide, vers l'adresse de production du webhook de `import-pdf.json`.
 
-- Rejetés, avec un motif : fiche scannée ou imprimée, autre PDF, PDF protégé, fichier de plus de 10 Mo, plusieurs fichiers, école, nom, prénom ou date de naissance manquants.
+- Rejetés, avec un motif : fiche scannée ou imprimée, autre PDF, PDF protégé, fichier de plus de 10 Mo, école, nom, prénom ou date de naissance manquants.
 - « Doublon probable » : fichier déjà importé, ou élève ayant déjà un dossier dans l'année. Rien n'est créé.
 - INE : repris s'il est pré-rempli par l'école et au bon format, sinon complété par le gestionnaire.
 - `Remarques` : ce que le gestionnaire doit compléter ou vérifier dans le dossier créé.
-- Fratrie : si un responsable légal a déjà un dossier dans l'année à la même adresse, `Fratrie_proposee` cite ce dossier. « Validée » réunit les responsables communs en une seule ligne de `Personnes`, rattachée à chaque dossier ; un téléphone ou un e-mail différent est noté dans `Remarques`, sans être repris. « Rejetée » ne change rien.
 - Relancer une ligne : remettre `Resultat` à « À traiter ».
 - Seul le niveau 1 est importé.
+
+### Reprise des signalements déjà reçus
+
+1. Joindre toutes les fiches PDF dans une seule ligne de `Depots_PDF` : n8n crée une ligne par fiche, puis retire la ligne de départ. Un signalement papier ou scanné est d'abord recopié dans la fiche PDF interactive.
+2. La date du signalement est celle de la fiche. Si la fiche porte une date d'envoi de l'avertissement, le signalement est repris comme accepté et envoyé à cette date.
+3. Traiter les lignes « Rejeté » et « Doublon probable », puis compléter chaque dossier d'après `Remarques`.
+4. Aucun e-mail ne part à l'import. Une fois le dossier complet, « Renvoyer le dossier » dans `Signalements.Action` l'adresse à l'établissement.
+
 - n8n n'enregistre aucune exécution de ces workflows, qui contiendrait des données d'élèves.
 
 ## Signalement en ligne (niveau 1, 1er et 2nd degré)
@@ -83,17 +91,28 @@ L'établissement remplit `signalement.html` en cinq étapes, sans identifiant : 
 - La page n'affiche jamais de numéro de dossier ni l'existence d'un dossier : tout passe par la boîte de l'établissement. Un élève déjà suivi dans l'année apparaît dans `Dossiers.Doublons_probables`.
 - Si une écriture échoue, les lignes déjà créées sont retirées et la page conserve la saisie.
 
+## Fratries
+
+`Dossiers.Fratrie_proposee` cite les dossiers de la même année et du même degré ayant un responsable légal de même nom à la même adresse, quelle que soit l'origine du dossier. Les personnes en charge ne sont jamais prises en compte. Rien n'est réuni sans décision du gestionnaire et rien n'est montré aux établissements.
+
+- `Fratrie_decision` « Réunir » : les responsables communs deviennent une seule ligne de `Personnes`, rattachée à chaque dossier. Un téléphone ou un e-mail différent est noté dans `Fratrie_bilan`, sans être repris.
+- « Écarter » : la proposition ne revient plus (`Fratrie_ecartee`).
+- Sans proposition, par exemple si les adresses diffèrent, choisir les dossiers dans `Fratrie_ajout`, puis « Réunir ». Un responsable de même nom et prénom doit exister dans chaque dossier.
+
+1. n8n : importer `n8n/fratries.json`, renseigner l'identifiant du document dans « Extraire ids », un UUID comme chemin du webhook et les identifiants Grist (lecture pour « Lire », écriture pour « Réunir », « Supprimer » et « Noter »).
+2. Grist : créer un webhook sur `Dossiers`, à la mise à jour, avec `Fratrie_decision` dans « Filtrer les changements dans ces colonnes », vers l'adresse de production du webhook.
+
 ## Dossier PDF et récépissé
 
-Après chaque import, n8n fabrique le dossier PDF de l'élève, le rattache à `Dossiers.Dossier_PDF`, puis envoie le récépissé à l'adresse de l'établissement dans l'annuaire, avec copie à l'adresse de secours en cas d'intérim. Le résultat est écrit dans `Signalements.Action_bilan`. `Recepisse_le` est la date du dernier envoi.
+Après chaque signalement en ligne, ou avec « Renvoyer le dossier », n8n fabrique le dossier PDF de l'élève, le rattache à `Dossiers.Dossier_PDF`, puis envoie le récépissé à l'adresse de l'établissement dans l'annuaire, avec copie à l'adresse de secours en cas d'intérim. Le résultat est écrit dans `Signalements.Action_bilan`. `Recepisse_le` est la date du dernier envoi.
 
-1. n8n : importer `n8n/dossier-recepisse.json`, renseigner l'identifiant du document dans « Extraire ids », un UUID comme chemin du webhook, les identifiants Grist et SMTP. Le publier, puis reporter son identifiant dans le nœud « Envoyer le récépissé » de `import-pdf.json`.
+1. n8n : importer `n8n/dossier-recepisse.json`, renseigner l'identifiant du document dans « Extraire ids », un UUID comme chemin du webhook, les identifiants Grist et SMTP. Le publier avant `formulaire.json`, qui l'appelle.
 2. Grist : compléter `Parametres` (`Nom_DSDEN`, `Academie`, `Mail_expediteur`, adresse « ne pas répondre » du compte SMTP). « Répondre à » est toujours l'adresse du gestionnaire actif du degré, à défaut `Missions.Mail_fonctionnel`, puis un gestionnaire `Tous` ; sans aucune adresse, rien n'est envoyé. « Dossier suivi par » reprend le premier gestionnaire actif du degré, à défaut du degré `Tous`, ayant un e-mail.
 3. Grist : créer un webhook sur `Signalements`, à la mise à jour, avec `Action` dans « Filtrer les changements dans ces colonnes », vers l'adresse de production du webhook.
 
 - Le PDF reprend la présentation de la fiche de signalement d'origine ; ses cadres grandissent avec le texte. Mise en page : `dossierPdf` dans « Préparer le dossier ». Logo et polices Marianne : `pdf/charte.json`, lu en ligne par « Lire la charte » (adresse à adapter en PROD). S'il est indisponible, rien n'est envoyé et `Action_bilan` l'indique.
 - Objet et texte de l'e-mail : nœud « Rédiger l'e-mail ». L'adresse de relance est `nivsup.html?numdos=…`, dans le même dossier que `Parametres.Url_formulaire`.
-- Signature de l'e-mail : `Nom`, `Prenom`, `Fonction`, `Service`, `Signature` (texte libre, à défaut `Parametres.Nom_DSDEN`), `Telephone` du gestionnaire qui suit le dossier, puis l'adresse « Répondre à ». `Image_signature`, facultative : PNG ou JPEG de 300 Ko au maximum, sinon ignorée. Elle remplace alors la signature en texte, conservée comme texte de remplacement.
+- Signature de l'e-mail : `Prenom`, `Nom`, `Fonction` et `Service` du gestionnaire qui suit le dossier, `Parametres.Adresse`, son `Telephone`, `Parametres.Site_web`, puis le logo de `pdf/charte.json` en 450 px de large.
 - Renvoyer un dossier : choisir « Renvoyer le dossier » dans `Signalements.Action`. Le PDF est refait avec les données à jour.
 - En TEST (`ENV` dans « Préparer le dossier »), seuls les établissements fictifs listés reçoivent un e-mail. Pour un autre établissement, le PDF est créé mais rien n'est envoyé. En PROD, mettre `ENV` à `PROD`.
 - Les coordonnées d'une personne en charge ne figurent jamais dans le dossier PDF.

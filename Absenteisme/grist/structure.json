@@ -322,20 +322,6 @@
      }
     },
     {
-     "id": "Signature",
-     "fields": {
-      "type": "Text"
-     }
-    },
-    {
-     "id": "Image_signature",
-     "fields": {
-      "type": "Attachments",
-      "label": "Image de signature",
-      "untieColIdFromLabel": true
-     }
-    },
-    {
      "id": "Jeton_secours",
      "fields": {
       "type": "Text",
@@ -917,6 +903,49 @@
       "type": "RefList:Dossiers",
       "isFormula": true,
       "formula": "r = set()\nfor p in Personnes.lookupRecords(Dossiers=CONTAINS($id), Categorie=\"Responsable légal\"):\n  r |= {d.id for d in p.Dossiers if d.id != $id and d.Annee == $Annee and d.Degre == $Degre}\nreturn sorted(r)"
+     }
+    },
+    {
+     "id": "Fratrie_proposee",
+     "fields": {
+      "label": "Fratrie proposée",
+      "untieColIdFromLabel": true,
+      "type": "RefList:Dossiers",
+      "isFormula": true,
+      "formula": "# Même responsable légal à la même adresse, même année, même degré\ndeja = {d.id for d in $Fratrie} | {d.id for d in $Fratrie_ecartee}\nr = set()\nfor p in Personnes.lookupRecords(Dossiers=CONTAINS($id), Categorie=\"Responsable légal\"):\n  if p.Cle_foyer:\n    for q in Personnes.lookupRecords(Cle_foyer=p.Cle_foyer):\n      r |= {d.id for d in q.Dossiers if d.id != $id and d.Annee == $Annee and d.Degre == $Degre and d.Cle_identite != $Cle_identite and $id not in [x.id for x in d.Fratrie_ecartee]}\nreturn sorted(r - deja)"
+     }
+    },
+    {
+     "id": "Fratrie_ajout",
+     "fields": {
+      "label": "Fratrie : dossiers choisis",
+      "untieColIdFromLabel": true,
+      "type": "RefList:Dossiers"
+     }
+    },
+    {
+     "id": "Fratrie_decision",
+     "fields": {
+      "label": "Fratrie : décision",
+      "untieColIdFromLabel": true,
+      "type": "Choice",
+      "widgetOptions": "{\"choices\": [\"Réunir\", \"Écarter\"]}"
+     }
+    },
+    {
+     "id": "Fratrie_ecartee",
+     "fields": {
+      "label": "Fratrie écartée",
+      "untieColIdFromLabel": true,
+      "type": "RefList:Dossiers"
+     }
+    },
+    {
+     "id": "Fratrie_bilan",
+     "fields": {
+      "label": "Fratrie : bilan",
+      "untieColIdFromLabel": true,
+      "type": "Text"
      }
     },
     {
@@ -1511,6 +1540,17 @@
       "untieColIdFromLabel": true,
       "isFormula": true,
       "formula": "return bool($Nom and $Adresse and $Code_postal and $Commune)"
+     }
+    },
+    {
+     "id": "Cle_foyer",
+     "fields": {
+      "type": "Text",
+      "label": "Clé de foyer",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "import re, unicodedata\ndef norm(v):\n  v = (v or \"\").replace(\"œ\", \"oe\").replace(\"Œ\", \"OE\").replace(\"æ\", \"ae\").replace(\"Æ\", \"AE\")\n  return re.sub(\"[^A-Z]\", \"\", unicodedata.normalize(\"NFKD\", v).encode(\"ascii\", \"ignore\").decode().upper())\n# Responsables légaux seulement : une personne en charge ne sert jamais à un rapprochement\nif $Categorie != \"Responsable légal\" or not norm($Nom) or not norm($Adresse) or not $Code_postal:\n  return \"\"\nreturn \"|\".join([norm($Nom) + norm($Prenom), re.sub(\"[^0-9]\", \"\", $Adresse), norm($Adresse), $Code_postal])",
+      "widgetOptions": "{\"textColor\": \"#8A8A8A\"}"
      }
     },
     {
