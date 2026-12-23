@@ -6,6 +6,12 @@ const ETAPES = ['Votre établissement', 'Élève', 'Responsables légaux', 'Abse
 const NOMS_MOIS = ['Sept.', 'Oct.', 'Nov.', 'Déc.', 'Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.'];
 const NOMS_CLASSES = { PS: 'Petite section', MS: 'Moyenne section', GS: 'Grande section' };
 const FIN_ANCIEN_PDF = '2028-09-01';
+// Rappels affichés quand une fiche PDF a pré-rempli le formulaire
+const RAPPELS = {
+  2: 'Votre fiche PDF a pré-rempli ce formulaire. Vérifiez chaque étape et complétez ce que la fiche ne demandait pas.',
+  3: 'Absents de la fiche PDF, à compléter : le titre et le lien de parenté de chaque responsable, l\'adresse où vit l\'élève et, s\'il ne vit pas chez un responsable légal, la personne en charge.',
+  4: 'Absentes de la fiche PDF, à ajouter si besoin : les absences justifiées fréquentes et les informations complémentaires.',
+};
 const API_GEO = 'https://geo.api.gouv.fr/';
 const CHAMPS_COMMUNE = 'fields=nom,code,codesPostaux,codeDepartement,centre';
 // Éléments à contrôler avant de quitter chaque étape
@@ -16,6 +22,7 @@ let voisines = null;
 let etab = null;
 let etape = 1;
 let modifie = false;
+let reprise = false;
 let S;
 
 const nouveau = () => ({ eleves: [{}], personnes: [{ cat: 'RL', role: ROLES.RL[0] }], absences: [{ mois: [] }], memes: true, infos: '', signataire: '', confirme: false });
@@ -335,6 +342,8 @@ function aller(n, historique = true) {
   $('frise').setAttribute('data-fr-current-step', n);
   $('suivante').replaceChildren(...(n < ETAPES.length ? [h('span', { class: 'fr-text--bold' }, 'Étape suivante : '), ETAPES[n]] : []));
   $('consigne').textContent = n === 2 || n === 3 ? 'Tous les champs sont obligatoires, sauf mention contraire.' : '';
+  $('repris').hidden = !(reprise && RAPPELS[n]);
+  $('repris').textContent = RAPPELS[n] || '';
   $('navigation').hidden = n === 1;
   $('continuer').textContent = n === ETAPES.length ? 'Envoyer le signalement' : 'Continuer';
   $('etat').textContent = '';
@@ -392,7 +401,7 @@ function reprendre(c) {
   if (rl.length) s.personnes = rl;
   S = s;
   modifie = true;
-  $('repris').hidden = false;
+  reprise = true;
   if (e) choisirEtab(e);
   else { message('etab', 'Fiche lue, mais son école n\'est pas reconnue. Recherchez-la ici.', 'info'); $('etab').focus(); }
 }
@@ -413,7 +422,7 @@ async function choisirPdf() {
 
 /* ---- Démarrage ---- */
 async function ouvrir() {
-  const jeton = new URLSearchParams(location.search).get('etab') || '';
+  const parametres = new URLSearchParams(location.search), jeton = parametres.get('etab') || '';
   try {
     const r = await fetch(CONFIG.signalementOuvrir, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ etab: jeton }), credentials: 'omit', signal: AbortSignal.timeout(20000) });
     if (!r.ok) throw new Error('service');
@@ -429,6 +438,8 @@ async function ouvrir() {
   S = nouveau();
   suggestions($('etab'), 'Établissements', chercherEtab, choisirEtab);
   $('ancien').hidden = service.jour >= FIN_ANCIEN_PDF;
+  // Arrivée depuis la page de dépôt : la fiche passe avant la recherche
+  if (parametres.has('fiche') && !$('ancien').hidden) { $('ancien').open = true; $('recherche').prepend($('ancien')); }
   $('expire').hidden = !jeton || !!service.uai;
   const e = service.etablissements.find((x) => x.uai === service.uai);
   if (e) choisirEtab(e, false);
@@ -445,7 +456,7 @@ for (const c of ['RL', 'PC']) $('ajout-' + c).addEventListener('click', () => aj
 $('pdf').addEventListener('change', choisirPdf);
 $('formulaire').addEventListener('submit', suivre);
 $('precedent').addEventListener('click', () => aller(etape - 1));
-$('autre').addEventListener('click', () => { $('succes').hidden = true; $('formulaire').hidden = false; $('repris').hidden = true; $('pdf').value = ''; aller(1); });
+$('autre').addEventListener('click', () => { $('succes').hidden = true; $('formulaire').hidden = false; if (reprise) $('changer').click(); reprise = false; $('pdf').value = ''; aller(1); });
 window.addEventListener('popstate', (ev) => { const n = ev.state?.etape; if (n && etab && !$('formulaire').hidden) aller(Math.min(n, etape), false); });
 window.addEventListener('beforeunload', (ev) => { if (modifie) ev.preventDefault(); });
 ouvrir();
