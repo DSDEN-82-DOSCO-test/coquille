@@ -394,7 +394,7 @@ async function suivre(ev) {
   occuper(true, 'Envoi en cours…');
   try {
     await envoyer(CONFIG.signalementEnvoyer, { ...envoi(), brouillon: jetonBrouillon, page: clePage, site: $('site').value });
-    terminer('Signalement transmis', `Vous allez recevoir sur la boîte e-mail de votre établissement un récépissé ${S.eleves.length > 1 ? 'par élève, ' : ''}portant le numéro du dossier ainsi qu'une copie du dossier en PDF à archiver.`);
+    terminer('Signalement transmis', `Vous allez recevoir sur la boîte e-mail de votre établissement un récépissé ${S.eleves.length > 1 ? 'par élève, ' : ''}portant le numéro du dossier. Le dossier en PDF, à archiver, vous sera envoyé une fois le signalement validé par la DSDEN.`);
   } catch (e) {
     $('etat').className = 'etat erreur';
     $('etat').textContent = { 400: 'Le signalement a été refusé. Vérifiez chaque étape, puis réessayez.', 429: 'Trop de signalements reçus aujourd\'hui. Réessayez demain ou contactez la DSDEN.' }[e.message] || 'L\'envoi n\'a pas pu être confirmé. Votre saisie est conservée : réessayez dans quelques minutes, sans fermer cette page.';

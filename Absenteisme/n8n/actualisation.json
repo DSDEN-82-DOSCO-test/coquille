@@ -1,0 +1,1237 @@
+{
+  "name": "Absentéisme - Niveaux 2 et 3",
+  "nodes": [
+    {
+      "name": "Demande de l'école",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "A_REMPLACER_PAR_UN_UUID",
+        "responseMode": "responseNode",
+        "options": {
+          "ignoreBots": true,
+          "allowedOrigins": "https://dsden-82-dosco-test.github.io"
+        }
+      }
+    },
+    {
+      "name": "Contrôler la demande",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        200,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Trois actions : demander un lien avec le numéro de dossier, ouvrir le lien reçu, envoyer l'actualisation\nconst DOC = 'https://grist.numerique.gouv.fr/api/docs/ID_DOCUMENT_ABSENTEISME';\nconst r = $input.first().json, b = r.body && typeof r.body === 'object' && !Array.isArray(r.body) ? r.body : {}, action = b.action;\nconst numdos = String(b.numdos ?? '').trim().toUpperCase(), jeton = String(b.jeton ?? '').toLowerCase();\nconst valable = action === 'demander' ? /^[2-9A-HJ-NP-Z]{5}$/.test(numdos) : ['ouvrir', 'envoyer'].includes(action) && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(jeton);\nconst ok = valable && !b.site && JSON.stringify(b).length <= 20000;\nconst jour = $now.setZone('Europe/Paris').toFormat('yyyy-MM-dd');\nreturn [{ json: { ok, action: ok ? action : '', numdos: ok && action === 'demander' ? numdos : '-', jeton: ok && action !== 'demander' ? jeton : '-', saisie: ok && action === 'envoyer' ? b.saisie : null,\n  ip: String(r.headers?.['x-real-ip'] ?? ''), doc: DOC, jour, epoque: Date.parse(jour + 'T00:00:00Z') / 1000, maintenant: Math.floor(Date.now() / 1000) } }];\n"
+      }
+    },
+    {
+      "name": "Empreinte",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        400,
+        0
+      ],
+      "parameters": {
+        "action": "hash",
+        "type": "SHA256",
+        "value": "={{ $json.ip }}|A_REMPLACER_PAR_UN_UUID",
+        "dataPropertyName": "empreinte",
+        "encoding": "hex"
+      }
+    },
+    {
+      "name": "Demande recevable ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        600,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Demande refusée",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        800,
+        240
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false }) }}",
+        "options": {
+          "responseCode": 400,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Lire les liens",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        800,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Empreinte').first().json.doc }}/tables/Liens_actualisation/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Lecture"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "name": "Lien ou limites",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1000,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Limites sur 24 h : 20 numéros inconnus et, par heure, 10 demandes pour une même origine ; 300 demandes au total\nconst d = $('Empreinte').first().json, liens = ($input.first().json.records || []).map((r) => ({ id: r.id, ...r.fields })).filter((l) => l.Demande_le > d.maintenant - 86400);\nconst refus = (code) => [{ json: { voie: 0, code, corps: { ok: false } } }];\nif (d.action === 'demander') {\n  const miens = liens.filter((l) => l.Empreinte === d.empreinte);\n  if (liens.length >= 300 || miens.filter((l) => !l.Reussie).length >= 20 || miens.filter((l) => l.Reussie && l.Demande_le > d.maintenant - 3600).length >= 10) return refus(429);\n  return [{ json: { voie: 1, filtre: { NumDos: [d.numdos] }, lien: null } }];\n}\nconst lien = liens.find((l) => l.Jeton === d.jeton && l.Reussie && !l.Utilise_le && l.Dossier);\nreturn lien ? [{ json: { voie: 1, filtre: { id: [lien.Dossier] }, lien } }] : refus(404);\n"
+      }
+    },
+    {
+      "name": "Lien valable ?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ $json.voie }}"
+      }
+    },
+    {
+      "name": "Réponse",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2800,
+        -240
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.corps) }}",
+        "options": {
+          "responseCode": "={{ $json.code }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Lire le dossier",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1400,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Empreinte').first().json.doc }}/tables/Dossiers/records?filter={{ encodeURIComponent(JSON.stringify($json.filtre)) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Lecture"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "name": "Lire dossiers de l'établissement",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1600,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Empreinte').first().json.doc }}/tables/Dossiers/records?filter={{ encodeURIComponent(JSON.stringify({ UAI: [$json.records[0]?.fields.UAI || '-'] })) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Lecture"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "name": "Tables à lire",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1800,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const { doc } = $('Empreinte').first().json, dossiers = $input.first().json.records.map((r) => r.id), uai = $('Lire le dossier').first().json.records[0]?.fields.UAI || '-';\nconst filtres = { Signalements: { Dossier: dossiers }, Absences: { Dossier: dossiers }, Annuaire_etablissements: { UAI: [uai] }, Interims: { UAI: [uai] } };\nreturn ['Signalements', 'Absences', 'Annuaire_etablissements', 'Interims', 'Parametres', 'Missions', 'Gestionnaires']\n  .map((table) => ({ json: { doc, table, filtre: encodeURIComponent(JSON.stringify(filtres[table] || {})) } }));\n"
+      }
+    },
+    {
+      "name": "Lire tables",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2000,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.doc }}/tables/{{ $json.table }}/records?filter={{ $json.filtre }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Lecture"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Lire la charte",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://dsden-82-dosco-test.github.io/coquille/Absenteisme/pdf/charte.json",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "onError": "continueRegularOutput",
+      "executeOnce": true
+    },
+    {
+      "name": "Préparer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Suite à donner : 0 réponse, 1 numéro inconnu à noter, 2 lien à envoyer, 3 actualisation à enregistrer\n// En TEST, seuls ces établissements fictifs peuvent recevoir un e-mail. En PROD : ENV = 'PROD'.\nconst ENV = 'TEST';\nconst UAI_TEST = ['0829990Z', '0829991Z', '0829992Z', '0829993Z', '0829994Z', '0829995Z', '0829996Z'];\nconst MAIL = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\\.[A-Za-z]{2,}$/;\nconst t = (v) => String(v ?? '').replace(/[^\\S\\n]+/g, ' ').trim();\nconst tables = {};\n$('Tables à lire').all().forEach((x, i) => { tables[x.json.table] = $('Lire tables').all()[i]?.json.records?.map((r) => ({ id: r.id, ...r.fields })); });\nconst d = $('Empreinte').first().json, { lien } = $('Lien ou limites').first().json, repondre = (code, corps = { ok: false }) => [{ json: { voie: 0, code, corps } }];\nif (Object.values(tables).some((x) => !x)) return repondre(503);\n\nfunction contexte(uai) {\n  const etab = tables.Annuaire_etablissements.find((x) => x.UAI === uai && x.Etat === 'Ouvert' && ['1D', '2D'].includes(x.Degre)), param = tables.Parametres[0] || {};\n  if (!etab || (ENV !== 'PROD' && !UAI_TEST.includes(uai))) return null;\n  const degre = etab.Degre, mission = tables.Missions.find((x) => x.Degre === degre) || {}, gest = tables.Gestionnaires.filter((g) => g.Actif && MAIL.test(t(g.Email)));\n  const suivi = gest.find((g) => g.Degre === degre) || gest.find((g) => g.Degre === 'Tous') || { Email: mission.Mail_fonctionnel };\n  const vers = t(etab.Email_etab), de = t(param.Mail_expediteur), base = t(param.Url_formulaire).replace(/[^/]*$/, 'actualisation.html');\n  // « Répondre à » : gestionnaire du degré, jamais l'adresse d'expédition\n  const rep = [suivi.Email, mission.Mail_fonctionnel].map(t).find((m) => MAIL.test(m) && m.toLowerCase() !== de.toLowerCase());\n  if (!MAIL.test(vers) || !MAIL.test(de) || !rep || !base.startsWith('https://')) return null;\n  return {\n    uai, degre, vers, de, repondre: rep, base, cc: tables.Interims.filter((i) => i.Actif && i.UAI === uai).map((i) => t(i.Email_secours)).filter((m) => MAIL.test(m)).join(', '),\n    signature: {\n      nom: [t(suivi.Prenom), t(suivi.Nom).toUpperCase()].filter(Boolean).join(' '),\n      role: [t(suivi.Fonction) || `Gestionnaire absentéisme du ${degre === '2D' ? '2nd' : '1er'} degré`, t(suivi.Service)].filter(Boolean),\n      lieu: [...t(param.Adresse).split('\\n'), t(suivi.Telephone) && 'Tél. : ' + t(suivi.Telephone)].map((x) => x && x.trim()).filter(Boolean),\n      site: t(param.Site_web).replace(/^https?:\\/\\//, '').replace(/\\/$/, ''), logo: [t(param.Academie), t(param.Nom_DSDEN)].filter(Boolean).join(', '),\n    },\n  };\n}\n\nconst MOIS = ['Sept', 'Oct', 'Nov', 'Dec', 'Janv', 'Fevr', 'Mars', 'Avr', 'Mai', 'Juin', 'Juil'];\nconst dossiers = $('Lire dossiers de l\\'établissement').first().json.records.map((r) => ({ id: r.id, ...r.fields }));\nconst cible = dossiers.find((x) => x.id === $('Lire le dossier').first().json.records[0]?.id);\n\n// Niveau à signaler : possible seulement si le courrier du dernier niveau est parti\nfunction suite(dos) {\n  const s = tables.Signalements.filter((x) => x.Dossier === dos.id && x.Decision !== 'Refusé').sort((a, b) => b.Niveau - a.Niveau)[0];\n  if (!s) return { etat: 'refuse' };\n  if (s.Niveau >= 3) return { etat: 'complet' };\n  if (!s.Date_envoi) return { etat: 'attente', niveau: s.Niveau };\n  const a = tables.Absences.find((x) => x.Signalement === s.id) || {};\n  return { etat: 'ouvert', niveau: s.Niveau + 1, declare: MOIS.map((m) => a[m] || 0) };\n}\n\nif (d.action === 'demander') {\n  const note = { Empreinte: d.empreinte, Demande_le: d.maintenant };\n  if (!cible) return [{ json: { voie: 1, champs: { ...note, Reussie: false }, code: 404, corps: { ok: false } } }];\n  if (cible.Etat_dossier !== 'Actif') return [{ json: { voie: 1, champs: { ...note, Reussie: false }, code: 410, corps: { ok: false } } }];\n  const recents = $('Lire les liens').first().json.records.filter((r) => r.fields.Dossier === cible.id && r.fields.Reussie && r.fields.Demande_le > d.maintenant - 86400);\n  if (recents.length >= 5) return repondre(429);\n  const contact = contexte(cible.UAI), s = suite(cible);\n  if (!contact) return repondre(409);\n  return [{ json: { voie: 2, champs: { ...note, Reussie: true, Dossier: cible.id, Niveau: s.etat === 'ouvert' ? s.niveau : null }, contact, suite: s, eleve: [t(cible.Prenom), t(cible.Nom)].join(' '), numdos: cible.NumDos } }];\n}\n\nif (!cible || cible.Etat_dossier !== 'Actif') return repondre(404);\nconst { etat, niveau } = suite(cible);\nif (etat !== 'ouvert' || niveau !== lien.Niveau) return repondre(404);\n// Frères et sœurs du même établissement, au même niveau\nconst enfants = [cible, ...dossiers.filter((x) => x.id !== cible.id && cible.Fratrie_ref && x.Fratrie_ref === cible.Fratrie_ref && x.Etat_dossier === 'Actif' && suite(x).etat === 'ouvert' && suite(x).niveau === niveau)].map((x) => ({ ...x, declare: suite(x).declare }));\nif (d.action === 'ouvrir') {\n  const etab = tables.Annuaire_etablissements[0] || {};\n  return repondre(200, { ok: true, niveau, jour: d.jour, etablissement: t(etab.Nom_concatene || cible.Etablissement), commune: t(etab.Commune), enfants: enfants.map((x) => ({ id: x.id, nom: x.Nom, prenom: x.Prenom, classe: x.Classe, declare: x.declare })) });\n}\n\n// Mêmes règles que la page (actualisation.js), sur les seuls enfants autorisés par le lien\nconst saisie = d.saisie && typeof d.saisie === 'object' ? d.saisie : {}, recus = Array.isArray(saisie.enfants) ? saisie.enfants.slice(0, 9) : [];\nconst signataire = t(typeof saisie.signataire === 'string' ? saisie.signataire.replace(/[\\u0000-\\u001f\\u007f]/g, ' ') : '').slice(0, 100);\nconst infos = (typeof saisie.infos === 'string' ? saisie.infos : '').replace(/\\r\\n?/g, '\\n').replace(/[\\u0000-\\u0009\\u000b-\\u001f\\u007f]/g, ' ').trim();\nconst dernier = Math.min((Number(d.jour.slice(5, 7)) + 3) % 12, 10);\nlet valide = saisie.confirme === true && /\\p{L}{2}/u.test(signataire) && infos.length <= 3000 && recus.length > 0 && recus.some((x) => x?.id === cible.id) && new Set(recus.map((x) => x?.id)).size === recus.length;\nconst absences = recus.map((x) => {\n  const e = enfants.find((y) => y.id === x?.id), mois = Array.isArray(x?.mois) ? x.mois : [];\n  if (!e || mois.length !== MOIS.length || !mois.every((v, m) => v === null || (Number.isInteger(v) && v >= 0 && v <= 62 && m <= dernier))) { valide = false; return null; }\n  if (!mois.some((v, m) => v !== null && v !== e.declare[m])) valide = false;\n  // Un mois déjà déclaré garde sa valeur tant que le gestionnaire n'a pas tranché\n  const corrections = MOIS.map((m, k) => (e.declare[k] && mois[k] !== null && mois[k] !== e.declare[k] ? `${m} : ${e.declare[k]} -> ${mois[k]}` : '')).filter(Boolean).join(' ; ');\n  return { ...Object.fromEntries(MOIS.map((m, k) => [m, (e.declare[k] || mois[k]) || null])), Corrections: corrections };\n});\nif (!valide) return repondre(400);\nreturn [{ json: { voie: 3, lien: lien.id, dossiers: recus.map((x) => x.id), signalement: { Niveau: niveau, Date_signalement: d.epoque, Origine: 'Formulaire web', Signataire: signataire, Informations: infos }, absences } }];\n"
+      }
+    },
+    {
+      "name": "Suite",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2600,
+        0
+      ],
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 4,
+        "output": "={{ $json.voie }}"
+      }
+    },
+    {
+      "name": "Noter le numéro inconnu",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2800,
+        -80
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Empreinte').first().json.doc }}/tables/Liens_actualisation/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ records: [{ fields: $json.champs }] }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Écriture"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "name": "Numéro non reconnu",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        3000,
+        -80
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($('Préparer').first().json.corps) }}",
+        "options": {
+          "responseCode": "={{ $('Préparer').first().json.code }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Service indisponible",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        3000,
+        -400
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false }) }}",
+        "options": {
+          "responseCode": 503,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Créer le lien",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2800,
+        120
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Empreinte').first().json.doc }}/tables/Liens_actualisation/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ records: [{ fields: $json.champs }] }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Écriture"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "name": "Relire le lien",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3000,
+        120
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Empreinte').first().json.doc }}/tables/Liens_actualisation/records?filter={{ encodeURIComponent(JSON.stringify({ id: [$json.records[0].id] })) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Lecture"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "name": "Rédiger l'e-mail",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3200,
+        120
+      ],
+      "parameters": {
+        "jsCode": "// Vers la boîte de l'établissement seulement ; le lien n'est jamais renvoyé à la page\nconst { contact: c, suite, eleve, numdos } = $('Préparer').first().json, jeton = $input.first().json.records[0].fields.Jeton;\nconst esc = (s) => String(s ?? '').replace(/[&<>\"']/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[x]));\nconst donnees = $('Lire la charte').first().json.logo?.donnees, logo = donnees ? await this.helpers.prepareBinaryData(Buffer.from(donnees, 'base64'), 'logo.jpg', 'image/jpeg') : null;\nconst g = c.signature, lignes = (l) => l.map(esc).join('<br>'), ouvert = suite.etat === 'ouvert' && jeton;\nconst site = /^[A-Za-z0-9.-]+\\.[a-z]{2,}(\\/[A-Za-z0-9._\\/-]*)?$/.test(g.site) ? `<a href=\"https://${g.site}\" style=\"color:#161616\"><strong>${g.site}</strong></a>` : '';\nconst corps = ouvert ? `<p>Vous avez demandé à signaler la persistance de l'absentéisme de ${esc(eleve)} (dossier ${esc(numdos)}).</p>\n<p style=\"padding:12px 16px;border:1px solid #000091\"><a href=\"${esc(c.base)}#jeton=${esc(jeton)}\"><strong>Actualiser le dossier et envoyer le signalement de niveau ${suite.niveau}</strong></a></p>\n<p>Ce lien est valable 24 heures et ne sert qu'à un seul envoi. Il donne accès au dossier de l'élève : ne le transmettez pas en dehors de l'établissement.</p>\n<p>Si vous n'êtes pas à l'origine de cette demande, ne tenez pas compte de ce message : sans action de votre part, rien n'est enregistré.</p>`\n  : `<p>Vous avez demandé à signaler la persistance de l'absentéisme de ${esc(eleve)} (dossier ${esc(numdos)}). Ce n'est pas possible pour le moment.</p>\n<p>${suite.etat === 'attente' ? `Le signalement de niveau ${suite.niveau} est encore en cours de traitement. Vous recevrez un e-mail dès l'envoi du courrier à la famille.`\n    : suite.etat === 'complet' ? 'Le dernier niveau de signalement a déjà été transmis pour cet élève.' : 'Le premier signalement a été refusé. Déposez un nouveau signalement si l\\'absentéisme se poursuit.'}</p>\n<p>Pour toute question, répondez à ce message.</p>`;\nconst html = `<div lang=\"fr\" style=\"font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#161616\">\n<p>Bonjour,</p>\n${corps}\n<p style=\"margin-top:28px\">Cordialement,</p>\n<p style=\"line-height:1.35\">${g.nom ? `<strong style=\"font-size:16px\">${esc(g.nom)}</strong><br>` : ''}${lignes(g.role)}</p>\n<p style=\"line-height:1.35\">${[lignes(g.lieu), site].filter(Boolean).join('<br>')}</p>\n${logo ? `<p><img src=\"cid:logo\" width=\"450\" alt=\"${esc(g.logo)}\" style=\"max-width:100%;height:auto\"></p>` : ''}\n</div>`;\nreturn [{ json: { vers: c.vers, cc: c.cc, de: c.de, repondre: c.repondre, objet: `Dossier ${numdos} : ${ouvert ? 'votre lien pour actualiser le signalement' : 'actualisation impossible pour le moment'}`, html, joint: logo ? 'logo' : '' }, binary: logo ? { logo } : {} }];\n"
+      }
+    },
+    {
+      "name": "Envoyer l'e-mail",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        3400,
+        120
+      ],
+      "parameters": {
+        "operation": "send",
+        "fromEmail": "={{ $json.de }}",
+        "toEmail": "={{ $json.vers }}",
+        "subject": "={{ $json.objet }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false,
+          "replyTo": "={{ $json.repondre }}",
+          "ccEmail": "={{ $json.cc }}",
+          "attachments": "={{ $json.joint }}"
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "name": "SMTP"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "name": "Demande acceptée",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        3600,
+        120
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true }) }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Fermer le lien",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2800,
+        360
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $('Empreinte').first().json.doc }}/tables/Liens_actualisation/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ records: [{ id: $json.lien, fields: { Utilise_le: $('Empreinte').first().json.maintenant } }] }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Écriture"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "name": "Créer signalements",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3000,
+        360
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Empreinte').first().json.doc }}/tables/Signalements/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ records: $('Préparer').first().json.dossiers.map((Dossier) => ({ fields: { ...$('Préparer').first().json.signalement, Dossier } })) }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Écriture"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "name": "Créer absences",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3200,
+        360
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Empreinte').first().json.doc }}/tables/Absences/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ records: $json.records.map((r, i) => ({ fields: { ...$('Préparer').first().json.absences[i], Signalement: r.id } })) }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Écriture"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "name": "Signalement reçu",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        3400,
+        360
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true }) }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Récépissés à envoyer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3600,
+        360
+      ],
+      "parameters": {
+        "jsCode": "return $('Créer signalements').first().json.records.map((r) => ({ json: { signalementId: r.id } }));\n"
+      }
+    },
+    {
+      "name": "Envoyer les récépissés",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3800,
+        360
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ID_WORKFLOW_RECEPISSE"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "signalementId": "={{ $json.signalementId }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "signalementId",
+              "displayName": "signalementId",
+              "type": "number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Lignes à annuler",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3400,
+        560
+      ],
+      "parameters": {
+        "jsCode": "// Une écriture a échoué : rien n'est gardé et le lien reste utilisable\nconst crees = (() => { try { return $('Créer signalements').first().json.records.map((r) => r.id); } catch (e) { return []; } })();\nreturn [{ json: { ids: crees } }];\n"
+      }
+    },
+    {
+      "name": "Rouvrir le lien",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3600,
+        560
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $('Empreinte').first().json.doc }}/tables/Liens_actualisation/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ records: [{ id: $('Préparer').first().json.lien, fields: { Utilise_le: null } }] }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Écriture"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Annuler les lignes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3800,
+        560
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Empreinte').first().json.doc }}/tables/Signalements/data/delete",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Lignes à annuler').first().json.ids) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Écriture"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Envoi non enregistré",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        4000,
+        560
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false }) }}",
+        "options": {
+          "responseCode": 503,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Demandes expirées",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1000,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Les demandes de plus de 48 h sont effacées, avec l'empreinte de leur origine\nconst { maintenant } = $('Empreinte').first().json, ids = ($input.first().json.records || []).filter((r) => r.fields.Demande_le < maintenant - 172800).map((r) => r.id);\nreturn ids.length ? [{ json: { ids } }] : [];\n"
+      }
+    },
+    {
+      "name": "Effacer les demandes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Empreinte').first().json.doc }}/tables/Liens_actualisation/data/delete",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.ids) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Écriture"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Demande de l'école": {
+      "main": [
+        [
+          {
+            "node": "Contrôler la demande",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contrôler la demande": {
+      "main": [
+        [
+          {
+            "node": "Empreinte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Empreinte": {
+      "main": [
+        [
+          {
+            "node": "Demande recevable ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Demande recevable ?": {
+      "main": [
+        [
+          {
+            "node": "Lire les liens",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Demande refusée",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire les liens": {
+      "main": [
+        [
+          {
+            "node": "Lien ou limites",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Demandes expirées",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Service indisponible",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lien ou limites": {
+      "main": [
+        [
+          {
+            "node": "Lien valable ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire le dossier": {
+      "main": [
+        [
+          {
+            "node": "Lire dossiers de l'établissement",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Service indisponible",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire dossiers de l'établissement": {
+      "main": [
+        [
+          {
+            "node": "Tables à lire",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Service indisponible",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tables à lire": {
+      "main": [
+        [
+          {
+            "node": "Lire tables",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire tables": {
+      "main": [
+        [
+          {
+            "node": "Lire la charte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire la charte": {
+      "main": [
+        [
+          {
+            "node": "Préparer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Préparer": {
+      "main": [
+        [
+          {
+            "node": "Suite",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Suite": {
+      "main": [
+        [
+          {
+            "node": "Réponse",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Noter le numéro inconnu",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Créer le lien",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fermer le lien",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Noter le numéro inconnu": {
+      "main": [
+        [
+          {
+            "node": "Numéro non reconnu",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Service indisponible",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Créer le lien": {
+      "main": [
+        [
+          {
+            "node": "Relire le lien",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Service indisponible",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Relire le lien": {
+      "main": [
+        [
+          {
+            "node": "Rédiger l'e-mail",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Service indisponible",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rédiger l'e-mail": {
+      "main": [
+        [
+          {
+            "node": "Envoyer l'e-mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Envoyer l'e-mail": {
+      "main": [
+        [
+          {
+            "node": "Demande acceptée",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Service indisponible",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fermer le lien": {
+      "main": [
+        [
+          {
+            "node": "Créer signalements",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Service indisponible",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Créer signalements": {
+      "main": [
+        [
+          {
+            "node": "Créer absences",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Lignes à annuler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Créer absences": {
+      "main": [
+        [
+          {
+            "node": "Signalement reçu",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Lignes à annuler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signalement reçu": {
+      "main": [
+        [
+          {
+            "node": "Récépissés à envoyer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Récépissés à envoyer": {
+      "main": [
+        [
+          {
+            "node": "Envoyer les récépissés",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lignes à annuler": {
+      "main": [
+        [
+          {
+            "node": "Rouvrir le lien",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rouvrir le lien": {
+      "main": [
+        [
+          {
+            "node": "Annuler les lignes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Annuler les lignes": {
+      "main": [
+        [
+          {
+            "node": "Envoi non enregistré",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Demandes expirées": {
+      "main": [
+        [
+          {
+            "node": "Effacer les demandes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lien valable ?": {
+      "main": [
+        [
+          {
+            "node": "Réponse",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Lire le dossier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "Europe/Paris",
+    "executionTimeout": 180,
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "executionOrder": "v1"
+  }
+}

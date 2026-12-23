@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src https://n8n.incubateur.education.gouv.fr; base-uri 'none'; form-action 'none'">
+  <title>Actualiser un signalement d'absentéisme</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../vendor/dsfr/dsfr.min.css?v=1.15.4">
+  <link rel="stylesheet" href="../commun.css?v=3">
+  <link rel="stylesheet" href="signalement.css?v=5">
+  <script src="config.js?v=5" defer></script>
+  <script src="controles.js?v=3" defer></script>
+  <script src="actualisation.js?v=1" defer></script>
+</head>
+<body>
+  <main class="page">
+    <h1 class="fr-h3">Actualiser un signalement d'absentéisme</h1>
+    <noscript><p class="erreur">Cette page a besoin de JavaScript. Activez-le dans votre navigateur, puis rechargez la page.</p></noscript>
+    <p id="chargement" role="status">Chargement en cours…</p>
+
+    <div id="message" class="fr-alert" tabindex="-1" hidden>
+      <h2 id="message-titre" class="fr-alert__title"></h2>
+      <p id="message-texte"></p>
+    </div>
+    <p id="nouveau-lien" class="suite" hidden><a class="fr-btn fr-btn--secondary" href="nivsup.html">Demander un nouveau lien</a></p>
+
+    <form id="formulaire" novalidate hidden>
+      <div class="choisi">
+        <p id="eleve" class="choisi-nom"></p>
+        <p id="etablissement" class="mention"></p>
+      </div>
+      <div id="fratrie" class="suite"></div>
+      <h2 class="fr-h5 suite">Absences</h2>
+      <p>Indiquez le <strong>total actualisé</strong> de demi-journées non justifiées pour chaque mois à compléter ou à corriger. Laissez vide un mois inchangé.</p>
+      <p class="mention">Le total remplace la valeur du mois, il ne s'y ajoute pas. La correction d'un mois déjà déclaré est soumise au gestionnaire&nbsp;: l'ancienne valeur reste dans le dossier en attendant sa décision.</p>
+      <div id="mode"></div>
+      <div id="absences"></div>
+      <div id="g-infos" class="fr-input-group">
+        <label class="fr-label" for="infos">Informations complémentaires (facultatif)
+          <span id="a-infos" class="fr-hint-text">Mesures prises depuis le signalement précédent, échanges avec la famille. 3000 caractères au maximum.</span>
+        </label>
+        <textarea id="infos" class="fr-input" rows="5" maxlength="3000" aria-describedby="a-infos"></textarea>
+      </div>
+      <h2 class="fr-h5">Confirmation</h2>
+      <div id="g-confirme" class="fr-checkbox-group">
+        <input id="confirme" type="checkbox" aria-describedby="m-confirme">
+        <label id="confirme-texte" class="fr-label" for="confirme"></label>
+        <div id="m-confirme" class="fr-messages-group" aria-live="polite"></div>
+      </div>
+      <div id="g-signataire" class="fr-input-group">
+        <label class="fr-label" for="signataire">Nom et prénom du signataire</label>
+        <input id="signataire" class="fr-input" type="text" maxlength="100" autocomplete="name" required aria-describedby="m-signataire">
+        <div id="m-signataire" class="fr-messages-group" aria-live="polite"></div>
+      </div>
+      <p id="date"></p>
+      <div class="piege" aria-hidden="true"><label for="site">Ne pas remplir</label><input id="site" type="text" tabindex="-1" autocomplete="off"></div>
+      <div class="actions navigation"><button id="envoyer" class="fr-btn" type="submit">Envoyer le signalement</button></div>
+      <p id="etat" class="etat" role="status"></p>
+    </form>
+  </main>
+</body>
+</html>

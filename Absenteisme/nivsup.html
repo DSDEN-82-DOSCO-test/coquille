@@ -5,19 +5,44 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
-  <title>Relancer un signalement d'absentéisme</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src https://n8n.incubateur.education.gouv.fr; base-uri 'none'; form-action 'none'">
+  <title>Signaler la persistance d'un absentéisme</title>
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../vendor/dsfr/dsfr.min.css?v=1.15.4">
   <link rel="stylesheet" href="../commun.css?v=3">
+  <link rel="stylesheet" href="signalement.css?v=5">
+  <script src="config.js?v=5" defer></script>
+  <script src="nivsup.js?v=1" defer></script>
 </head>
 <body>
   <main class="page">
-    <h1 class="fr-h3">Relancer un signalement d'absentéisme</h1>
-    <div class="fr-alert fr-alert--info">
-      <h2 class="fr-alert__title">Formulaire bientôt disponible</h2>
-      <p>En attendant, répondez à l'e-mail de récépissé reçu lors du premier signalement, en rappelant le numéro de dossier.</p>
+    <h1 class="fr-h3">Signaler la persistance d'un absentéisme</h1>
+    <noscript><p class="erreur">Cette page a besoin de JavaScript. Activez-le dans votre navigateur, puis rechargez la page.</p></noscript>
+
+    <div id="succes" class="fr-alert fr-alert--success" tabindex="-1" hidden>
+      <h2 class="fr-alert__title">Demande enregistrée</h2>
+      <p>Vous allez recevoir un e-mail contenant un lien de confirmation valable 24&nbsp;h sur la boîte de votre établissement.</p>
     </div>
+
+    <form id="formulaire" novalidate>
+      <p>Merci de saisir le numéro du dossier absentéisme de l'élève concerné. Après envoi, un lien à usage unique vous sera envoyé sur la boîte e-mail de votre établissement.</p>
+      <div id="g-numdos" class="fr-input-group">
+        <label class="fr-label" for="numdos">Numéro de dossier
+          <span id="a-numdos" class="fr-hint-text">5 caractères, lettres et chiffres</span>
+        </label>
+        <input id="numdos" class="fr-input numdos" type="text" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" required aria-describedby="a-numdos m-numdos">
+        <div id="m-numdos" class="fr-messages-group" aria-live="polite"></div>
+      </div>
+      <details class="ancien">
+        <summary>Où le trouver ?</summary>
+        <p>Le numéro figure en haut à droite du dossier PDF et il est rappelé dans les e-mails reçus par votre établissement.</p>
+      </details>
+      <div class="piege" aria-hidden="true"><label for="site">Ne pas remplir</label><input id="site" type="text" tabindex="-1" autocomplete="off"></div>
+      <div class="actions suite"><button id="envoyer" class="fr-btn" type="submit">Recevoir le lien</button></div>
+      <p id="etat" class="etat" role="status"></p>
+    </form>
+
+    <p class="mention">Si vous n'avez temporairement pas accès à cette boîte, merci de contacter le/la gestionnaire absentéisme à la DSDEN, dont les coordonnées figurent dans la signature de l'e-mail reçu lors du signalement de niveau 1 et dans l'en-tête du dossier PDF.</p>
   </main>
 </body>
 </html>
