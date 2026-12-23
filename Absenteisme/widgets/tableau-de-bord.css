@@ -1,0 +1,9 @@
+/* Widget Tableau de bord : complément de commun.css */
+.blocs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 0 1.5rem; }
+.blocs .mention { margin: 0; }
+.compteurs { display: grid; gap: .5rem; margin: .75rem 0 0; padding: 0; list-style: none; }
+.compteurs > li { display: grid; grid-template-columns: 2.25rem 1fr; align-items: center; gap: 0 .75rem; padding: .5rem 1rem; border: 1px solid var(--border-default-grey); }
+.compteurs > li.attente { border-left: 4px solid var(--border-plain-blue-france); }
+.nombre { font-size: 1.75rem; font-weight: 700; line-height: 1.2; text-align: right; }
+.attente .nombre { color: var(--text-title-blue-france); }
+.compteurs .mention { display: block; }

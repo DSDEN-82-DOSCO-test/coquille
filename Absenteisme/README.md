@@ -14,7 +14,7 @@ Pages web externes de l'outil de gestion de l'absentéisme et de l'obligation sc
 - `n8n/import-pdf.json` : lecture des PDF déposés et création des dossiers (lot 0).
 - `n8n/fratries.json` : réunit ou écarte une fratrie, sur décision du gestionnaire.
 - `n8n/dossier-recepisse.json` : dossier PDF, courrier d'avertissement et e-mails (récépissé, alerte, refus, notifications).
-- `widgets/` : widgets Grist des gestionnaires, « Fratries » et « Signalements à traiter ».
+- `widgets/` : widgets Grist des gestionnaires, « Fratries », « Signalements à traiter » et « Tableau de bord ».
 
 ## Tables
 
@@ -106,7 +106,7 @@ Une fratrie réunie est une ligne de `Fratries`, avec un numéro propre (`F-…`
 - Sans proposition, par exemple si les adresses diffèrent, choisir les dossiers dans `Fratrie_ajout`, puis « Réunir ». Sans responsable légal commun, `Fratrie_bilan` le signale.
 - `Fratrie_a_traiter` : une seule ligne par famille et par degré, pour les filtres.
 
-Page « Fratries » : une vue « Personnalisée » sur la table `Dossiers`, avec l'adresse de `widgets/fratries.html` et l'accès complet au document. Elle montre les propositions à traiter, les fratries réunies, et permet d'ajouter ou de retirer un enfant. Dans le tableau de bord, la même adresse suivie de `?vue=propositions` n'affiche que les propositions.
+Page « Fratries » : une vue « Personnalisée » sur la table `Dossiers`, avec l'adresse de `widgets/fratries.html` et l'accès complet au document. Elle montre les propositions à traiter, les fratries réunies, et permet d'ajouter ou de retirer un enfant. La même adresse suivie de `?vue=propositions` n'affiche que les propositions.
 
 - Le widget agit avec les droits de la personne connectée : les règles d'accès s'appliquent. Il n'écrit que `Fratrie_ajout`, `Fratrie_decision` et `Fratrie_bilan`, puis attend le résultat de n8n. Aucune donnée ne sort de Grist (`connect-src 'none'`).
 - Il lit `Dossiers.Fiche`, `Fratrie_fiches`, `Fratrie_communs` et `Fratries.Fiches`. Les enfants de l'autre degré sont visibles dans les propositions et les fratries, mais ni recherchés, ni retirés.
@@ -128,6 +128,14 @@ Après chaque signalement en ligne, ou avec « Renvoyer le dossier », n8n fabri
 - Renvoyer un dossier : choisir « Renvoyer le dossier » dans `Signalements.Action`. Le PDF est refait avec les données à jour.
 - En TEST (`ENV` dans « Préparer le dossier »), seuls les établissements fictifs listés reçoivent un e-mail. Pour un autre établissement, le PDF est créé mais rien n'est envoyé. En PROD, mettre `ENV` à `PROD`.
 - Les coordonnées d'une personne en charge ne figurent jamais dans le dossier PDF.
+
+## Tableau de bord
+
+Page « Tableau de bord » : une vue « Personnalisée » sur la table `Signalements`, avec l'adresse de `widgets/tableau-de-bord.html` et l'accès complet au document (nécessaire pour lire plusieurs tables ; le widget n'écrit rien).
+
+- Il compte seulement : signalements à traiter, courriers à envoyer, e-mails à relancer, propositions de fratrie. Le traitement se fait sur la page indiquée. Aucun nom d'élève n'est affiché.
+- Les règles de comptage sont celles des widgets `signalements.js` et `fratries.js` : les modifier ensemble. Les règles d'accès limitent les compteurs au degré de la personne connectée.
+- Dernière sauvegarde réussie : lue dans `Journal_sauvegardes`, signalée au-delà de 8 jours.
 
 ## Traitement du niveau 1
 
