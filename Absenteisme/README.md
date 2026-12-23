@@ -53,8 +53,8 @@ Pages web externes de l'outil de gestion de l'absentéisme et de l'obligation sc
 L'école dépose la fiche PDF remplie à l'écran sur `depot-fiche.html`, sans identifiant. La page contrôle le fichier et affiche un récapitulatif avant l'envoi. n8n recontrôle le fichier, l'enregistre dans `Depots_PDF`, puis lit la fiche et crée le dossier, son signalement de niveau 1, les absences et les responsables légaux. Le résultat est écrit dans `Depots_PDF`.
 
 1. Comptes de service Grist : un compte Lecteur et un compte Éditeur, réservés à ce document. Le document leur est partagé, et chacun a sa ligne dans `Gestionnaires` (degré `Tous`, actif).
-2. n8n : importer `n8n/reception-pdf.json` et `n8n/import-pdf.json`. Renseigner l'identifiant du document dans « Contrôler le fichier » et « Extraire ids », et un UUID différent comme chemin de chaque webhook. Créer deux identifiants « Header Auth » (`Authorization` : `Bearer <clé>`), limités au domaine de Grist : lecture pour les nœuds « Lire » et « Télécharger », écriture pour les nœuds « Créer », « Enregistrer » et « Marquer ».
-3. Grist : dans les réglages du document, créer un webhook sur `Depots_PDF`, à l'ajout et à la mise à jour, avec `Resultat` dans « Filtrer les changements dans ces colonnes » et « Colonne de déclenchement » vide, vers l'adresse de production du webhook de `import-pdf.json`.
+2. n8n : importer `n8n/reception-pdf.json` et `n8n/import-pdf.json`. Renseigner l'identifiant du document dans « Contrôler le fichier » et « Extraire ids », et un UUID différent comme chemin de chaque webhook. Créer deux identifiants « Header Auth » (`Authorization` : `Bearer <clé>`), limités au domaine de Grist : lecture pour les nœuds « Lire » et « Télécharger », écriture pour les nœuds « Créer », « Enregistrer », « Marquer », « Réunir » et « Supprimer ».
+3. Grist : dans les réglages du document, créer un webhook sur `Depots_PDF`, à l'ajout et à la mise à jour, avec `Resultat` et `Fratrie_decision` dans « Filtrer les changements dans ces colonnes » et « Colonne de déclenchement » vide, vers l'adresse de production du webhook de `import-pdf.json`.
 4. Page : mettre l'adresse de production du webhook de `reception-pdf.json` dans `config.js`, et l'origine de la page dans « Allowed Origins » de ce webhook.
 
 - La page n'envoie qu'un fichier à la fois, sous un nom neutre. n8n accepte 60 dépôts par heure au plus, et ne renvoie aucune information sur les dossiers existants.
@@ -62,6 +62,7 @@ L'école dépose la fiche PDF remplie à l'écran sur `depot-fiche.html`, sans i
 - « Doublon probable » : fichier déjà importé, ou élève ayant déjà un dossier dans l'année. Rien n'est créé.
 - INE : repris s'il est pré-rempli par l'école et au bon format, sinon complété par le gestionnaire.
 - `Remarques` : ce que le gestionnaire doit compléter ou vérifier dans le dossier créé.
+- Fratrie : si un responsable légal a déjà un dossier dans l'année à la même adresse, `Fratrie_proposee` cite ce dossier. « Validée » réunit les responsables communs en une seule ligne de `Personnes`, rattachée à chaque dossier ; un téléphone ou un e-mail différent est noté dans `Remarques`, sans être repris. « Rejetée » ne change rien.
 - Relancer une ligne : remettre `Resultat` à « À traiter ».
 - Seul le niveau 1 est importé.
 - n8n n'enregistre aucune exécution de ces workflows, qui contiendrait des données d'élèves.

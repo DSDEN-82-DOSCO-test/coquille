@@ -553,6 +553,240 @@
         "options": {}
       },
       "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Fratrie validée ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        480
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.records?.[0]?.fields?.Resultat === 'Importé' && $json.records[0].fields.Fratrie_decision === 'Validée' && $json.records[0].fields.Dossier > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      },
+      "id": null
+    },
+    {
+      "name": "Lire dossiers de la fratrie",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        480
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Extraire ids').first().json.doc }}/tables/Dossiers/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Lecture"
+        }
+      },
+      "id": null
+    },
+    {
+      "name": "Lire personnes de la fratrie",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        480
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Extraire ids').first().json.doc }}/tables/Personnes/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Lecture"
+        }
+      },
+      "id": null
+    },
+    {
+      "name": "Préparer la fratrie",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        480
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Fratrie validée : les responsables légaux du même foyer deviennent une seule ligne, rattachée à chaque dossier\nconst espaces = (v) => String(v ?? '').replace(/[’‘`´]/g, \"'\").replace(/\\s+/g, ' ').trim();\nconst cle = (v) => espaces(v).replace(/œ/gi, 'OE').replace(/æ/gi, 'AE').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toUpperCase().replace(/[^A-Z]/g, '');\nconst foyer = (p) => (cle(p.Nom) && cle(p.Adresse) && p.Code_postal ? [cle(espaces(p.Nom) + espaces(p.Prenom)), String(p.Adresse).replace(/\\D/g, ''), cle(p.Adresse), p.Code_postal].join('|') : '');\nconst liste = (v) => (Array.isArray(v) ? v.slice(1) : []);\nconst COMPLETES = { Titre: 'titre', Lien_parente: 'lien de parenté', Telephone: 'téléphone', Email: 'e-mail' };\n\nfunction preparerFratrie(depot, dossiers, personnes) {\n  const f = depot.fields, parId = new Map(dossiers.map((d) => [d.id, d.fields])), nouveau = parId.get(f.Dossier);\n  const fin = (remarque, maj = [], supprimer = []) => {\n    const avant = String(f.Remarques || '').split(' ; ').filter((x) => x && !x.startsWith('fratrie : '));\n    const noter = (t) => [...avant, 'fratrie : ' + t].join(' ; ').slice(0, 1000);\n    return { depotId: depot.id, appliquer: maj.length > 0, maj, supprimer, remarques: noter(remarque), echec: noter('non appliquée, choisir de nouveau « Validée »') };\n  };\n  if (!nouveau) return fin('dossier introuvable');\n  // Seuls les dossiers de la même année et du même degré peuvent être réunis\n  const proches = liste(f.Fratrie_proposee).filter((n) => { const d = parId.get(n); return n !== f.Dossier && d && d.Annee === nouveau.Annee && d.Degre === nouveau.Degre; });\n  if (!proches.length) return fin('aucun dossier à réunir');\n\n  const groupe = new Set([f.Dossier, ...proches]);\n  const legaux = personnes.filter((p) => p.fields.Categorie === 'Responsable légal' && liste(p.fields.Dossiers).some((d) => groupe.has(d))).sort((a, b) => a.id - b.id);\n  const miens = new Set(legaux.filter((p) => liste(p.fields.Dossiers).includes(f.Dossier)).map((p) => foyer(p.fields)).filter(Boolean));\n  const maj = [], supprimer = [], ecarts = new Set(), reunis = new Set();\n  for (const k of miens) {\n    const memes = legaux.filter((p) => foyer(p.fields) === k);\n    memes.forEach((p) => liste(p.fields.Dossiers).forEach((d) => { if (d !== f.Dossier && groupe.has(d)) reunis.add(d); }));\n    if (memes.length < 2) continue;\n    // La ligne la plus ancienne est conservée et complétée, jamais remplacée\n    const [garde, ...autres] = memes, champs = {};\n    for (const [c, nom] of Object.entries(COMPLETES)) {\n      champs[c] = garde.fields[c] || '';\n      for (const p of autres) {\n        const v = p.fields[c] || '';\n        if (!champs[c]) champs[c] = v;\n        else if (v && cle(v) + v.replace(/\\D/g, '') !== cle(champs[c]) + champs[c].replace(/\\D/g, '')) ecarts.add(`${nom} différent, non repris (${v})`);\n      }\n    }\n    champs.Dossiers = ['L', ...new Set(memes.flatMap((p) => liste(p.fields.Dossiers)))];\n    maj.push({ id: garde.id, fields: champs });\n    supprimer.push(...autres.map((p) => p.id));\n  }\n  if (!reunis.size) return fin('aucun responsable légal commun (même nom, prénom et adresse attendus)');\n  const nums = [...reunis].map((n) => parId.get(n).NumDos).join(', ');\n  return fin(['responsables légaux communs avec ' + nums, ...ecarts].join(', '), maj, supprimer);\n}\n\nconst lire = (n) => $(n).first().json.records || [];\nreturn [{ json: preparerFratrie(lire('Lire dépôt')[0], lire('Lire dossiers de la fratrie'), lire('Lire personnes de la fratrie')) }];\n"
+      },
+      "id": null
+    },
+    {
+      "name": "Personnes à réunir ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1980,
+        480
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.appliquer }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      },
+      "id": null
+    },
+    {
+      "name": "Réunir les personnes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        480
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $('Extraire ids').first().json.doc }}/tables/Personnes/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ records: $json.maj }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Écriture"
+        }
+      },
+      "id": null,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "name": "Supprimer les personnes en double",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2420,
+        480
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Extraire ids').first().json.doc }}/tables/Personnes/data/delete",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Préparer la fratrie').first().json.supprimer) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Écriture"
+        }
+      },
+      "id": null,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "name": "Marquer la fratrie",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2640,
+        480
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $('Extraire ids').first().json.doc }}/tables/Depots_PDF/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ records: [{ id: $('Préparer la fratrie').first().json.depotId, fields: { Remarques: $('Préparer la fratrie').first().json.remarques } }] }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Écriture"
+        }
+      },
+      "id": null
+    },
+    {
+      "name": "Marquer la fratrie en échec",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2640,
+        680
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $('Extraire ids').first().json.doc }}/tables/Depots_PDF/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ records: [{ id: $('Préparer la fratrie').first().json.depotId, fields: { Fratrie_decision: 'À examiner', Remarques: $('Préparer la fratrie').first().json.echec } }] }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Écriture"
+        }
+      },
+      "id": null
     }
   ],
   "connections": {
@@ -612,7 +846,7 @@
         ],
         [
           {
-            "node": "Un dépôt à la fois",
+            "node": "Fratrie validée ?",
             "type": "main",
             "index": 0
           }
@@ -861,6 +1095,133 @@
       ]
     },
     "Envoyer le récépissé": {
+      "main": [
+        [
+          {
+            "node": "Un dépôt à la fois",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fratrie validée ?": {
+      "main": [
+        [
+          {
+            "node": "Lire dossiers de la fratrie",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Un dépôt à la fois",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire dossiers de la fratrie": {
+      "main": [
+        [
+          {
+            "node": "Lire personnes de la fratrie",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire personnes de la fratrie": {
+      "main": [
+        [
+          {
+            "node": "Préparer la fratrie",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Préparer la fratrie": {
+      "main": [
+        [
+          {
+            "node": "Personnes à réunir ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Personnes à réunir ?": {
+      "main": [
+        [
+          {
+            "node": "Réunir les personnes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Marquer la fratrie",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Réunir les personnes": {
+      "main": [
+        [
+          {
+            "node": "Supprimer les personnes en double",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Marquer la fratrie en échec",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supprimer les personnes en double": {
+      "main": [
+        [
+          {
+            "node": "Marquer la fratrie",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Marquer la fratrie en échec",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marquer la fratrie": {
+      "main": [
+        [
+          {
+            "node": "Un dépôt à la fois",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marquer la fratrie en échec": {
       "main": [
         [
           {
