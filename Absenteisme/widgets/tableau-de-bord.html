@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://grist.numerique.gouv.fr; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Tableau de bord</title>
+  <link rel="stylesheet" href="../../vendor/dsfr/dsfr.min.css?v=1.15.4">
+  <link rel="stylesheet" href="../../commun.css?v=4">
+  <link rel="stylesheet" href="tableau-de-bord.css?v=1">
+  <script src="https://grist.numerique.gouv.fr/grist-plugin-api.js"></script>
+  <script src="tableau-de-bord.js?v=1" defer></script>
+</head>
+<body>
+  <main class="page page--large">
+    <h1 class="fr-h4">Tableau de bord</h1>
+    <p id="etat" class="etat" role="status" tabindex="-1">Chargement…</p>
+    <div id="contenu" hidden>
+      <div id="blocs" class="blocs"></div>
+      <p id="sauvegarde" class="mention"></p>
+    </div>
+  </main>
+</body>
+</html>
