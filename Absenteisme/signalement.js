@@ -358,7 +358,7 @@ async function suivre(ev) {
     if (!r.ok || (await r.json()).ok !== true) throw new Error(String(r.status));
     modifie = false;
     const n = S.eleves.length;
-    $('succes-texte').textContent = `La boîte e-mail de l'établissement va recevoir ${n > 1 ? 'un récépissé par élève, avec son numéro' : 'un récépissé avec le numéro'} de dossier et le dossier PDF à archiver.`;
+    $('succes-texte').textContent = `Vous allez recevoir sur la boîte e-mail de votre établissement un récépissé ${n > 1 ? 'par élève, ' : ''}portant le numéro du dossier ainsi qu'une copie du dossier en PDF à archiver.`;
     $('formulaire').hidden = true;
     $('succes').hidden = false;
     $('succes').focus();
