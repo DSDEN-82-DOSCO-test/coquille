@@ -9,7 +9,7 @@ Pages web externes de l'outil de gestion de l'absentéisme et de l'obligation sc
 - `grist/structure-depot-pdf.json` : module facultatif (lot 0), table `Depots_PDF` pour l'import d'anciens PDF par le gestionnaire.
 - `signalement.html` : signalement en ligne de niveau 1. `lecture-pdf.js` y lit l'ancienne fiche PDF, dans le navigateur.
 - `depot-fiche.html` : adresse de dépôt de la fiche PDF, qui ouvre `signalement.html?fiche`.
-- `nivsup.html` : page de relance (niveaux 2 et 3), indiquée dans le récépissé. Page d'attente jusqu'au lot 2.
+- `nivsup.html` : page de relance (niveaux 2 et 3), indiquée à l'établissement seulement après l'envoi de l'avertissement ou de la convocation. Page d'attente jusqu'au lot 2.
 - `config.js` : adresses des webhooks n8n, seul fichier différent entre TEST et PROD.
 - `n8n/import-pdf.json` : lecture des PDF déposés et création des dossiers (lot 0).
 - `n8n/fratries.json` : réunit ou écarte une fratrie, sur décision du gestionnaire.
@@ -111,7 +111,7 @@ Après chaque signalement en ligne, ou avec « Renvoyer le dossier », n8n fabri
 3. Grist : créer un webhook sur `Signalements`, à la mise à jour, avec `Action` dans « Filtrer les changements dans ces colonnes », vers l'adresse de production du webhook.
 
 - Le PDF reprend la présentation de la fiche de signalement d'origine ; ses cadres grandissent avec le texte. Mise en page : `dossierPdf` dans « Préparer le dossier ». Logo et polices Marianne : `pdf/charte.json`, lu en ligne par « Lire la charte » (adresse à adapter en PROD). S'il est indisponible, rien n'est envoyé et `Action_bilan` l'indique.
-- Objet et texte de l'e-mail : nœud « Rédiger l'e-mail ». L'adresse de relance est `nivsup.html?numdos=…`, dans le même dossier que `Parametres.Url_formulaire`.
+- Objet et texte de l'e-mail : nœud « Rédiger l'e-mail ». Il n'invite pas à relancer : l'établissement ne doit pas le faire avant l'avertissement (niveau 1) ou la convocation (niveau 2). Dans le PDF, l'adresse de relance `nivsup.html` n'apparaît qu'une fois `Date_envoi` saisie pour le dernier niveau ; elle figurera, avec `?numdos=…`, dans les e-mails annonçant ces étapes.
 - Signature de l'e-mail : `Prenom`, `Nom`, `Fonction` et `Service` du gestionnaire qui suit le dossier, `Parametres.Adresse`, son `Telephone`, `Parametres.Site_web`, puis le logo de `pdf/charte.json` en 450 px de large.
 - Renvoyer un dossier : choisir « Renvoyer le dossier » dans `Signalements.Action`. Le PDF est refait avec les données à jour.
 - En TEST (`ENV` dans « Préparer le dossier »), seuls les établissements fictifs listés reçoivent un e-mail. Pour un autre établissement, le PDF est créé mais rien n'est envoyé. En PROD, mettre `ENV` à `PROD`.
