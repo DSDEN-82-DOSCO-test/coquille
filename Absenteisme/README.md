@@ -136,7 +136,7 @@ Page « Signalements à traiter » : une vue « Personnalisée » sur la table `
 1. Nouveau signalement : un e-mail d'alerte, sans nom d'élève, part aux gestionnaires actifs du degré.
 2. Une mention signale l'élève qui atteint 16 ans pendant l'année scolaire. Contrôler : INE, « INE vérifié », lieu de vie. L'acceptation reste impossible tant que `Dossiers.Blocages` n'est pas vide.
 3. Refuser : motif type ou texte libre, envoyé à l'établissement. Rien n'est envoyé aux responsables légaux.
-4. Accepter : le courrier est rattaché à `Signalements.Courrier`, une page par responsable légal ayant une adresse postale en France. Il exige `Parametres.Signataire_nom` et `Signataire_fonction` (`Delegation_signature` facultative).
+4. Accepter : le courrier est rattaché à `Signalements.Courrier`, une page par adresse postale en France (les responsables légaux d'un même domicile partagent leur page). Un élève = un courrier, même dans une fratrie. Il exige `Parametres.Signataire_nom` et `Signataire_fonction` (`Delegation_signature` facultative).
 5. Saisir la date d'envoi du courrier signé : l'établissement reçoit le dossier à jour et le lien de relance ; chaque responsable légal ayant un e-mail reçoit le sien, sans pièce jointe. `Date_relance` se calcule seule.
 
 - Un e-mail non parti apparaît dans « E-mails à relancer » ; seuls les envois manquants repartent.
@@ -145,7 +145,7 @@ Page « Signalements à traiter » : une vue « Personnalisée » sur la table `
 
 | Code | Usage |
 |---|---|
-| AVERTISSEMENT | Courrier, une ligne par degré |
+| AVERTISSEMENT | Courrier, une ligne par degré ; `Objet` n'y est pas imprimé |
 | AVERTISSEMENT_16 | Courrier pour un élève hors instruction obligatoire, sans sanction pénale |
 | MAIL_AVERTISSEMENT_RL | Responsable légal ayant reçu le courrier |
 | MAIL_AVERTISSEMENT_RL_16 | Responsable légal d'un élève hors instruction obligatoire |
@@ -153,8 +153,9 @@ Page « Signalements à traiter » : une vue « Personnalisée » sur la table `
 | MAIL_AVERTISSEMENT_ETAB, MAIL_REFUS | Établissement |
 | MAIL_ALERTE | Gestionnaire |
 
-- Champs : `{eleve}`, `{ne}` (né ou née), `{naissance}`, `{classe}`, `{etablissement}`, `{numdos}`, `{niveau}`, `{demi_journees}`, `{date_signalement}`, `{date_decision}`, `{date_envoi}`, `{date_relance}`, `{motif}`, `{lien_relance}`, et `{civilite}` pour les responsables légaux. Aucun champ ne donne accès aux personnes en charge.
-- Mise en forme : ligne vide entre les paragraphes, `- ` pour une liste ; dans les e-mails seulement, `## ` pour un titre, `**gras**` et `[texte]({lien_relance})`.
+- Champs : `{eleve}`, `{ne}` (né ou née), `{naissance}`, `{classe}`, `{etablissement}`, `{lieu_scolaire}` (« l'école X de Y »), `{numdos}`, `{niveau}`, `{demi_journees}`, `{date_signalement}`, `{date_decision}`, `{date_envoi}`, `{date_relance}`, `{motif}`, `{lien_relance}`, et `{civilite}` pour les responsables légaux. Aucun champ ne donne accès aux personnes en charge.
+- Mise en forme : ligne vide entre les paragraphes, `- ` pour une liste, `**gras**` ; dans les e-mails seulement, `## ` pour un titre et `[texte]({lien_relance})`.
+- Mise en page du courrier : `courrierPdf` dans « Préparer le dossier ». `POSITION_ADRESSE` place l'adresse du destinataire en bas à gauche (`bas`) ou dans la fenêtre de l'enveloppe (`fenetre`). Police Liberation Sans (mêmes dimensions qu'Arial, licence OFL) dans `pdf/charte.json`, clé `courrier`.
 
 ## Règles d'accès
 
