@@ -44,7 +44,7 @@ Pages web externes de l'outil de gestion de l'absentéisme et de l'obligation sc
 1. Créer un document Grist vide, puis ouvrir la console d'API (menu du compte > « Console API »).
 2. `POST /docs/{docId}/tables` : coller `grist/structure.json`, puis, pour le dépôt de PDF, `grist/structure-depot-pdf.json` dans un second appel.
 3. `POST /docs/{docId}/tables/{tableId}/records` : coller chaque bloc de `grist/donnees-initiales.json` dans sa table.
-4. Régler « Afficher la colonne » des références : `NumDos` pour `Signalements.Dossier`, `Absences.Dossier`, `Personnes.Dossiers`, `Dossiers.Fratrie`, `Dossiers.Fratrie_proposee`, `Dossiers.Fratrie_ajout`, `Dossiers.Fratrie_ecartee` et `Depots_PDF.Dossier` ; `Libelle` pour `Absences.Signalement`.
+4. Régler « Afficher la colonne » des références : `NumDos` pour `Signalements.Dossier`, `Absences.Dossier`, `Personnes.Dossiers` et `Depots_PDF.Dossier` ; `Libelle` (nom, prénom, classe, numéro) pour `Dossiers.Fratrie`, `Dossiers.Fratrie_proposee`, `Dossiers.Fratrie_ajout` et `Dossiers.Fratrie_ecartee`, et pour `Absences.Signalement`.
 5. Compléter `Parametres` et `Missions`, avec des adresses fonctionnelles uniquement.
 6. Annuaire : dans le document central, créer un preset nommé exactement `etablissements` (1D, 2D, public, privé, ouverts et fermés, téléphone et e-mail, contacts supplémentaires), puis un accès au widget pour ce document. Le widget remplit la table `Annuaire_etablissements` déjà créée.
 7. Règles d'accès : voir ci-dessous, avant tout partage du document.
@@ -93,7 +93,7 @@ L'établissement remplit `signalement.html` en cinq étapes, sans identifiant : 
 
 ## Fratries
 
-`Dossiers.Fratrie_proposee` cite les dossiers de la même année ayant un responsable légal de même nom à la même adresse, quels que soient le degré, l'établissement et l'origine du dossier : la famille peut être convoquée une seule fois pour tous ses enfants. Un gestionnaire voit le numéro d'un dossier de l'autre degré, mais ne peut pas l'ouvrir. Les personnes en charge ne sont jamais prises en compte. Rien n'est réuni sans décision du gestionnaire et rien n'est montré aux établissements.
+`Dossiers.Fratrie_proposee` cite les dossiers de la même année ayant un responsable légal de même nom à la même adresse, quels que soient le degré, l'établissement et l'origine du dossier : la famille peut être convoquée une seule fois pour tous ses enfants. Un gestionnaire voit le nom, le prénom, la classe et le numéro d'un dossier de l'autre degré, mais ne peut pas l'ouvrir. Les personnes en charge ne sont jamais prises en compte. Rien n'est réuni sans décision du gestionnaire et rien n'est montré aux établissements.
 
 - `Fratrie_decision` « Réunir » : les responsables communs deviennent une seule ligne de `Personnes`, rattachée à chaque dossier. Un téléphone ou un e-mail différent est noté dans `Fratrie_bilan`, sans être repris.
 - « Écarter » : la proposition ne revient plus (`Fratrie_ecartee`).
