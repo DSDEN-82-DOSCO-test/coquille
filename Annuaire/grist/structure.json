@@ -115,6 +115,73 @@
    ]
   },
   {
+   "id": "Dispositifs_etab",
+   "columns": [
+    {
+     "id": "UAI",
+     "fields": {
+      "type": "Ref:Annuaire",
+      "label": "UAI"
+     }
+    },
+    {
+     "id": "Dispositif",
+     "fields": {
+      "type": "Ref:Dispositifs",
+      "label": "Dispositif"
+     }
+    },
+    {
+     "id": "Date_debut",
+     "fields": {
+      "type": "Date",
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}",
+      "label": "Date_debut"
+     }
+    },
+    {
+     "id": "Date_fin",
+     "fields": {
+      "type": "Date",
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}",
+      "label": "Date_fin"
+     }
+    },
+    {
+     "id": "MCS_origine",
+     "fields": {
+      "type": "Text",
+      "label": "MCS_origine"
+     }
+    },
+    {
+     "id": "Remarque",
+     "fields": {
+      "type": "Text",
+      "label": "Remarque"
+     }
+    },
+    {
+     "id": "Valide",
+     "fields": {
+      "type": "Bool",
+      "label": "Valide",
+      "isFormula": true,
+      "formula": "dates_ok = not ($Date_debut and $Date_fin and $Date_fin < $Date_debut)\n# Deux périodes d'un même dispositif ne se chevauchent pas pour un même établissement\ndef chevauche(r):\n  return (not r.Date_fin or not $Date_debut or r.Date_fin >= $Date_debut) and (not $Date_fin or not r.Date_debut or $Date_fin >= r.Date_debut)\nseul = not any(chevauche(r) for r in Dispositifs_etab.lookupRecords(UAI=$UAI, Dispositif=$Dispositif) if r.id != $id)\nreturn bool($UAI and $UAI.UAI_valide and $Dispositif and dates_ok and seul)"
+     }
+    },
+    {
+     "id": "Active_obs",
+     "fields": {
+      "type": "Bool",
+      "label": "Active_obs",
+      "isFormula": true,
+      "formula": "d = Parametres.lookupOne().Date_observation or TODAY()\nreturn bool($Valide and $Dispositif.Actif and (not $Date_debut or $Date_debut <= d) and (not $Date_fin or $Date_fin >= d))"
+     }
+    }
+   ]
+  },
+  {
    "id": "Sigles",
    "columns": [
     {
@@ -240,6 +307,15 @@
      "id": "Dispositifs",
      "fields": {
       "type": "RefList:Dispositifs"
+     }
+    },
+    {
+     "id": "Dispositifs_obs",
+     "fields": {
+      "type": "RefList:Dispositifs",
+      "label": "Dispositifs_obs",
+      "isFormula": true,
+      "formula": "# Dispositifs saisis sans date, puis dispositifs datés en vigueur à la date d'observation\nres = list($Dispositifs or [])\nfor x in Dispositifs_etab.lookupRecords(UAI=$id):\n  if x.Active_obs and x.Dispositif not in res:\n    res.append(x.Dispositif)\nreturn res"
      }
     },
     {
