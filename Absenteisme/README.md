@@ -6,11 +6,11 @@ Pages web externes de l'outil de gestion de l'absentéisme et de l'obligation sc
 
 - `grist/structure.json` : création de toutes les tables du document en un appel.
 - `grist/donnees-initiales.json` : lignes de `Parametres`, `Missions` et `Listes_valeurs`. Aucune donnée nominative.
-- `grist/structure-depot-pdf.json` : module facultatif (lot 0), table `Depots_PDF` du dépôt de l'ancien PDF par les écoles.
-- `depot-fiche.html` : page de dépôt de la fiche PDF par les écoles. `lecture-pdf.js` lit la fiche dans le navigateur.
+- `grist/structure-depot-pdf.json` : module facultatif (lot 0), table `Depots_PDF` pour l'import d'anciens PDF par le gestionnaire.
+- `signalement.html` : signalement en ligne de niveau 1. `lecture-pdf.js` y lit l'ancienne fiche PDF, dans le navigateur.
+- `depot-fiche.html` : adresse de dépôt de la fiche PDF, qui ouvre `signalement.html?fiche`.
 - `nivsup.html` : page de relance (niveaux 2 et 3), indiquée dans le récépissé. Page d'attente jusqu'au lot 2.
 - `config.js` : adresses des webhooks n8n, seul fichier différent entre TEST et PROD.
-- `n8n/reception-pdf.json` : réception du fichier envoyé par la page.
 - `n8n/import-pdf.json` : lecture des PDF déposés et création des dossiers (lot 0).
 - `n8n/dossier-recepisse.json` : dossier PDF de l'élève et récépissé envoyé à l'établissement.
 
@@ -50,14 +50,14 @@ Pages web externes de l'outil de gestion de l'absentéisme et de l'obligation sc
 
 ## Dépôt des PDF (lot 0, 1er degré)
 
-L'école dépose la fiche PDF remplie à l'écran sur `depot-fiche.html`, sans identifiant. La page contrôle le fichier et affiche un récapitulatif avant l'envoi. n8n recontrôle le fichier, l'enregistre dans `Depots_PDF`, puis lit la fiche et crée le dossier, son signalement de niveau 1, les absences et les responsables légaux. Le résultat est écrit dans `Depots_PDF`.
+L'école passe par `depot-fiche.html` : sa fiche pré-remplit le signalement en ligne, où elle complète ce que la fiche ne demandait pas (titre, lien de parenté, lieu de vie, personne en charge). Le PDF n'est pas envoyé.
+
+Le gestionnaire peut aussi ajouter une fiche reçue autrement dans `Depots_PDF`. n8n la lit et crée le dossier, son signalement de niveau 1, les absences et les responsables légaux ; il reste alors à compléter ces informations. Le résultat est écrit dans `Depots_PDF`.
 
 1. Comptes de service Grist : un compte Lecteur et un compte Éditeur, réservés à ce document. Le document leur est partagé, et chacun a sa ligne dans `Gestionnaires` (degré `Tous`, actif).
-2. n8n : importer `n8n/reception-pdf.json` et `n8n/import-pdf.json`. Renseigner l'identifiant du document dans « Contrôler le fichier » et « Extraire ids », et un UUID différent comme chemin de chaque webhook. Créer deux identifiants « Header Auth » (`Authorization` : `Bearer <clé>`), limités au domaine de Grist : lecture pour les nœuds « Lire » et « Télécharger », écriture pour les nœuds « Créer », « Enregistrer », « Marquer », « Réunir » et « Supprimer ».
+2. n8n : importer `n8n/import-pdf.json`. Renseigner l'identifiant du document dans « Extraire ids » et un UUID comme chemin du webhook. Créer deux identifiants « Header Auth » (`Authorization` : `Bearer <clé>`), limités au domaine de Grist : lecture pour les nœuds « Lire » et « Télécharger », écriture pour les nœuds « Créer », « Marquer », « Réunir » et « Supprimer ».
 3. Grist : dans les réglages du document, créer un webhook sur `Depots_PDF`, à l'ajout et à la mise à jour, avec `Resultat` et `Fratrie_decision` dans « Filtrer les changements dans ces colonnes » et « Colonne de déclenchement » vide, vers l'adresse de production du webhook de `import-pdf.json`.
-4. Page : mettre l'adresse de production du webhook de `reception-pdf.json` dans `config.js`, et l'origine de la page dans « Allowed Origins » de ce webhook.
 
-- La page n'envoie qu'un fichier à la fois, sous un nom neutre. n8n accepte 60 dépôts par heure au plus, et ne renvoie aucune information sur les dossiers existants.
 - Rejetés, avec un motif : fiche scannée ou imprimée, autre PDF, PDF protégé, fichier de plus de 10 Mo, plusieurs fichiers, école, nom, prénom ou date de naissance manquants.
 - « Doublon probable » : fichier déjà importé, ou élève ayant déjà un dossier dans l'année. Rien n'est créé.
 - INE : repris s'il est pré-rempli par l'école et au bon format, sinon complété par le gestionnaire.

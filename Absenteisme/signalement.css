@@ -29,6 +29,8 @@
 .page .choisi p { margin-bottom: .5rem; }
 .choisi .actions { margin: 1rem 0 0; }
 .ancien { margin-top: 1.5rem; font-size: .875rem; }
+.ancien:first-child { margin: 0 0 1.5rem; }
+#repris { margin-bottom: 1rem; }
 .ancien summary { width: fit-content; padding: .25rem 0; cursor: pointer; text-decoration: underline; }
 .ancien .fr-upload-group { margin-top: .75rem; }
 
