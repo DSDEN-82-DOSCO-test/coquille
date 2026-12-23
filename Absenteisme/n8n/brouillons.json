@@ -1,0 +1,1189 @@
+{
+  "name": "Absentéisme - Brouillons",
+  "nodes": [
+    {
+      "name": "Demande de brouillon",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "A_REMPLACER_PAR_UN_UUID",
+        "responseMode": "responseNode",
+        "options": {
+          "ignoreBots": true,
+          "allowedOrigins": "https://dsden-82-dosco-test.github.io"
+        }
+      }
+    },
+    {
+      "name": "Contrôler la demande",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Seuls les champs attendus sont gardés, en texte brut et de longueur limitée. Aucune règle de saisie : un brouillon peut être incomplet.\nconst DOC = 'https://grist.numerique.gouv.fr/api/docs/ID_DOCUMENT_ABSENTEISME';\nconst b = $input.first().json.body, objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}), liste = (v, n) => (Array.isArray(v) ? v.slice(0, n).map(objet) : []);\nconst texte = (v, n = 100) => (typeof v === 'string' ? v : '').replace(/[\\u0000-\\u0009\\u000b-\\u001f\\u007f]/g, ' ').slice(0, n);\nconst champs = (x, noms) => Object.fromEntries(noms.map((k) => [k, texte(x[k])]).filter(([, v]) => v));\nconst nombre = (v, max) => (Number.isInteger(v) && v >= 0 && v <= max ? v : null);\nconst uuid = (v) => (/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(String(v ?? '').toLowerCase()) ? String(v).toLowerCase() : '-');\nconst e = objet(b), taille = JSON.stringify(e).length, jeton = uuid(e.brouillon), jour = $now.setZone('Europe/Paris').toFormat('yyyy-MM-dd');\nconst ouvrir = e.action === 'ouvrir', ok = !e.site && taille <= 40000 && (ouvrir ? jeton !== '-' : e.action === 'enregistrer' && /^\\d{7}[A-Z]$/.test(e.uai));\nconst s = objet(e.saisie);\nconst contenu = {\n  eleves: liste(s.eleves, 8).map((x) => champs(x, ['nom', 'prenom', 'naissance', 'genre', 'classe', 'ine'])),\n  personnes: liste(s.personnes, 5).map((x) => ({\n    ...champs(x, ['role', 'lien', 'lienAutre', 'titre', 'nom', 'prenom', 'cp', 'commune', 'insee', 'tel']), cat: x.cat === 'PC' ? 'PC' : 'RL', adresse: texte(x.adresse, 300), mail: texte(x.mail, 254),\n    codes: (Array.isArray(x.codes) ? x.codes : []).filter((c) => /^\\d{5}$/.test(c)).slice(0, 60), etranger: x.etranger === true, vit: x.vit === true,\n  })),\n  absences: liste(s.absences, 8).map((x) => ({ mois: Array.from({ length: 11 }, (_, m) => nombre(Array.isArray(x.mois) ? x.mois[m] : null, 99)), justifiees: x.justifiees === true, nb: nombre(x.nb, 999) })),\n  memes: s.memes !== false, infos: texte(s.infos, 3000), etape: [2, 3, 4, 5].includes(s.etape) ? s.etape : 2,\n};\nreturn [{ json: { ok, ouvrir, doc: DOC, jeton, uai: ok && !ouvrir ? e.uai : '', contenu: JSON.stringify(contenu), jour, epoque: Date.parse(jour + 'T00:00:00Z') / 1000, maintenant: Math.floor(Date.now() / 1000) } }];\n"
+      }
+    },
+    {
+      "name": "Demande recevable ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Demande refusée",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        660,
+        240
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false }) }}",
+        "options": {
+          "responseCode": 400,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Lire le brouillon",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Contrôler la demande').first().json.doc }}/tables/Brouillons/records?filter={{ encodeURIComponent(JSON.stringify({ Jeton: [$('Contrôler la demande').first().json.jeton] })) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Lecture"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "name": "À ouvrir ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $('Contrôler la demande').first().json.ouvrir }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Préparer l'ouverture",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        -240
+      ],
+      "parameters": {
+        "jsCode": "// Le lien ouvre le brouillon jusqu'à son envoi ou à sa suppression\nconst { jeton, epoque } = $('Contrôler la demande').first().json, iso = (s) => new Date(s * 1000).toISOString().slice(0, 10);\nconst b = ($('Lire le brouillon').first().json.records || []).map((r) => r.fields).find((x) => x.Jeton === jeton && x.Cree_le + 60 * 86400 > epoque);\nlet contenu = null;\ntry { contenu = JSON.parse(b.Contenu); } catch (e) { /* brouillon absent ou illisible */ }\nif (!contenu) return [{ json: { code: 404, corps: { ok: false } } }];\nreturn [{ json: { code: 200, corps: { ok: true, uai: b.UAI, contenu, cree: iso(b.Cree_le), fin: iso(b.Cree_le + 60 * 86400) } } }];\n"
+      }
+    },
+    {
+      "name": "Lire brouillons du jour",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Contrôler la demande').first().json.doc }}/tables/Brouillons/records?filter={{ encodeURIComponent(JSON.stringify({ Cree_le: [$('Contrôler la demande').first().json.epoque] })) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Lecture"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "name": "Service indisponible",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1320,
+        240
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false }) }}",
+        "options": {
+          "responseCode": 503,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Chaque jour à 8 h",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        600
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Jour",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        600
+      ],
+      "parameters": {
+        "jsCode": "const jour = $now.setZone('Europe/Paris').toFormat('yyyy-MM-dd');\nreturn [{ json: { doc: 'https://grist.numerique.gouv.fr/api/docs/ID_DOCUMENT_ABSENTEISME', jour, epoque: Date.parse(jour + 'T00:00:00Z') / 1000 } }];\n"
+      }
+    },
+    {
+      "name": "Lire les brouillons",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        600
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Jour').first().json.doc }}/tables/Brouillons/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Lecture"
+        }
+      },
+      "onError": "stopWorkflow"
+    },
+    {
+      "name": "Lire la zone",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        600
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Jour').first().json.doc }}/tables/Parametres/records?limit=1",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Lecture"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Lire les vacances",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        600
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-calendrier-scolaire/records?limit=1&where={{ encodeURIComponent('zones=\"Zone ' + (/[ABC]$/.exec($json.records?.[0]?.fields?.Zone_vacances || '')?.[0] || 'C') + '\" AND start_date<=now() AND end_date>now()') }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Trier les brouillons",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        600
+      ],
+      "parameters": {
+        "jsCode": "// Suppression à 60 jours ; rappel à 15 jours, un jour ouvré hors vacances scolaires (sinon le premier jour ouvré suivant)\nconst { epoque } = $('Jour').first().json, JOUR = 86400, date = new Date(epoque * 1000), an = date.getUTCFullYear();\nconst a = an % 19, c = Math.floor(an / 100), g = (19 * a + c - Math.floor(c / 4) - Math.floor((8 * c + 13) / 25) + 15) % 30, i = g - Math.floor(g / 28) * (1 - Math.floor(29 / (g + 1)) * Math.floor((21 - a) / 11));\nconst p = i - ((an + Math.floor(an / 4) + i + 2 - c + Math.floor(c / 4)) % 7), mois = 3 + Math.floor((p + 40) / 44), paques = Date.UTC(an, mois - 1, p + 28 - 31 * Math.floor(mois / 4)) / 1000;\nconst ferie = ['01-01', '05-01', '05-08', '07-14', '08-15', '11-01', '11-11', '12-25'].includes(date.toISOString().slice(5, 10)) || [1, 39, 50].some((n) => paques + n * JOUR === epoque);\nconst vacances = $('Lire les vacances').first().json.total_count > 0, ouvre = ![0, 6].includes(date.getUTCDay()) && !ferie && !vacances;\nconst lignes = ($('Lire les brouillons').first().json.records || []).map((r) => ({ id: r.id, ...r.fields })).filter((b) => b.Cree_le);\nconst perimes = lignes.filter((b) => b.Cree_le + 60 * JOUR <= epoque).map((b) => b.id);\nconst rappels = ouvre ? lignes.filter((b) => !perimes.includes(b.id) && !b.Rappel_le && b.Jeton && b.Cree_le + 15 * JOUR <= epoque).slice(0, 50) : [];\nreturn [{ json: { perimes, rappels } }];\n"
+      }
+    },
+    {
+      "name": "À supprimer ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        600
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.perimes.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Supprimer les périmés",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        500
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Jour').first().json.doc }}/tables/Brouillons/data/delete",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.perimes) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Écriture"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Rappels à envoyer ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1760,
+        600
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $('Trier les brouillons').first().json.rappels.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Tables à lire",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const lu = (n) => { try { return $(n).first().json; } catch (e) { return null; } };\nconst demande = lu('Contrôler la demande'), doc = (demande || lu('Jour')).doc, uais = demande ? [demande.uai] : [...new Set(lu('Trier les brouillons').rappels.map((b) => b.UAI))];\nreturn ['Annuaire_etablissements', 'Parametres', 'Missions', 'Gestionnaires', 'Interims']\n  .map((table) => ({ json: { doc, table, filtre: encodeURIComponent(JSON.stringify(['Annuaire_etablissements', 'Interims'].includes(table) ? { UAI: uais } : {})) } }));\n"
+      }
+    },
+    {
+      "name": "Lire tables",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.doc }}/tables/{{ $json.table }}/records?filter={{ $json.filtre }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Lecture"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Lire la charte",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://dsden-82-dosco-test.github.io/coquille/Absenteisme/pdf/charte.json",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "onError": "continueRegularOutput",
+      "executeOnce": true
+    },
+    {
+      "name": "Préparer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Destinataires de chaque établissement, puis suite à donner : 0 réponse, 1 mise à jour, 2 création, 3 rappels\n// En TEST, seuls ces établissements fictifs peuvent recevoir un e-mail. En PROD : ENV = 'PROD'.\nconst ENV = 'TEST';\nconst UAI_TEST = ['0829990Z', '0829991Z', '0829992Z', '0829993Z', '0829994Z', '0829995Z', '0829996Z'];\nconst MAIL = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\\.[A-Za-z]{2,}$/, JOUR = 86400;\nconst t = (v) => String(v ?? '').replace(/[^\\S\\n]+/g, ' ').trim(), iso = (s) => new Date(s * 1000).toISOString().slice(0, 10);\nconst lu = (n) => { try { return $(n).first().json; } catch (e) { return null; } };\nconst tables = {};\n$('Tables à lire').all().forEach((x, i) => { tables[x.json.table] = $('Lire tables').all()[i]?.json.records?.map((r) => r.fields); });\nconst demande = lu('Contrôler la demande'), repondre = (code) => [{ json: { voie: 0, code, corps: { ok: false } } }];\nif (Object.values(tables).some((x) => !x)) { if (demande) return repondre(503); throw new Error('Grist indisponible'); }\n\nfunction contexte(uai) {\n  const etab = tables.Annuaire_etablissements.find((x) => x.UAI === uai && x.Etat === 'Ouvert' && ['1D', '2D'].includes(x.Degre)), param = tables.Parametres[0] || {};\n  if (!etab || (ENV !== 'PROD' && !UAI_TEST.includes(uai))) return null;\n  const degre = etab.Degre, mission = tables.Missions.find((x) => x.Degre === degre) || {}, gest = tables.Gestionnaires.filter((g) => g.Actif && MAIL.test(t(g.Email)));\n  const suivi = gest.find((g) => g.Degre === degre) || gest.find((g) => g.Degre === 'Tous') || { Email: mission.Mail_fonctionnel };\n  const vers = t(etab.Email_etab), de = t(param.Mail_expediteur), base = t(param.Url_formulaire);\n  // « Répondre à » : gestionnaire du degré, jamais l'adresse d'expédition\n  const rep = [suivi.Email, mission.Mail_fonctionnel].map(t).find((m) => MAIL.test(m) && m.toLowerCase() !== de.toLowerCase());\n  if (!MAIL.test(vers) || !MAIL.test(de) || !rep || !base.startsWith('https://')) return null;\n  return {\n    uai, degre, vers, de, repondre: rep, base, cc: tables.Interims.filter((i) => i.Actif && i.UAI === uai).map((i) => t(i.Email_secours)).filter((m) => MAIL.test(m)).join(', '),\n    signature: {\n      nom: [t(suivi.Prenom), t(suivi.Nom).toUpperCase()].filter(Boolean).join(' '),\n      role: [t(suivi.Fonction) || `Gestionnaire absentéisme du ${degre === '2D' ? '2nd' : '1er'} degré`, t(suivi.Service)].filter(Boolean),\n      lieu: [...t(param.Adresse).split('\\n'), t(suivi.Telephone) && 'Tél. : ' + t(suivi.Telephone)].map((x) => x && x.trim()).filter(Boolean),\n      site: t(param.Site_web).replace(/^https?:\\/\\//, '').replace(/\\/$/, ''), logo: [t(param.Academie), t(param.Nom_DSDEN)].filter(Boolean).join(', '),\n    },\n  };\n}\n\nif (!demande) {\n  const contextes = Object.fromEntries(tables.Annuaire_etablissements.map((e) => [e.UAI, contexte(e.UAI)]).filter(([, c]) => c));\n  return [{ json: { voie: 3, contextes } }];\n}\nconst { jeton, uai, contenu, epoque, maintenant } = demande;\nconst ancien = (lu('Lire le brouillon').records || []).find((r) => r.fields.Jeton === jeton && r.fields.UAI === uai && r.fields.Cree_le + 60 * JOUR > epoque);\nif (ancien) return [{ json: { voie: 1, id: ancien.id, champs: { Contenu: contenu, Modifie_le: maintenant }, corps: { ok: true, nouveau: false, fin: iso(ancien.fields.Cree_le + 60 * JOUR) } } }];\n// Au plus 10 nouveaux brouillons par établissement et 100 au total par jour : chacun envoie un e-mail\nconst dujour = lu('Lire brouillons du jour').records || [];\nif (dujour.length >= 100 || dujour.filter((r) => r.fields.UAI === uai).length >= 10) return repondre(429);\nconst c = contexte(uai);\nif (!c) return repondre(409);\nreturn [{ json: { voie: 2, contextes: { [uai]: c }, champs: { UAI: uai, Degre: c.degre, Contenu: contenu, Cree_le: epoque, Modifie_le: maintenant }, corps: { ok: true, nouveau: true, fin: iso(epoque + 60 * JOUR) } } }];\n"
+      }
+    },
+    {
+      "name": "Suite",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2420,
+        0
+      ],
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 4,
+        "output": "={{ $json.voie }}"
+      }
+    },
+    {
+      "name": "Réponse",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2640,
+        -240
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.corps) }}",
+        "options": {
+          "responseCode": "={{ $json.code }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Mettre à jour",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2640,
+        -60
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $('Contrôler la demande').first().json.doc }}/tables/Brouillons/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ records: [{ id: $json.id, fields: $json.champs }] }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Écriture"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "name": "Créer le brouillon",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2640,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Contrôler la demande').first().json.doc }}/tables/Brouillons/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ records: [{ fields: $json.champs }] }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Écriture"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "name": "Relire le brouillon",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2860,
+        100
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Contrôler la demande').first().json.doc }}/tables/Brouillons/records?filter={{ encodeURIComponent(JSON.stringify({ id: [$json.records[0].id] })) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Lecture"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "name": "Brouillon enregistré",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        3740,
+        -60
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($('Préparer').first().json.corps) }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Rédiger les e-mails",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3080,
+        200
+      ],
+      "parameters": {
+        "jsCode": "// Un e-mail par brouillon, vers la boîte de l'établissement seulement ; le lien n'est jamais renvoyé à la page\nconst { voie, contextes } = $('Préparer').first().json, rappel = voie === 3;\nconst esc = (s) => String(s ?? '').replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst jour = (s) => new Date(s * 1000).toISOString().slice(0, 10).split('-').reverse().join('/').replace(/\\/20(\\d\\d)$/, '/$1');\nconst lettres = (v) => String(v ?? '').replace(/[^\\p{L}' -]/gu, ' ').replace(/ +/g, ' ').trim().slice(0, 100);\nconst brouillons = rappel ? $('Trier les brouillons').first().json.rappels : $('Relire le brouillon').first().json.records.map((r) => ({ id: r.id, ...r.fields }));\nconst donnees = $('Lire la charte').first().json.logo?.donnees, logo = donnees ? await this.helpers.prepareBinaryData(Buffer.from(donnees, 'base64'), 'logo.jpg', 'image/jpeg') : null;\n\nreturn brouillons.filter((b) => contextes[b.UAI] && b.Jeton).map((b) => {\n  const c = contextes[b.UAI], g = c.signature, lignes = (l) => l.map(esc).join('<br>'), fin = jour(b.Cree_le + 60 * 86400);\n  let eleves = [];\n  try { eleves = JSON.parse(b.Contenu).eleves.map((x) => [lettres(x.nom).toUpperCase(), lettres(x.prenom)].filter(Boolean).join(' ')).filter(Boolean); } catch (e) { /* nom facultatif */ }\n  const pour = eleves.length ? ` pour ${eleves.map(esc).join(', ')}` : '';\n  const site = /^[A-Za-z0-9.-]+\\.[a-z]{2,}(\\/[A-Za-z0-9._\\/-]*)?$/.test(g.site) ? `<a href=\"https://${g.site}\" style=\"color:#161616\"><strong>${g.site}</strong></a>` : '';\n  const html = `<div lang=\"fr\" style=\"font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#161616\">\n<p>Bonjour,</p>\n<p>${rappel ? `Un signalement d'absentéisme${pour}, commencé le ${jour(b.Cree_le)}, n'a pas été terminé. Il n'a donc pas été transmis à la DSDEN.` : `Un signalement d'absentéisme${pour} a été enregistré en brouillon. Il n'est pas encore transmis à la DSDEN.`}</p>\n<p style=\"padding:12px 16px;border:1px solid #000091\"><a href=\"${esc(c.base)}#brouillon=${esc(b.Jeton)}\"><strong>Finaliser le signalement</strong></a></p>\n<p>Ce lien reste le même tant que le signalement n'est pas envoyé. Il donne accès aux informations saisies : ne le transmettez pas en dehors de l'établissement.</p>\n<p><strong>Sans envoi de votre part, ce brouillon sera supprimé automatiquement le ${fin}.</strong></p>\n<p>Si ce signalement n'a plus lieu d'être, vous n'avez rien à faire.</p>\n<p style=\"margin-top:28px\">Cordialement,</p>\n<p style=\"line-height:1.35\">${g.nom ? `<strong style=\"font-size:16px\">${esc(g.nom)}</strong><br>` : ''}${lignes(g.role)}</p>\n<p style=\"line-height:1.35\">${[lignes(g.lieu), site].filter(Boolean).join('<br>')}</p>\n${logo ? `<p><img src=\"cid:logo\" width=\"450\" alt=\"${esc(g.logo)}\" style=\"max-width:100%;height:auto\"></p>` : ''}\n</div>`;\n  return {\n    json: { id: b.id, vers: c.vers, cc: c.cc, de: c.de, repondre: c.repondre, objet: rappel ? `Rappel : signalement d'absentéisme à finaliser avant le ${fin}` : `Brouillon enregistré : signalement d'absentéisme à finaliser avant le ${fin}`, html, joint: logo ? 'logo' : '' },\n    binary: logo ? { logo } : {},\n  };\n});\n"
+      }
+    },
+    {
+      "name": "Envoyer les e-mails",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        3300,
+        200
+      ],
+      "parameters": {
+        "operation": "send",
+        "fromEmail": "={{ $json.de }}",
+        "toEmail": "={{ $json.vers }}",
+        "subject": "={{ $json.objet }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false,
+          "replyTo": "={{ $json.repondre }}",
+          "ccEmail": "={{ $json.cc }}",
+          "attachments": "={{ $json.joint }}"
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "name": "SMTP"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Faire le bilan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3520,
+        200
+      ],
+      "parameters": {
+        "jsCode": "// 0 : brouillon enregistré, 1 : e-mail non parti (le brouillon est retiré, l'école pourra réessayer), 2 : rappels partis à noter\nconst rappel = $('Préparer').first().json.voie === 3, envois = $('Rédiger les e-mails').all(), partis = envois.filter((_, i) => { const r = $input.all()[i]?.json; return r && !r.error; }).map((e) => e.json.id);\nif (rappel) return partis.length ? [{ json: { voie: 2, records: partis.map((id) => ({ id, fields: { Rappel_le: $('Jour').first().json.epoque } })) } }] : [];\nreturn [{ json: { voie: partis.length ? 0 : 1, ids: envois.map((e) => e.json.id) } }];\n"
+      }
+    },
+    {
+      "name": "Résultat de l'envoi",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        3630,
+        200
+      ],
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 3,
+        "output": "={{ $json.voie }}"
+      }
+    },
+    {
+      "name": "Retirer le brouillon",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3740,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Contrôler la demande').first().json.doc }}/tables/Brouillons/data/delete",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.ids) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Écriture"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "E-mail non parti",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        3960,
+        200
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false }) }}",
+        "options": {
+          "responseCode": 503,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Noter les rappels",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3740,
+        400
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $('Jour').first().json.doc }}/tables/Brouillons/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ records: $json.records }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Écriture"
+        }
+      },
+      "onError": "stopWorkflow"
+    }
+  ],
+  "connections": {
+    "Demande de brouillon": {
+      "main": [
+        [
+          {
+            "node": "Contrôler la demande",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contrôler la demande": {
+      "main": [
+        [
+          {
+            "node": "Demande recevable ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Demande recevable ?": {
+      "main": [
+        [
+          {
+            "node": "Lire le brouillon",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Demande refusée",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire le brouillon": {
+      "main": [
+        [
+          {
+            "node": "À ouvrir ?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Service indisponible",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "À ouvrir ?": {
+      "main": [
+        [
+          {
+            "node": "Préparer l'ouverture",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Lire brouillons du jour",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Préparer l'ouverture": {
+      "main": [
+        [
+          {
+            "node": "Réponse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire brouillons du jour": {
+      "main": [
+        [
+          {
+            "node": "Tables à lire",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Service indisponible",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chaque jour à 8 h": {
+      "main": [
+        [
+          {
+            "node": "Jour",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jour": {
+      "main": [
+        [
+          {
+            "node": "Lire les brouillons",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire les brouillons": {
+      "main": [
+        [
+          {
+            "node": "Lire la zone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire la zone": {
+      "main": [
+        [
+          {
+            "node": "Lire les vacances",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire les vacances": {
+      "main": [
+        [
+          {
+            "node": "Trier les brouillons",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trier les brouillons": {
+      "main": [
+        [
+          {
+            "node": "À supprimer ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "À supprimer ?": {
+      "main": [
+        [
+          {
+            "node": "Supprimer les périmés",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rappels à envoyer ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supprimer les périmés": {
+      "main": [
+        [
+          {
+            "node": "Rappels à envoyer ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rappels à envoyer ?": {
+      "main": [
+        [
+          {
+            "node": "Tables à lire",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tables à lire": {
+      "main": [
+        [
+          {
+            "node": "Lire tables",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire tables": {
+      "main": [
+        [
+          {
+            "node": "Lire la charte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire la charte": {
+      "main": [
+        [
+          {
+            "node": "Préparer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Préparer": {
+      "main": [
+        [
+          {
+            "node": "Suite",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Suite": {
+      "main": [
+        [
+          {
+            "node": "Réponse",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mettre à jour",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Créer le brouillon",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rédiger les e-mails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mettre à jour": {
+      "main": [
+        [
+          {
+            "node": "Brouillon enregistré",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Service indisponible",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Créer le brouillon": {
+      "main": [
+        [
+          {
+            "node": "Relire le brouillon",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Service indisponible",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Relire le brouillon": {
+      "main": [
+        [
+          {
+            "node": "Rédiger les e-mails",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Service indisponible",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rédiger les e-mails": {
+      "main": [
+        [
+          {
+            "node": "Envoyer les e-mails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Envoyer les e-mails": {
+      "main": [
+        [
+          {
+            "node": "Faire le bilan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Faire le bilan": {
+      "main": [
+        [
+          {
+            "node": "Résultat de l'envoi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Résultat de l'envoi": {
+      "main": [
+        [
+          {
+            "node": "Brouillon enregistré",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Retirer le brouillon",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Noter les rappels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retirer le brouillon": {
+      "main": [
+        [
+          {
+            "node": "E-mail non parti",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "Europe/Paris",
+    "executionTimeout": 180,
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "executionOrder": "v1"
+  }
+}

@@ -11,10 +11,10 @@
   <link rel="stylesheet" href="../vendor/dsfr/dsfr.min.css?v=1.15.4">
   <link rel="stylesheet" href="../commun.css?v=3">
   <link rel="stylesheet" href="signalement.css?v=3">
-  <script src="config.js?v=3" defer></script>
+  <script src="config.js?v=4" defer></script>
   <script src="controles.js?v=3" defer></script>
   <script src="lecture-pdf.js?v=1" defer></script>
-  <script src="signalement.js?v=5" defer></script>
+  <script src="signalement.js?v=6" defer></script>
 </head>
 <body>
   <main class="page">
@@ -29,7 +29,7 @@
 
     <div id="succes" tabindex="-1" hidden>
       <div class="fr-alert fr-alert--success">
-        <h2 class="fr-alert__title">Signalement transmis</h2>
+        <h2 id="succes-titre" class="fr-alert__title">Signalement transmis</h2>
         <p id="succes-texte"></p>
       </div>
       <p class="suite"><button id="autre" class="fr-btn fr-btn--secondary" type="button">Faire un autre signalement</button></p>
@@ -46,7 +46,7 @@
       <p id="repris" class="fr-alert fr-alert--info fr-alert--sm" hidden></p>
 
       <div id="etape-1" class="etape">
-        <div id="expire" class="fr-alert fr-alert--warning fr-alert--sm" hidden><p>Ce lien a expiré. Recherchez votre établissement ci-dessous.</p></div>
+        <div id="expire" class="fr-alert fr-alert--warning fr-alert--sm" hidden><p id="expire-texte">Ce lien a expiré. Recherchez votre établissement ci-dessous.</p></div>
         <div id="recherche">
           <div class="fr-input-group combo" id="g-etab">
             <label class="fr-label" for="etab">Votre établissement
@@ -117,11 +117,12 @@
       <div id="navigation" class="actions navigation" hidden>
         <button id="precedent" class="fr-btn fr-btn--secondary" type="button">Précédent</button>
         <button id="continuer" class="fr-btn" type="submit">Continuer</button>
+        <button id="brouillon" class="fr-btn fr-btn--tertiary" type="button">Enregistrer le brouillon</button>
       </div>
       <p id="etat" class="etat" role="status"></p>
     </form>
 
-    <p class="mention">Les informations saisies ne sont transmises à la DSDEN qu'au dernier clic sur «&nbsp;Envoyer le signalement&nbsp;».</p>
+    <p class="mention">Les informations saisies ne sont transmises à la DSDEN qu'au dernier clic sur «&nbsp;Envoyer le signalement&nbsp;». Un brouillon est conservé 60 jours au maximum, puis supprimé ; les gestionnaires ne le traitent pas.</p>
   </main>
 </body>
 </html>

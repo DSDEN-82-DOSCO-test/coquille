@@ -645,6 +645,98 @@
    ]
   },
   {
+   "id": "Brouillons",
+   "columns": [
+    {
+     "id": "UAI",
+     "fields": {
+      "type": "Text",
+      "isFormula": false
+     }
+    },
+    {
+     "id": "Etablissement",
+     "fields": {
+      "type": "Text",
+      "label": "Établissement",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "Annuaire_etablissements.lookupOne(UAI=$UAI).Nom_concatene if $UAI else \"\""
+     }
+    },
+    {
+     "id": "Degre",
+     "fields": {
+      "label": "Degré",
+      "untieColIdFromLabel": true,
+      "type": "Choice",
+      "isFormula": false,
+      "widgetOptions": "{\"choices\": [\"1D\", \"2D\"]}"
+     }
+    },
+    {
+     "id": "Jeton",
+     "fields": {
+      "type": "Text",
+      "isFormula": false,
+      "formula": "UUID()",
+      "recalcWhen": 0,
+      "widgetOptions": "{\"textColor\": \"#8A8A8A\"}"
+     }
+    },
+    {
+     "id": "Contenu",
+     "fields": {
+      "label": "Contenu (ne pas modifier)",
+      "untieColIdFromLabel": true,
+      "type": "Text",
+      "isFormula": false
+     }
+    },
+    {
+     "id": "Cree_le",
+     "fields": {
+      "label": "Créé le",
+      "untieColIdFromLabel": true,
+      "type": "Date",
+      "isFormula": false,
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
+     }
+    },
+    {
+     "id": "Modifie_le",
+     "fields": {
+      "label": "Modifié le",
+      "untieColIdFromLabel": true,
+      "type": "DateTime:Europe/Paris",
+      "isFormula": false,
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true, \"timeFormat\": \"HH:mm\", \"isCustomTimeFormat\": true}"
+     }
+    },
+    {
+     "id": "Rappel_le",
+     "fields": {
+      "label": "Rappel envoyé le",
+      "untieColIdFromLabel": true,
+      "type": "Date",
+      "isFormula": false,
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
+     }
+    },
+    {
+     "id": "Suppression_le",
+     "fields": {
+      "label": "Suppression le",
+      "untieColIdFromLabel": true,
+      "type": "Date",
+      "isFormula": true,
+      "formula": "return DATEADD($Cree_le, days=60) if $Cree_le else None",
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
+     }
+    }
+   ]
+  },
+  {
    "id": "Interims",
    "columns": [
     {

@@ -23,6 +23,9 @@ let etab = null;
 let etape = 1;
 let modifie = false;
 let reprise = false;
+// Jeton du brouillon ouvert, lu dans la partie de l'adresse qui n'est jamais envoyée au serveur
+let jetonBrouillon = '';
+let rappelBrouillon = '';
 let S;
 
 const nouveau = () => ({ eleves: [{}], personnes: [{ cat: 'RL', role: ROLES.RL[0] }], absences: [{ mois: [] }], memes: true, infos: '', signataire: '', confirme: false });
@@ -342,8 +345,8 @@ function aller(n, historique = true) {
   $('frise').setAttribute('data-fr-current-step', n);
   $('suivante').replaceChildren(...(n < ETAPES.length ? [h('span', { class: 'fr-text--bold' }, 'Étape suivante : '), ETAPES[n]] : []));
   $('consigne').textContent = n === 2 || n === 3 ? 'Tous les champs sont obligatoires, sauf mention contraire.' : '';
-  $('repris').hidden = !(reprise && RAPPELS[n]);
-  $('repris').textContent = RAPPELS[n] || '';
+  $('repris').textContent = rappelBrouillon || (reprise && RAPPELS[n]) || '';
+  $('repris').hidden = n === 1 || !$('repris').textContent;
   $('navigation').hidden = n === 1;
   $('continuer').textContent = n === ETAPES.length ? 'Envoyer le signalement' : 'Continuer';
   $('etat').textContent = '';
@@ -351,34 +354,84 @@ function aller(n, historique = true) {
   $('titre-etape').focus();
   window.scrollTo(0, 0);
 }
+const occupe = () => $('continuer').getAttribute('aria-disabled') === 'true';
+function occuper(oui, texte) {
+  for (const b of ['continuer', 'brouillon']) if (oui) $(b).setAttribute('aria-disabled', 'true'); else $(b).removeAttribute('aria-disabled');
+  $('precedent').disabled = oui;
+  if (oui) { $('etat').className = 'etat'; $('etat').textContent = texte; }
+}
+async function envoyer(url, corps) {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps), credentials: 'omit', signal: AbortSignal.timeout(60000) });
+  const recu = r.ok ? await r.json() : {};
+  if (recu.ok !== true) throw new Error(String(r.status));
+  return recu;
+}
+// Message final, puis formulaire vide
+function terminer(titre, texte) {
+  modifie = false;
+  $('succes-titre').textContent = titre;
+  $('succes-texte').textContent = texte;
+  $('formulaire').hidden = true;
+  $('succes').hidden = false;
+  $('succes').focus();
+  S = nouveau();
+  jetonBrouillon = rappelBrouillon = '';
+  history.replaceState({ etape: 1 }, '', location.pathname + location.search);
+}
 async function suivre(ev) {
   ev.preventDefault();
-  if (etape === 1 || $('continuer').getAttribute('aria-disabled') === 'true') return;
+  if (etape === 1 || occupe()) return;
   if (!etapeValide(etape)) return;
   if (etape < ETAPES.length) { aller(etape + 1); return; }
   const premiere = [2, 3, 4].find((n) => controler().erreurs.some((e) => PREFIXES[n].includes(e.champ.split('.')[0])));
   if (premiere) { aller(premiere); etapeValide(premiere); return; }
-  $('continuer').setAttribute('aria-disabled', 'true');
-  $('precedent').disabled = true;
-  $('etat').className = 'etat';
-  $('etat').textContent = 'Envoi en cours…';
+  occuper(true, 'Envoi en cours…');
   try {
-    const r = await fetch(CONFIG.signalementEnvoyer, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...envoi(), site: $('site').value }), credentials: 'omit', signal: AbortSignal.timeout(60000) });
-    if (!r.ok || (await r.json()).ok !== true) throw new Error(String(r.status));
-    modifie = false;
-    const n = S.eleves.length;
-    $('succes-texte').textContent = `Vous allez recevoir sur la boîte e-mail de votre établissement un récépissé ${n > 1 ? 'par élève, ' : ''}portant le numéro du dossier ainsi qu'une copie du dossier en PDF à archiver.`;
-    $('formulaire').hidden = true;
-    $('succes').hidden = false;
-    $('succes').focus();
-    S = nouveau();
+    await envoyer(CONFIG.signalementEnvoyer, { ...envoi(), brouillon: jetonBrouillon, site: $('site').value });
+    terminer('Signalement transmis', `Vous allez recevoir sur la boîte e-mail de votre établissement un récépissé ${S.eleves.length > 1 ? 'par élève, ' : ''}portant le numéro du dossier ainsi qu'une copie du dossier en PDF à archiver.`);
   } catch (e) {
     $('etat').className = 'etat erreur';
     $('etat').textContent = { 400: 'Le signalement a été refusé. Vérifiez chaque étape, puis réessayez.', 429: 'Trop de signalements reçus aujourd\'hui. Réessayez demain ou contactez la DSDEN.' }[e.message] || 'L\'envoi n\'a pas pu être confirmé. Votre saisie est conservée : réessayez dans quelques minutes, sans fermer cette page.';
   } finally {
-    $('continuer').removeAttribute('aria-disabled');
-    $('precedent').disabled = false;
+    occuper(false);
   }
+}
+
+/* ---- Brouillon : enregistré sans contrôle, repris par le lien reçu par e-mail ---- */
+async function enregistrerBrouillon() {
+  if (etape === 1 || occupe()) return;
+  occuper(true, 'Enregistrement du brouillon…');
+  try {
+    const { eleves, personnes, absences, memes, infos } = S;
+    const r = await envoyer(CONFIG.brouillon, { action: 'enregistrer', uai: etab.uai, brouillon: jetonBrouillon, saisie: { eleves, personnes, absences, memes, infos, etape }, site: $('site').value });
+    terminer('Brouillon enregistré', (r.nouveau ? 'Un e-mail contenant le lien « Finaliser le signalement » vient d\'être envoyé sur la boîte de votre établissement.' : 'Le lien « Finaliser le signalement » déjà reçu par votre établissement reste valable.')
+      + ` Le signalement n'est pas encore transmis à la DSDEN. Sans envoi de votre part, ce brouillon sera supprimé le ${dateFr(r.fin)}.`);
+  } catch (e) {
+    $('etat').className = 'etat erreur';
+    $('etat').textContent = { 409: 'Le brouillon ne peut pas être enregistré : aucun e-mail ne peut être envoyé à cet établissement. Terminez le signalement ou contactez la DSDEN.', 429: 'Trop de brouillons enregistrés aujourd\'hui. Terminez le signalement ou réessayez demain.' }[e.message] || 'Le brouillon n\'a pas pu être enregistré. Votre saisie est conservée : réessayez dans quelques minutes, sans fermer cette page.';
+  } finally {
+    occuper(false);
+  }
+}
+// Renvoie l'étape à afficher, ou 1 si le lien n'est plus valable
+async function lireBrouillon() {
+  let r;
+  try { r = await envoyer(CONFIG.brouillon, { action: 'ouvrir', brouillon: jetonBrouillon }); } catch (e) {
+    if (e.message !== '404' && e.message !== '400') throw e;
+    jetonBrouillon = '';
+    $('expire-texte').textContent = 'Ce brouillon n\'est plus disponible : le signalement a déjà été envoyé, ou le brouillon a été supprimé. Pour un nouveau signalement, recherchez votre établissement ci-dessous.';
+    $('expire').hidden = false;
+    return 1;
+  }
+  const { etape: n, ...saisie } = r.contenu, vide = nouveau();
+  S = { ...vide, ...Object.fromEntries(Object.entries(saisie).filter(([, v]) => !Array.isArray(v) || v.length)) };
+  // Les mois d'une année scolaire passée ne sont pas repris
+  if (anneeScolaire(r.cree) !== anneeScolaire(service.jour)) S.absences = vide.absences;
+  rappelBrouillon = `Brouillon du ${dateFr(r.cree)} repris. Sans envoi, il sera supprimé le ${dateFr(r.fin)}.`;
+  const e = service.etablissements.find((x) => x.uai === r.uai);
+  if (!e) return 1;
+  choisirEtab(e, false);
+  return n;
 }
 
 /* ---- Reprise de l'ancien PDF, lu dans le navigateur ---- */
@@ -421,6 +474,11 @@ async function choisirPdf() {
 }
 
 /* ---- Démarrage ---- */
+function enPanne() {
+  $('chargement').hidden = true;
+  $('panne').hidden = false;
+  $('panne').focus();
+}
 async function ouvrir() {
   const parametres = new URLSearchParams(location.search), jeton = parametres.get('etab') || '';
   try {
@@ -429,9 +487,7 @@ async function ouvrir() {
     service = await r.json();
     if (!service.etablissements?.length || !service.liens?.length) throw new Error('service');
   } catch (e) {
-    $('chargement').hidden = true;
-    $('panne').hidden = false;
-    $('panne').focus();
+    enPanne();
     return;
   }
   service.etablissements.forEach((e) => { e.cle = pourChercher(`${e.nom} ${e.commune} ${e.uai}`); });
@@ -443,10 +499,13 @@ async function ouvrir() {
   $('expire').hidden = !jeton || !!service.uai;
   const e = service.etablissements.find((x) => x.uai === service.uai);
   if (e) choisirEtab(e, false);
+  let depart = 1;
+  jetonBrouillon = (/^#brouillon=([0-9a-f-]{36})$/i.exec(location.hash) || [])[1] || '';
+  if (jetonBrouillon) try { depart = await lireBrouillon(); } catch (err) { enPanne(); return; }
   $('chargement').hidden = true;
   $('formulaire').hidden = false;
-  aller(1, false);
   history.replaceState({ etape: 1 }, '');
+  aller(depart, depart > 1);
 }
 
 $('confirmer').addEventListener('click', () => aller(2));
@@ -455,6 +514,7 @@ $('ajout-eleve').addEventListener('click', () => { S.eleves.push({}); modifie = 
 for (const c of ['RL', 'PC']) $('ajout-' + c).addEventListener('click', () => ajouterPersonne(c));
 $('pdf').addEventListener('change', choisirPdf);
 $('formulaire').addEventListener('submit', suivre);
+$('brouillon').addEventListener('click', enregistrerBrouillon);
 $('precedent').addEventListener('click', () => aller(etape - 1));
 $('autre').addEventListener('click', () => { $('succes').hidden = true; $('formulaire').hidden = false; if (reprise) $('changer').click(); reprise = false; $('pdf').value = ''; aller(1); });
 window.addEventListener('popstate', (ev) => { const n = ev.state?.etape; if (n && etab && !$('formulaire').hidden) aller(Math.min(n, etape), false); });

@@ -13,6 +13,7 @@ Pages web externes de l'outil de gestion de l'absentéisme et de l'obligation sc
 - `config.js` : adresses des webhooks n8n, seul fichier différent entre TEST et PROD.
 - `n8n/import-pdf.json` : lecture des PDF déposés et création des dossiers (lot 0).
 - `n8n/fratries.json` : réunit ou écarte une fratrie, sur décision du gestionnaire.
+- `n8n/brouillons.json` : brouillons du signalement en ligne, rappel et suppression.
 - `n8n/dossier-recepisse.json` : dossier PDF, courrier d'avertissement et e-mails (récépissé, alerte, refus, notifications).
 - `widgets/` : widgets Grist des gestionnaires, « Fratries », « Signalements à traiter » et « Tableau de bord ».
 
@@ -27,6 +28,7 @@ Pages web externes de l'outil de gestion de l'absentéisme et de l'obligation sc
 | Personnes | personne | Responsables légaux et personnes en charge, communs aux fratries |
 | Annuaire_etablissements | établissement | Remplie par le widget Annuaire, aucune saisie |
 | Liens_etablissements | établissement | Jeton du lien « Déposer un nouveau signalement » |
+| Brouillons | brouillon | Saisie inachevée et jeton du lien « Finaliser le signalement », 60 jours au plus |
 | Interims | établissement | E-mail de secours en cas d'intérim |
 | Depots_PDF (facultative) | PDF déposé | Journal des dépôts : résultat, rejet, points à vérifier, dossier créé |
 | Modeles, Listes_valeurs | modèle, valeur | Textes des envois, liens de parenté, motifs de refus |
@@ -93,6 +95,19 @@ L'établissement remplit `signalement.html` en cinq étapes, sans identifiant : 
 - Limites : 8 élèves par envoi, 40 par établissement et 300 au total par jour. Un second envoi identique dans la journée ne crée rien.
 - La page n'affiche jamais de numéro de dossier ni l'existence d'un dossier : tout passe par la boîte de l'établissement. Un élève déjà suivi dans l'année apparaît dans `Dossiers.Doublons_probables`.
 - Si une écriture échoue, les lignes déjà créées sont retirées et la page conserve la saisie.
+
+### Brouillons
+
+« Enregistrer le brouillon », à partir de l'étape 2, garde la saisie sans la contrôler. L'établissement reçoit par e-mail un lien « Finaliser le signalement », qui reste le même jusqu'à l'envoi. La page n'affiche jamais ce lien.
+
+1. n8n : importer `n8n/brouillons.json`, renseigner l'identifiant du document dans « Contrôler la demande » et « Jour », un UUID comme chemin du webhook, les identifiants Grist et SMTP. Mettre l'adresse de production dans `config.js` (`brouillon`).
+2. Grist : fermer la table `Brouillons` aux gestionnaires par une règle d'accès.
+
+- Le jeton est placé après `#` dans l'adresse : il n'est pas transmis au serveur de la page. Supprimer la ligne dans `Brouillons` désactive le lien.
+- Chaque jour à 8 h : suppression à 60 jours ; rappel à 15 jours, reporté au premier jour ouvré hors vacances (`Parametres.Zone_vacances`, calendrier de data.education.gouv.fr).
+- À l'envoi d'un signalement, `formulaire.json` supprime le brouillon et ceux du même élève dans le même établissement.
+- Au plus 10 nouveaux brouillons par établissement et 100 au total par jour. Si l'e-mail ne part pas, rien n'est conservé.
+- `ENV` dans « Préparer » : même règle qu'au dossier PDF, seuls les établissements fictifs reçoivent un e-mail en TEST.
 
 ## Fratries
 
@@ -182,7 +197,7 @@ Pour chaque table, dans cet ordre (première règle vérifiée appliquée) :
 | Annuaire_etablissements, Fratries, Journal_sauvegardes | `user.Gest.Actif` | Lire |
 | Parametres, colonnes `Annee_courante`, `Date_du_jour`, `Derniere_sauvegarde`, `Sauvegarde_en_retard` | `user.Gest.Actif` | Lire |
 
-3. Tous les autres : tout refuser. `Missions`, `Gestionnaires`, `Liens_etablissements` et le reste de `Parametres` sont donc fermés aux gestionnaires.
+3. Tous les autres : tout refuser. `Missions`, `Gestionnaires`, `Liens_etablissements`, `Brouillons` et le reste de `Parametres` sont donc fermés aux gestionnaires.
 
 Dans les règles spéciales, retirer aux éditeurs la modification de la structure et la copie intégrale du document.
 
