@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://grist.numerique.gouv.fr; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Fratries</title>
+  <link rel="stylesheet" href="../../vendor/dsfr/dsfr.min.css?v=1.15.4">
+  <link rel="stylesheet" href="../../commun.css?v=4">
+  <link rel="stylesheet" href="fratries.css?v=1">
+  <script src="https://grist.numerique.gouv.fr/grist-plugin-api.js"></script>
+  <script src="fratries.js?v=1" defer></script>
+</head>
+<body>
+  <main class="page page--large">
+    <h1 class="fr-h4" id="titre">Fratries</h1>
+    <p id="etat" class="etat" role="status" tabindex="-1">Chargement…</p>
+    <div id="contenu" hidden>
+      <section aria-labelledby="t-propositions">
+        <h2 class="fr-h5" id="t-propositions">Traiter les propositions de fratrie</h2>
+        <p id="aucune" hidden>Aucune proposition à traiter.</p>
+        <ul id="propositions" class="cartes"></ul>
+      </section>
+      <section id="s-fratries" aria-labelledby="t-fratries">
+        <h2 class="fr-h5" id="t-fratries">Fratries réunies</h2>
+        <div class="fr-input-group recherche">
+          <label class="fr-label" for="filtre">Rechercher une fratrie <span class="fr-hint-text">Nom, prénom, établissement ou numéro</span></label>
+          <input class="fr-input" id="filtre" type="search" autocomplete="off">
+        </div>
+        <p id="nb-fratries" class="mention" role="status"></p>
+        <ul id="fratries" class="cartes"></ul>
+      </section>
+      <section id="s-choix" aria-labelledby="t-choix">
+        <h2 class="fr-h5" id="t-choix" tabindex="-1">Réunir des dossiers</h2>
+        <p>Pour créer une fratrie ou en compléter une, choisissez au moins deux dossiers.</p>
+        <p id="choisis-vide" class="mention">Aucun dossier choisi.</p>
+        <ul id="choisis" class="lignes" aria-label="Dossiers choisis"></ul>
+        <div class="fr-input-group recherche">
+          <label class="fr-label" for="cherche">Rechercher un dossier <span class="fr-hint-text">Au moins 2 caractères : nom, prénom, établissement ou numéro</span></label>
+          <input class="fr-input" id="cherche" type="search" autocomplete="off">
+        </div>
+        <p id="nb-trouves" class="mention" role="status"></p>
+        <ul id="trouves" class="lignes" aria-label="Dossiers trouvés"></ul>
+        <div class="actions">
+          <button id="reunir-choix" class="fr-btn fr-btn--sm" type="button">Réunir les dossiers choisis</button>
+          <button id="vider" class="fr-btn fr-btn--sm fr-btn--secondary" type="button">Vider la sélection</button>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
