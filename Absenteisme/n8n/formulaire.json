@@ -612,7 +612,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        3960,
+        4620,
         600
       ],
       "parameters": {
@@ -642,7 +642,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        4180,
+        4840,
         480
       ],
       "parameters": {
@@ -669,7 +669,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4400,
+        5060,
         600
       ],
       "parameters": {
@@ -681,7 +681,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4620,
+        5280,
         600
       ],
       "parameters": {
@@ -847,6 +847,93 @@
       "parameters": {
         "jsCode": "return [{ json: {} }];\n"
       }
+    },
+    {
+      "name": "Fratrie à créer ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3960,
+        600
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $('Créer dossiers').first().json.records.length > 1 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      },
+      "id": "e36bfb8e-1d87-4bc8-81cb-75d51c26442b"
+    },
+    {
+      "name": "Créer la fratrie",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4180,
+        480
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Contrôler l\\'envoi').first().json.doc }}/tables/Fratries/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ records: [{ fields: { Creee_le: $('Contrôler l\\'envoi').first().json.epoque } }] }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Écriture"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "id": "220971e5-844d-46c6-9914-5d065e2ecb74"
+    },
+    {
+      "name": "Rattacher les dossiers",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4400,
+        480
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $('Contrôler l\\'envoi').first().json.doc }}/tables/Dossiers/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ records: $('Créer dossiers').first().json.records.map((r) => ({ id: r.id, fields: { Fratrie_ref: $('Créer la fratrie').first().json.records?.[0]?.id || 0 } })) }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Écriture"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "id": "eb4363a6-4d49-4203-ad69-54d72f3ed75b"
     }
   ],
   "connections": {
@@ -1223,7 +1310,7 @@
       "main": [
         [
           {
-            "node": "Lien personnel à créer ?",
+            "node": "Fratrie à créer ?",
             "type": "main",
             "index": 0
           }
@@ -1297,6 +1384,46 @@
         [
           {
             "node": "Service indisponible (envoi)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fratrie à créer ?": {
+      "main": [
+        [
+          {
+            "node": "Créer la fratrie",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Lien personnel à créer ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Créer la fratrie": {
+      "main": [
+        [
+          {
+            "node": "Rattacher les dossiers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rattacher les dossiers": {
+      "main": [
+        [
+          {
+            "node": "Lien personnel à créer ?",
             "type": "main",
             "index": 0
           }
