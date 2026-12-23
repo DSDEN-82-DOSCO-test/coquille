@@ -77,7 +77,7 @@ Le gestionnaire peut aussi ajouter des fiches reçues autrement dans `Depots_PDF
 
 ## Signalement en ligne (niveau 1, 1er et 2nd degré)
 
-L'établissement remplit `signalement.html` en cinq étapes, sans identifiant : établissement, élève ou fratrie, responsables légaux et personnes en charge, absences, validation. L'ancienne fiche PDF peut pré-remplir le formulaire ; elle est lue dans le navigateur et n'est pas envoyée. `n8n/formulaire.json` fournit l'annuaire à l'ouverture, recontrôle l'envoi, crée un dossier par élève avec des personnes communes, puis appelle le récépissé.
+L'établissement remplit `signalement.html` en cinq étapes, sans identifiant : établissement, élève ou fratrie (même établissement, mêmes responsables légaux, même adresse, mêmes absences), responsables légaux et personnes en charge, absences, validation. L'ancienne fiche PDF peut pré-remplir le formulaire ; elle est lue dans le navigateur et n'est pas envoyée. `n8n/formulaire.json` fournit l'annuaire à l'ouverture, recontrôle l'envoi, crée un dossier par élève avec des personnes communes, puis appelle le récépissé.
 
 1. n8n : importer `n8n/formulaire.json`. Renseigner l'identifiant du document dans « Contrôler la demande » et « Contrôler l'envoi », un UUID différent comme chemin de chaque webhook, l'origine de la page dans « Allowed Origins », les identifiants Grist (lecture pour « Lire », écriture pour « Créer » et « Annuler ») et l'identifiant du workflow du récépissé.
 2. Page : mettre l'adresse de production des deux webhooks dans `config.js`.
@@ -93,7 +93,7 @@ L'établissement remplit `signalement.html` en cinq étapes, sans identifiant : 
 
 ## Fratries
 
-`Dossiers.Fratrie_proposee` cite les dossiers de la même année et du même degré ayant un responsable légal de même nom à la même adresse, quelle que soit l'origine du dossier. Les personnes en charge ne sont jamais prises en compte. Rien n'est réuni sans décision du gestionnaire et rien n'est montré aux établissements.
+`Dossiers.Fratrie_proposee` cite les dossiers de la même année ayant un responsable légal de même nom à la même adresse, quels que soient le degré, l'établissement et l'origine du dossier : la famille peut être convoquée une seule fois pour tous ses enfants. Un gestionnaire voit le numéro d'un dossier de l'autre degré, mais ne peut pas l'ouvrir. Les personnes en charge ne sont jamais prises en compte. Rien n'est réuni sans décision du gestionnaire et rien n'est montré aux établissements.
 
 - `Fratrie_decision` « Réunir » : les responsables communs deviennent une seule ligne de `Personnes`, rattachée à chaque dossier. Un téléphone ou un e-mail différent est noté dans `Fratrie_bilan`, sans être repris.
 - « Écarter » : la proposition ne revient plus (`Fratrie_ecartee`).

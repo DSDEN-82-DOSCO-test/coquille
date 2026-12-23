@@ -25,7 +25,7 @@ let modifie = false;
 let reprise = false;
 let S;
 
-const nouveau = () => ({ eleves: [{}], personnes: [{ cat: 'RL', role: ROLES.RL[0] }], absences: [{ mois: [] }], memes: true, infos: '', signataire: '', confirme: false });
+const nouveau = () => ({ eleves: [{}], personnes: [{ cat: 'RL', role: ROLES.RL[0] }], absences: [{ mois: [] }], infos: '', signataire: '', confirme: false });
 
 function h(nom, attributs = {}, ...enfants) {
   const e = document.createElement(nom);
@@ -88,13 +88,13 @@ function message(id, texte, type = 'error') {
   if (cible) cible.setAttribute('aria-invalid', String(!!texte && type === 'error'));
 }
 function envoi() {
-  const absences = S.eleves.map((_, i) => S.absences[S.memes ? 0 : i] || { mois: [] });
+  const absences = S.eleves.map(() => S.absences[0] || { mois: [] });
   return { ...S, absences: absences.map((a) => ({ ...a, mois: MOIS_ABS.map((_, m) => a.mois?.[m] ?? null) })), uai: etab?.uai };
 }
 const controler = () => valider(envoi(), { jour: service.jour, type: etab.type, liens: service.liens });
 // Affiche les erreurs de l'étape et place le curseur sur la première
 function etapeValide(n) {
-  const erreurs = controler().erreurs.filter((e) => PREFIXES[n].includes(e.champ.split('.')[0]) && !(S.memes && /^absences\.[1-9]/.test(e.champ)));
+  const erreurs = controler().erreurs.filter((e) => PREFIXES[n].includes(e.champ.split('.')[0]) && !/^absences\.[1-9]/.test(e.champ));
   $('etape-' + n).querySelectorAll('.fr-messages-group[id^="m-c-"]').forEach((z) => message(z.id.slice(2), ''));
   for (const z of ['eleves', 'personnes']) message(z, '');
   const vus = new Set();
@@ -295,16 +295,8 @@ function grille(i, titre) {
     total, coche(`absences.${i}.justifiees`, 'Absences justifiées fréquentes (facultatif)', suite), nombre);
 }
 function afficherAbsences() {
-  const plusieurs = S.eleves.length > 1, nom = (x) => `${enPrenom(x.prenom)} ${enCapitales(x.nom)}`;
-  if (!plusieurs) S.memes = true;
-  $('mode').replaceChildren(...(plusieurs ? [h('fieldset', { class: 'fr-fieldset' }, h('legend', { class: 'fr-fieldset__legend fr-fieldset__legend--regular' }, 'Absences de la fratrie'),
-    ...[[true, 'Identiques pour tous les enfants'], [false, 'Différentes selon l\'enfant']].map(([v, t], k) => {
-      const e = h('input', { type: 'radio', id: 'memes-' + k, name: 'memes' });
-      e.checked = S.memes === v;
-      e.addEventListener('change', () => { S.memes = v; if (!v) S.eleves.forEach((_, i) => { if (!S.absences[i]) S.absences[i] = { ...S.absences[0], mois: [...(S.absences[0].mois || [])] }; }); afficherAbsences(); $('memes-' + k).focus(); });
-      return h('div', { class: 'fr-fieldset__element fr-fieldset__element--inline' }, h('div', { class: 'fr-radio-group' }, e, h('label', { class: 'fr-label', for: 'memes-' + k }, t)));
-    }))] : []));
-  $('absences').replaceChildren(...(S.memes ? [grille(0, plusieurs ? 'Tous les enfants' : nom(S.eleves[0]))] : S.eleves.map((x, i) => grille(i, nom(x)))));
+  // Une seule grille : une fratrie n'est signalée ensemble que si les absences sont identiques
+  $('absences').replaceChildren(grille(0, S.eleves.length > 1 ? 'Absences, identiques pour tous les enfants' : `${enPrenom(S.eleves[0].prenom)} ${enCapitales(S.eleves[0].nom)}`));
   $('infos-zone').replaceChildren(champ('infos', 'Informations complémentaires', { long: 5, facultatif: true, max: LIMITES.infos, aide: 'Contexte, actions engagées, échanges avec la famille. ' + LIMITES.infos + ' caractères au maximum.' }));
 }
 
@@ -321,7 +313,7 @@ function afficherRecap() {
     bloc('Établissement', 1, [['Nom', `${etab.nom}, ${etab.commune}`], ['UAI', etab.uai]]),
     bloc(propre.eleves.length > 1 ? 'Élèves' : 'Élève', 2, propre.eleves.map((x) => [`${x.nom} ${x.prenom}`, `${x.genre === 'Féminin' ? 'Née' : 'Né'} le ${dateFr(x.naissance)}\nClasse : ${NOMS_CLASSES[x.classe] || x.classe}\nINE : ${x.ine || 'non renseigné'}`])),
     bloc('Responsables légaux et personnes en charge', 3, propre.personnes.map((x) => [[x.role, x.lien].filter(Boolean).join(', '), [`${x.titre} ${x.nom} ${x.prenom}`, ...(x.etranger ? ['Vit à l\'étranger'] : [x.adresse, `${x.cp} ${x.commune}`]), x.tel, x.mail, x.vit && 'L\'élève vit à cette adresse'].filter(Boolean).join('\n')])),
-    bloc('Demi-journées d\'absence', 4, [...propre.eleves.slice(0, S.memes ? 1 : undefined).map((x, i) => [S.memes && propre.eleves.length > 1 ? 'Tous les enfants' : `${x.nom} ${x.prenom}`, abs(propre.absences[i])]), ...(propre.infos ? [['Informations complémentaires', propre.infos]] : [])]));
+    bloc('Demi-journées d\'absence', 4, [[propre.eleves.length > 1 ? 'Tous les enfants' : `${propre.eleves[0].nom} ${propre.eleves[0].prenom}`, abs(propre.absences[0])], ...(propre.infos ? [['Informations complémentaires', propre.infos]] : [])]));
   const pret = () => { $('continuer').disabled = !(S.confirme && ligne(S.signataire)); };
   $('signature').replaceChildren(h('section', {}, h('h3', { class: 'fr-h6' }, 'Confirmation'),
     coche('confirme', `Je confirme le signalement d'absentéisme de niveau 1 pour ${propre.eleves.map((x) => `${x.prenom} ${x.nom}`).join(', ')}`, pret),

@@ -902,7 +902,7 @@
      "fields": {
       "type": "RefList:Dossiers",
       "isFormula": true,
-      "formula": "r = set()\nfor p in Personnes.lookupRecords(Dossiers=CONTAINS($id), Categorie=\"Responsable légal\"):\n  r |= {d.id for d in p.Dossiers if d.id != $id and d.Annee == $Annee and d.Degre == $Degre}\nreturn sorted(r)"
+      "formula": "r = set()\nfor p in Personnes.lookupRecords(Dossiers=CONTAINS($id), Categorie=\"Responsable légal\"):\n  r |= {d.id for d in p.Dossiers if d.id != $id and d.Annee == $Annee}\nreturn sorted(r)"
      }
     },
     {
@@ -912,7 +912,7 @@
       "untieColIdFromLabel": true,
       "type": "RefList:Dossiers",
       "isFormula": true,
-      "formula": "# Même responsable légal à la même adresse, même année, même degré\ndeja = {d.id for d in $Fratrie} | {d.id for d in $Fratrie_ecartee}\nr = set()\nfor p in Personnes.lookupRecords(Dossiers=CONTAINS($id), Categorie=\"Responsable légal\"):\n  if p.Cle_foyer:\n    for q in Personnes.lookupRecords(Cle_foyer=p.Cle_foyer):\n      r |= {d.id for d in q.Dossiers if d.id != $id and d.Annee == $Annee and d.Degre == $Degre and d.Cle_identite != $Cle_identite and $id not in [x.id for x in d.Fratrie_ecartee]}\nreturn sorted(r - deja)"
+      "formula": "# Même responsable légal à la même adresse, même année, tous degrés\ndeja = {d.id for d in $Fratrie} | {d.id for d in $Fratrie_ecartee}\nr = set()\nfor p in Personnes.lookupRecords(Dossiers=CONTAINS($id), Categorie=\"Responsable légal\"):\n  if p.Cle_foyer:\n    for q in Personnes.lookupRecords(Cle_foyer=p.Cle_foyer):\n      r |= {d.id for d in q.Dossiers if d.id != $id and d.Annee == $Annee and d.Cle_identite != $Cle_identite and $id not in [x.id for x in d.Fratrie_ecartee]}\nreturn sorted(r - deja)"
      }
     },
     {
