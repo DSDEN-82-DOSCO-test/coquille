@@ -898,6 +898,16 @@
      }
     },
     {
+     "id": "Libelle",
+     "fields": {
+      "type": "Text",
+      "label": "Libellé",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "# Texte affiché dans les listes de dossiers liés\nreturn \", \".join(x for x in [((($Nom or \"\") + \" \" + ($Prenom or \"\")).strip()), $Classe, $NumDos] if x)"
+     }
+    },
+    {
      "id": "Fratrie",
      "fields": {
       "type": "RefList:Dossiers",
