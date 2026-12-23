@@ -1,0 +1,52 @@
+{
+ "Dossiers": {
+  "columns": [
+   {
+    "id": "Degre",
+    "fields": {
+     "recalcWhen": 2
+    }
+   },
+   {
+    "id": "Etablissement",
+    "fields": {
+     "recalcWhen": 2
+    }
+   },
+   {
+    "id": "Type_etab",
+    "fields": {
+     "recalcWhen": 2
+    }
+   },
+   {
+    "id": "Secteur",
+    "fields": {
+     "recalcWhen": 2
+    }
+   },
+   {
+    "id": "Circonscription",
+    "fields": {
+     "recalcWhen": 2
+    }
+   },
+   {
+    "id": "Maj_le",
+    "fields": {
+     "recalcWhen": 2
+    }
+   }
+  ]
+ },
+ "Interims": {
+  "columns": [
+   {
+    "id": "Degre",
+    "fields": {
+     "recalcWhen": 2
+    }
+   }
+  ]
+ }
+}

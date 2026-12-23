@@ -44,6 +44,7 @@ Pages web externes de l'outil de gestion de l'absentéisme et de l'obligation sc
 
 1. Créer un document Grist vide, puis ouvrir la console d'API (menu du compte > « Console API »).
 2. `POST /docs/{docId}/tables` : coller `grist/structure.json`, puis `grist/structure-lien-fratrie.json` avec `POST /docs/{docId}/tables/Dossiers/columns` et, pour le dépôt de PDF, `grist/structure-depot-pdf.json` avec `POST /docs/{docId}/tables`.
+   Puis `PATCH /docs/{docId}/tables/{tableId}/columns` : coller chaque bloc de `grist/structure-recalcul.json` dans sa table. La création des tables ne retient pas ce réglage, qui recopie l'annuaire quand `UAI` est saisi à la main. Dans un même `PATCH`, toutes les colonnes doivent avoir les mêmes champs, sinon Grist refuse l'ensemble (erreur 400).
 3. `POST /docs/{docId}/tables/{tableId}/records` : coller chaque bloc de `grist/donnees-initiales.json` dans sa table.
 4. Régler « Montrer la colonne » des références : `NumDos` pour `Signalements.Dossier`, `Absences.Dossier`, `Personnes.Dossiers` et `Depots_PDF.Dossier` ; `Libelle` (nom, prénom, classe, numéro) pour `Dossiers.Fratrie`, `Dossiers.Fratrie_proposee`, `Dossiers.Fratrie_ajout`, `Dossiers.Fratrie_ecartee`, `Dossiers.Fratrie_ref` et `Fratries.Enfants`, et pour `Absences.Signalement`.
 5. Compléter `Parametres` et `Missions`, avec des adresses fonctionnelles uniquement.

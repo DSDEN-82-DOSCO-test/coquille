@@ -1050,7 +1050,7 @@
      "id": "Libelle",
      "fields": {
       "type": "Text",
-      "label": "Fratrie",
+      "label": "Libellé",
       "untieColIdFromLabel": true,
       "isFormula": true,
       "formula": "# Texte affiché dans les dossiers\nreturn \"%s : %s\" % ($Numero, \", \".join(((d.Nom or \"\") + \" \" + (d.Prenom or \"\")).strip() for d in $Enfants)) if $Enfants else $Numero"
