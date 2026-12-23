@@ -170,6 +170,14 @@ Page « Tableau de bord » : une vue « Personnalisée » sur la table `Signalem
 - Les règles de comptage sont celles des widgets `signalements.js` et `fratries.js` : les modifier ensemble. Les règles d'accès limitent les compteurs au degré de la personne connectée.
 - Dernière sauvegarde réussie : lue dans `Journal_sauvegardes`, signalée au-delà de 8 jours.
 
+## Dossiers suivis
+
+Page « Dossiers suivis » : une vue « Table » native sur `Dossiers`, sans widget, une ligne par élève.
+
+- Tri enregistré : `Nom`, puis `Prenom`. Filtre enregistré : `Etat_dossier` = `Actif`, soit l'année scolaire en cours.
+- Colonnes : `Nom`, `Prenom`, `Classe`, `Degre`, `Etablissement`, `Circonscription`, `NumDos`, `Niveau`, `Etape`, `Signale_niveau_1` à `Signale_niveau_3`, `Total_demi_journees`. Masquer les autres : l'export CSV ou Excel de la vue ne reprend que les colonnes visibles, avec le tri et le filtre.
+- `Niveau` est le plus haut niveau non refusé. Un dossier dont le seul signalement est refusé reste au niveau 1, avec l'étape « Refusé ».
+
 ## Traitement du niveau 1
 
 Page « Signalements à traiter » : une vue « Personnalisée » sur la table `Signalements`, avec l'adresse de `widgets/signalements.html` et l'accès complet au document. Le widget agit avec les droits de la personne connectée et n'envoie aucune donnée hors de Grist. Il écrit la décision et `Action` ; n8n (`dossier-recepisse.json`, même webhook que « Renvoyer le dossier ») recontrôle, agit, puis note `Action_bilan`.

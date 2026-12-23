@@ -909,6 +909,39 @@
      }
     },
     {
+     "id": "Signale_niveau_1",
+     "fields": {
+      "label": "Signalé niveau 1 le",
+      "untieColIdFromLabel": true,
+      "type": "Date",
+      "isFormula": true,
+      "formula": "r = [s.Date_signalement for s in Signalements.lookupRecords(Dossier=$id, Niveau=1) if s.Date_signalement]\nreturn max(r) if r else None",
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
+     }
+    },
+    {
+     "id": "Signale_niveau_2",
+     "fields": {
+      "label": "Signalé niveau 2 le",
+      "untieColIdFromLabel": true,
+      "type": "Date",
+      "isFormula": true,
+      "formula": "r = [s.Date_signalement for s in Signalements.lookupRecords(Dossier=$id, Niveau=2) if s.Date_signalement]\nreturn max(r) if r else None",
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
+     }
+    },
+    {
+     "id": "Signale_niveau_3",
+     "fields": {
+      "label": "Signalé niveau 3 le",
+      "untieColIdFromLabel": true,
+      "type": "Date",
+      "isFormula": true,
+      "formula": "r = [s.Date_signalement for s in Signalements.lookupRecords(Dossier=$id, Niveau=3) if s.Date_signalement]\nreturn max(r) if r else None",
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
+     }
+    },
+    {
      "id": "UAI",
      "fields": {
       "type": "Text"
