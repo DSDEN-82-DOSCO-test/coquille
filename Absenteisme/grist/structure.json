@@ -1037,7 +1037,7 @@
       "label": "Fiche du widget",
       "untieColIdFromLabel": true,
       "isFormula": true,
-      "formula": "import json\n# Données lues par le widget Fratries\nn = $Date_naissance\nreturn json.dumps({\"id\": $id, \"num\": $NumDos, \"nom\": $Nom, \"prenom\": $Prenom, \"naissance\": n.strftime(\"%d/%m/%y\") if n else \"\", \"classe\": $Classe, \"etab\": $Etablissement, \"degre\": $Degre, \"niveau\": $Niveau, \"etape\": $Etape}, ensure_ascii=False)",
+      "formula": "import json\n# Données lues par le widget Fratries\nn = $Date_naissance\nreturn json.dumps({\"id\": $id, \"num\": $NumDos, \"nom\": $Nom, \"prenom\": $Prenom, \"genre\": $Genre, \"naissance\": n.strftime(\"%d/%m/%y\") if n else \"\", \"classe\": $Classe, \"etab\": $Etablissement, \"degre\": $Degre, \"niveau\": $Niveau, \"etape\": $Etape}, ensure_ascii=False)",
       "widgetOptions": "{\"textColor\": \"#8A8A8A\"}"
      }
     },
