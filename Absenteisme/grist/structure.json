@@ -737,6 +737,73 @@
    ]
   },
   {
+   "id": "Liens_actualisation",
+   "columns": [
+    {
+     "id": "Dossier",
+     "fields": {
+      "type": "Ref:Dossiers",
+      "isFormula": false
+     }
+    },
+    {
+     "id": "Niveau",
+     "fields": {
+      "type": "Int",
+      "isFormula": false
+     }
+    },
+    {
+     "id": "Jeton",
+     "fields": {
+      "type": "Text",
+      "isFormula": false,
+      "formula": "UUID()",
+      "recalcWhen": 0,
+      "widgetOptions": "{\"textColor\": \"#8A8A8A\"}"
+     }
+    },
+    {
+     "id": "Empreinte",
+     "fields": {
+      "label": "Empreinte de l'origine",
+      "untieColIdFromLabel": true,
+      "type": "Text",
+      "isFormula": false
+     }
+    },
+    {
+     "id": "Reussie",
+     "fields": {
+      "label": "Dossier trouvé",
+      "untieColIdFromLabel": true,
+      "type": "Bool",
+      "isFormula": false
+     }
+    },
+    {
+     "id": "Demande_le",
+     "fields": {
+      "label": "Demandé le",
+      "untieColIdFromLabel": true,
+      "type": "DateTime:Europe/Paris",
+      "isFormula": false,
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true, \"timeFormat\": \"HH:mm\", \"isCustomTimeFormat\": true}"
+     }
+    },
+    {
+     "id": "Utilise_le",
+     "fields": {
+      "label": "Utilisé le",
+      "untieColIdFromLabel": true,
+      "type": "DateTime:Europe/Paris",
+      "isFormula": false,
+      "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true, \"timeFormat\": \"HH:mm\", \"isCustomTimeFormat\": true}"
+     }
+    }
+   ]
+  },
+  {
    "id": "Interims",
    "columns": [
     {
@@ -1655,6 +1722,15 @@
       "isFormula": true,
       "formula": "# Dernier jour du dernier mois comportant des absences\nimport calendar, datetime\nv = [$Sept, $Oct, $Nov, $Dec, $Janv, $Fevr, $Mars, $Avr, $Mai, $Juin, $Juil]\nrs = $Dossier.Annee\nif not rs or not any(v):\n  return None\ni = max(k for k, x in enumerate(v) if x)\nannee = 2000 + int(rs[2:]) + (1 if i >= 4 else 0)\nmois = i + 9 if i < 4 else i - 3\nreturn datetime.date(annee, mois, calendar.monthrange(annee, mois)[1])",
       "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
+     }
+    },
+    {
+     "id": "Corrections",
+     "fields": {
+      "label": "Corrections à arbitrer",
+      "untieColIdFromLabel": true,
+      "type": "Text",
+      "isFormula": false
      }
     },
     {

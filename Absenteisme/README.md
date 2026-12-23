@@ -9,11 +9,13 @@ Pages web externes de l'outil de gestion de l'absentéisme et de l'obligation sc
 - `grist/structure-depot-pdf.json` : module facultatif (lot 0), table `Depots_PDF` pour l'import d'anciens PDF par le gestionnaire.
 - `signalement.html` : signalement en ligne de niveau 1. `lecture-pdf.js` y lit l'ancienne fiche PDF, dans le navigateur.
 - `depot-fiche.html` : adresse de dépôt de la fiche PDF, qui ouvre `signalement.html?fiche`.
-- `nivsup.html` : page de relance (niveaux 2 et 3), indiquée à l'établissement seulement après l'envoi de l'avertissement ou de la convocation. Page d'attente jusqu'au lot 2.
+- `nivsup.html` : relance (niveaux 2 et 3) à partir du numéro de dossier, indiquée à l'établissement seulement après l'envoi de l'avertissement ou de la convocation.
+- `actualisation.html` : absences actualisées et signalement de niveau 2 ou 3, ouvert par le lien reçu par e-mail.
 - `config.js` : adresses des webhooks n8n, seul fichier différent entre TEST et PROD.
 - `n8n/import-pdf.json` : lecture des PDF déposés et création des dossiers (lot 0).
 - `n8n/fratries.json` : réunit ou écarte une fratrie, sur décision du gestionnaire.
 - `n8n/brouillons.json` : brouillons du signalement en ligne, rappel et suppression.
+- `n8n/actualisation.json` : lien à usage unique et signalements de niveaux 2 et 3.
 - `n8n/dossier-recepisse.json` : dossier PDF, courrier d'avertissement et e-mails (récépissé, alerte, refus, notifications).
 - `widgets/` : widgets Grist des gestionnaires, « Fratries », « Signalements à traiter » et « Tableau de bord ».
 
@@ -28,6 +30,7 @@ Pages web externes de l'outil de gestion de l'absentéisme et de l'obligation sc
 | Personnes | personne | Responsables légaux et personnes en charge, communs aux fratries |
 | Annuaire_etablissements | établissement | Remplie par le widget Annuaire, aucune saisie |
 | Liens_etablissements | établissement | Jeton du lien « Déposer un nouveau signalement » |
+| Liens_actualisation | demande de lien | Jeton valable 24 h pour un seul envoi ; effacée après 48 h |
 | Brouillons | brouillon | Saisie inachevée et jeton du lien « Finaliser le signalement », 60 jours au plus |
 | Interims | établissement | E-mail de secours en cas d'intérim |
 | Depots_PDF (facultative) | PDF déposé | Journal des dépôts : résultat, rejet, points à vérifier, dossier créé |
@@ -110,6 +113,20 @@ L'établissement remplit `signalement.html` en cinq étapes, sans identifiant : 
 - Au plus 10 nouveaux brouillons par établissement et 100 au total par jour. Si l'e-mail ne part pas, rien n'est conservé.
 - `ENV` dans « Préparer » : même règle qu'au dossier PDF, seuls les établissements fictifs reçoivent un e-mail en TEST.
 
+### Niveaux 2 et 3
+
+L'établissement saisit le numéro de dossier dans `nivsup.html`. Il reçoit sur sa boîte un lien vers `actualisation.html`, valable 24 h et pour un seul envoi.
+
+1. n8n : importer `n8n/actualisation.json`, renseigner l'identifiant du document dans « Contrôler la demande », deux UUID différents (chemin du webhook, clé du nœud « Empreinte »), le workflow du récépissé, les identifiants Grist et SMTP. Mettre l'adresse de production dans `config.js` (`actualisation`).
+2. Grist : fermer la table `Liens_actualisation` aux gestionnaires.
+
+- Le niveau suivant n'est ouvert que si la date d'envoi du dernier courrier est saisie. Sinon, l'e-mail l'explique, sans lien.
+- La page distingue seulement un numéro inconnu et une année passée. Aucun nom n'est affiché avant l'ouverture du lien.
+- Limites sur 24 h : 20 numéros inconnus par origine, 5 demandes par dossier, 300 au total ; 10 demandes par heure et par origine. L'adresse IP n'est pas conservée, seulement une empreinte, 48 h au plus. Les établissements d'un même réseau partagent la même origine.
+- Un mois déjà déclaré garde sa valeur : la correction est notée dans `Absences.Corrections`, à arbitrer par le gestionnaire.
+- Frères et sœurs réunis, du même établissement et au même niveau : un signalement par enfant, en un seul envoi.
+- Les règles de saisie existent en double, dans `actualisation.js` et le nœud « Préparer » : modifier les deux ensemble.
+
 ## Fratries
 
 `Dossiers.Fratrie_proposee` cite les dossiers de la même année ayant un responsable légal de même nom à la même adresse, quels que soient le degré, l'établissement et l'origine du dossier : la famille peut être convoquée une seule fois pour tous ses enfants. Tous les gestionnaires voient les enfants d'une fratrie, quel que soit leur degré : ils font partie du même service. Chacun n'ouvre que les dossiers de son degré. Les personnes en charge ne sont jamais prises en compte. Rien n'est réuni sans décision du gestionnaire et rien n'est montré aux établissements.
@@ -132,7 +149,7 @@ Page « Fratries » : une vue « Personnalisée » sur la table `Dossiers`, avec
 
 ## Dossier PDF et récépissé
 
-Après chaque signalement en ligne, ou avec « Renvoyer le dossier », n8n fabrique le dossier PDF de l'élève, le rattache à `Dossiers.Dossier_PDF`, puis envoie le récépissé à l'adresse de l'établissement dans l'annuaire, avec copie à l'adresse de secours en cas d'intérim. Le résultat est écrit dans `Signalements.Action_bilan`. `Recepisse_le` est la date du dernier envoi.
+Après chaque signalement en ligne, ou avec « Renvoyer le dossier », n8n fabrique le dossier PDF de l'élève, le rattache à `Dossiers.Dossier_PDF`, puis envoie le récépissé à l'adresse de l'établissement dans l'annuaire, avec copie à l'adresse de secours en cas d'intérim. Le récépissé d'un dépôt ne contient pas le PDF : l'établissement le reçoit avec l'e-mail envoyé après validation et envoi du courrier, ou par « Renvoyer le dossier ». Le résultat est écrit dans `Signalements.Action_bilan`. `Recepisse_le` est la date du dernier envoi.
 
 1. n8n : importer `n8n/dossier-recepisse.json`, renseigner l'identifiant du document dans « Extraire ids », un UUID comme chemin du webhook, les identifiants Grist et SMTP. Le publier avant `formulaire.json`, qui l'appelle.
 2. Grist : compléter `Parametres` (`Nom_DSDEN`, `Academie`, `Mail_expediteur`, adresse « ne pas répondre » du compte SMTP). « Répondre à » est toujours l'adresse du gestionnaire actif du degré, à défaut `Missions.Mail_fonctionnel`, puis un gestionnaire `Tous` ; sans aucune adresse, rien n'est envoyé. « Dossier suivi par » reprend le premier gestionnaire actif du degré, à défaut du degré `Tous`, ayant un e-mail.
@@ -198,7 +215,7 @@ Pour chaque table, dans cet ordre (première règle vérifiée appliquée) :
 | Annuaire_etablissements, Fratries, Journal_sauvegardes | `user.Gest.Actif` | Lire |
 | Parametres, colonnes `Annee_courante`, `Date_du_jour`, `Derniere_sauvegarde`, `Sauvegarde_en_retard` | `user.Gest.Actif` | Lire |
 
-3. Tous les autres : tout refuser. `Missions`, `Gestionnaires`, `Liens_etablissements`, `Brouillons` et le reste de `Parametres` sont donc fermés aux gestionnaires.
+3. Tous les autres : tout refuser. `Missions`, `Gestionnaires`, `Liens_etablissements`, `Liens_actualisation`, `Brouillons` et le reste de `Parametres` sont donc fermés aux gestionnaires.
 
 Dans les règles spéciales, retirer aux éditeurs la modification de la structure et la copie intégrale du document.
 
