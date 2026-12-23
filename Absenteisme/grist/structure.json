@@ -1029,6 +1029,38 @@
       "recalcWhen": 2,
       "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true, \"timeFormat\": \"HH:mm\", \"isCustomTimeFormat\": true}"
      }
+    },
+    {
+     "id": "Fiche",
+     "fields": {
+      "type": "Text",
+      "label": "Fiche du widget",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "import json\n# Données lues par le widget Fratries\nn = $Date_naissance\nreturn json.dumps({\"id\": $id, \"num\": $NumDos, \"nom\": $Nom, \"prenom\": $Prenom, \"naissance\": n.strftime(\"%d/%m/%y\") if n else \"\", \"classe\": $Classe, \"etab\": $Etablissement, \"degre\": $Degre, \"niveau\": $Niveau, \"etape\": $Etape}, ensure_ascii=False)",
+      "widgetOptions": "{\"textColor\": \"#8A8A8A\"}"
+     }
+    },
+    {
+     "id": "Fratrie_fiches",
+     "fields": {
+      "type": "Text",
+      "label": "Fratrie : fiches proposées",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "return \"[\" + \",\".join(d.Fiche for d in $Fratrie_proposee) + \"]\" if $Fratrie_proposee else \"\"",
+      "widgetOptions": "{\"textColor\": \"#8A8A8A\"}"
+     }
+    },
+    {
+     "id": "Fratrie_communs",
+     "fields": {
+      "type": "Text",
+      "label": "Fratrie : responsables communs",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "r = []\nids = {d.id for d in $Fratrie_proposee}\nfor p in Personnes.lookupRecords(Dossiers=CONTAINS($id), Categorie=\"Responsable légal\"):\n  q = [p] + (list(Personnes.lookupRecords(Cle_foyer=p.Cle_foyer)) if p.Cle_foyer else [])\n  if any(d.id in ids for x in q for d in x.Dossiers):\n    r.append(\", \".join((x or \"\").strip() for x in p.Bloc_adresse.split(\"\\n\")))\nreturn \"\\n\".join(r)"
+     }
     }
    ]
   },
@@ -1146,6 +1178,17 @@
       "label": "Créée le",
       "untieColIdFromLabel": true,
       "widgetOptions": "{\"dateFormat\": \"DD/MM/YY\", \"isCustomDateFormat\": true}"
+     }
+    },
+    {
+     "id": "Fiches",
+     "fields": {
+      "type": "Text",
+      "label": "Fiches des enfants",
+      "untieColIdFromLabel": true,
+      "isFormula": true,
+      "formula": "return \"[\" + \",\".join(d.Fiche for d in $Enfants) + \"]\"",
+      "widgetOptions": "{\"textColor\": \"#8A8A8A\"}"
      }
     }
    ]

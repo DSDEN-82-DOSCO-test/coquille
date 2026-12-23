@@ -1,0 +1,16 @@
+/* Widget Fratries : complément de commun.css */
+.cartes, .lignes { margin: 0 0 1rem; padding: 0; list-style: none; }
+.cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); gap: 1rem; }
+.cartes > li { padding: 1rem; border: 1px solid var(--border-default-grey); }
+.cartes .actions { margin: .75rem 0 0; }
+.cartes h3 { margin: 0 0 .5rem; }
+.cartes .confirmation { margin: .75rem 0 0; }
+.lignes { margin-bottom: .5rem; }
+.lignes > li { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; padding: .5rem 0; border-bottom: 1px solid var(--border-default-grey); }
+.lignes > li > :first-child { flex: 1 1 14rem; }
+.enfant { display: block; }
+.enfant .mention { display: block; }
+.enfant .mention + .mention { margin-top: 0; }
+.cartes .fr-checkbox-group { margin: .75rem 0; }
+.communs { margin: .5rem 0 0; }
+.recherche { max-width: 32rem; }

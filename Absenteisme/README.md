@@ -105,7 +105,10 @@ Une fratrie réunie est une ligne de `Fratries`, avec un numéro propre (`F-…`
 - Sans proposition, par exemple si les adresses diffèrent, choisir les dossiers dans `Fratrie_ajout`, puis « Réunir ». Sans responsable légal commun, `Fratrie_bilan` le signale.
 - `Fratrie_a_traiter` : une seule ligne par famille et par degré, pour les filtres.
 
-Page « Fratries » : `Dossiers` filtrée sur `Fratrie_a_traiter` (« Traiter les propositions de fratrie », bloc repris dans le tableau de bord), `Fratries` filtrée sur `Etat` « Actif », puis `Dossiers` sélectionnée par `Fratries` (`Fratrie_ref`).
+Page « Fratries » : une vue « Personnalisée » sur la table `Dossiers`, avec l'adresse de `widgets/fratries.html` et l'accès complet au document. Elle montre les propositions à traiter, les fratries réunies, et permet d'ajouter ou de retirer un enfant. Dans le tableau de bord, la même adresse suivie de `?vue=propositions` n'affiche que les propositions.
+
+- Le widget agit avec les droits de la personne connectée : les règles d'accès s'appliquent. Il n'écrit que `Fratrie_ajout`, `Fratrie_decision` et `Fratrie_bilan`, puis attend le résultat de n8n. Aucune donnée ne sort de Grist (`connect-src 'none'`).
+- Il lit `Dossiers.Fiche`, `Fratrie_fiches`, `Fratrie_communs` et `Fratries.Fiches`. Les enfants de l'autre degré sont visibles dans les propositions et les fratries, mais ni recherchés, ni retirés.
 
 1. n8n : importer `n8n/fratries.json`, renseigner l'identifiant du document dans « Extraire ids », un UUID comme chemin du webhook et les identifiants Grist (lecture pour « Lire », écriture pour « Copier », « Réunir », « Supprimer », « Créer », « Rattacher » et « Noter »).
 2. Grist : créer un webhook sur `Dossiers`, à la mise à jour, avec `Fratrie_decision` dans « Filtrer les changements dans ces colonnes », vers l'adresse de production du webhook.
