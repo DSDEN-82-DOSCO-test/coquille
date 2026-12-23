@@ -145,15 +145,15 @@ Page « Signalements à traiter » : une vue « Personnalisée » sur la table `
 
 | Code | Usage |
 |---|---|
-| AVERTISSEMENT | Courrier, une ligne par degré ; `Objet` n'y est pas imprimé |
-| AVERTISSEMENT_16 | Courrier pour un élève hors instruction obligatoire, sans sanction pénale |
+| AVERTISSEMENT | Courrier, un seul texte avec variantes ; `Objet` n'y est pas imprimé |
 | MAIL_AVERTISSEMENT_RL | Responsable légal ayant reçu le courrier |
 | MAIL_AVERTISSEMENT_RL_16 | Responsable légal d'un élève hors instruction obligatoire |
 | MAIL_AVERTISSEMENT_RL_SANS_COURRIER | Responsable légal à l'étranger ou sans adresse complète |
 | MAIL_AVERTISSEMENT_ETAB, MAIL_REFUS | Établissement |
 | MAIL_ALERTE | Gestionnaire |
 
-- Champs : `{eleve}`, `{ne}` (né ou née), `{naissance}`, `{classe}`, `{etablissement}`, `{lieu_scolaire}` (« l'école X de Y »), `{numdos}`, `{niveau}`, `{demi_journees}`, `{date_signalement}`, `{date_decision}`, `{date_envoi}`, `{date_relance}`, `{motif}`, `{lien_relance}`, et `{civilite}` pour les responsables légaux. Aucun champ ne donne accès aux personnes en charge.
+- Champs : `{eleve}`, `{ne}` (né ou née), `{naissance}`, `{classe}`, `{etablissement}`, `{lieu_scolaire}` (« l'école X de Y »), `{mail_as}` (`Mail_AS_secteur` de l'annuaire ; s'il est vide, l'action est bloquée), `{numdos}`, `{niveau}`, `{demi_journees}`, `{date_signalement}`, `{date_decision}`, `{date_envoi}`, `{date_relance}`, `{motif}`, `{lien_relance}`, et `{civilite}` pour les responsables légaux. Aucun champ ne donne accès aux personnes en charge.
+- Variantes : `{si REP}…{sinon}…{fin}`, `{sinon}` facultatif, imbrication possible. Cas : `REP` (code REP ou REP+ dans `Dispositifs`), `1D`, `2D`, `16+` (hors instruction obligatoire, sans sanction pénale).
 - Mise en forme : ligne vide entre les paragraphes, `- ` pour une liste, `**gras**` ; dans les e-mails seulement, `## ` pour un titre et `[texte]({lien_relance})`.
 - Mise en page du courrier : `courrierPdf` dans « Préparer le dossier ». `POSITION_ADRESSE` place l'adresse du destinataire en bas à gauche (`bas`) ou dans la fenêtre de l'enveloppe (`fenetre`). Police Liberation Sans (mêmes dimensions qu'Arial, licence OFL) dans `pdf/charte.json`, clé `courrier`.
 
