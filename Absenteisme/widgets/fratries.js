@@ -70,12 +70,12 @@ function carteProposition(d) {
     if (!ids.length) return dire('Cochez au moins un enfant proposé.', 'erreur', true);
     return appliquer(d.id, decision, ids);
   };
-  li.append(el('h3', { className: 'fr-text--md' }, descriptif(d.fiche, true)), el('p', { className: 'mention', textContent: 'Proposé avec :' }), groupe);
+  li.append(el('h3', { className: 'fr-text--md' }, descriptif(d.fiche, true)), el('p', { className: 'mention', textContent: 'À associer avec :' }), groupe);
   if (d.Fratrie_communs) li.append(el('p', { className: 'mention communs', textContent: 'En commun : ' + d.Fratrie_communs.split('\n').join(' ; ') }));
   if (enCours) li.append(el('p', { className: 'mention', textContent: 'Décision en cours d\'application.' }));
   else li.append(el('div', { className: 'actions' },
     bouton('Réunir', 'avec ' + nom(d.fiche), () => decider('Réunir')),
-    bouton('Écarter', 'la proposition pour ' + nom(d.fiche), () => decider('Écarter'), true)));
+    bouton('Ne pas associer', 'à ' + nom(d.fiche), () => decider('Écarter'), true)));
   return li;
 }
 
@@ -148,8 +148,8 @@ async function appliquer(id, decision, ids) {
       await lire();
       const d = dossiers.get(id);
       if (!d || d.Fratrie_decision) continue;
-      message = d.Fratrie_bilan || 'Décision appliquée.';
-      classe = /^(Réuni|Écarté|Retiré)/.test(message) ? 'ok' : 'erreur';
+      message = (d.Fratrie_bilan || 'Décision appliquée.').replace(/^Écarté : /, 'Non associé : ');
+      classe = /^(Réuni|Non associé|Retiré)/.test(message) ? 'ok' : 'erreur';
       if (classe === 'ok') choisis.clear();
       break;
     }
