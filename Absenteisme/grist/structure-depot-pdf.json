@@ -22,13 +22,6 @@
      }
     },
     {
-     "id": "Origine",
-     "fields": {
-      "type": "Choice",
-      "widgetOptions": "{\"choices\": [\"Mini-formulaire\", \"Redépôt en masse\"]}"
-     }
-    },
-    {
      "id": "Resultat",
      "fields": {
       "type": "Choice",
@@ -79,23 +72,6 @@
      "id": "Dossier",
      "fields": {
       "type": "Ref:Dossiers"
-     }
-    },
-    {
-     "id": "Fratrie_proposee",
-     "fields": {
-      "type": "RefList:Dossiers",
-      "label": "Fratrie proposée",
-      "untieColIdFromLabel": true
-     }
-    },
-    {
-     "id": "Fratrie_decision",
-     "fields": {
-      "type": "Choice",
-      "label": "Fratrie : décision",
-      "untieColIdFromLabel": true,
-      "widgetOptions": "{\"choices\": [\"À examiner\", \"Validée\", \"Rejetée\"]}"
      }
     },
     {
