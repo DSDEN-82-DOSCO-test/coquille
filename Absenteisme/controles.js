@@ -51,7 +51,7 @@ function valider(envoi, { jour, type, liens }) {
   const personnes = liste(e.personnes).slice(0, LIMITES.RL + LIMITES.PC + 1).map((x, i) => {
     const p = `personnes.${i}.`, cat = x.cat === 'PC' ? 'PC' : 'RL';
     const r = { cat, nom: enCapitales(x.nom), prenom: enPrenom(x.prenom), adresse: ligne(x.adresse).slice(0, 300), cp: ligne(x.cp).toUpperCase().slice(0, 10), commune: enCapitales(x.commune), insee: /^\d[\dAB]\d{3}$/.test(x.insee) ? x.insee : '', tel: enTel(x.tel), mail: ligne(x.mail).slice(0, 254), etranger: cat === 'RL' && x.etranger === true, vit: x.vit === true };
-    if (r.etranger) Object.assign(r, { adresse: '', cp: '', commune: '', insee: '', vit: false });
+    if (r.etranger) Object.assign(r, { adresse: '', cp: '', commune: '', insee: '', tel: '', vit: false });
     r.role = parmi(x.role, ROLES[cat], p + 'role', cat === 'RL' ? 'Choisissez le rôle.' : 'Choisissez le type.');
     r.lien = cat === 'PC' && (!x.lien || r.role === ACCUEIL) ? '' : parmi(x.lien, liens, p + 'lien', 'Choisissez le lien de parenté.');
     if (r.lien === AUTRE) {
@@ -65,7 +65,7 @@ function valider(envoi, { jour, type, liens }) {
     if (!r.etranger && !r.adresse) non(p + 'adresse', 'Indiquez l\'adresse.');
     if (!r.etranger && !r.commune) non(p + 'commune', 'Indiquez la commune.');
     if (!r.etranger && !(r.insee ? /^\d{5}$/ : /^[A-Z0-9 -]{3,10}$/).test(r.cp)) non(p + 'cp', 'Indiquez le code postal, par exemple 82000.');
-    if (r.tel && !/^0\d( \d\d){4}$/.test(r.tel) && !(r.etranger && /^(\+|00)[\d .()-]+$/.test(r.tel) && /^\d{8,17}$/.test(r.tel.replace(/\D/g, '')))) non(p + 'tel', r.etranger ? 'Indiquez un numéro avec l\'indicatif du pays, par exemple +34 600 00 00 00, ou laissez vide.' : 'Le numéro doit compter 10 chiffres, par exemple 05 00 00 00 00. Laissez vide s\'il est inconnu.');
+    if (r.tel && !/^0\d( \d\d){4}$/.test(r.tel)) non(p + 'tel', 'Le numéro doit compter 10 chiffres, par exemple 05 00 00 00 00. Laissez vide s\'il est inconnu.');
     if (r.etranger && !r.mail) non(p + 'mail', 'Indiquez l\'e-mail : aucun courrier postal n\'est envoyé à l\'étranger.');
     if (r.mail && !/^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,}$/.test(r.mail)) non(p + 'mail', 'Indiquez une adresse valide, par exemple nom@exemple.fr' + (r.etranger ? '.' : ', ou laissez vide.'));
     return r;
