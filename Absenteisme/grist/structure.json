@@ -855,7 +855,7 @@
      "id": "Classe",
      "fields": {
       "type": "Choice",
-      "widgetOptions": "{\"choices\": [\"TPS\", \"PS\", \"MS\", \"GS\", \"CP\", \"CE1\", \"CE2\", \"CM1\", \"CM2\", \"6e\", \"5e\", \"4e\", \"3e\", \"2de\", \"1re\", \"Tle\", \"CAP 1\", \"CAP 2\", \"ULIS\", \"UPE2A\", \"Autre\"]}"
+      "widgetOptions": "{\"choices\": [\"PS\", \"MS\", \"GS\", \"CP\", \"CE1\", \"CE2\", \"CM1\", \"CM2\", \"6e\", \"5e\", \"4e\", \"3e\", \"2de\", \"1re\", \"Tle\", \"CAP 1\", \"CAP 2\"]}"
      }
     },
     {
@@ -956,7 +956,7 @@
       "label": "Blocages avant avertissement",
       "untieColIdFromLabel": true,
       "isFormula": true,
-      "formula": "b = []\nif not Annuaire_etablissements.lookupOne(UAI=$UAI):\n  b.append(\"établissement inconnu\")\nif not $INE:\n  b.append(\"INE manquant\")\nelif not $INE_valide:\n  b.append(\"INE au mauvais format\")\nelif not $INE_verifie:\n  b.append(\"INE à vérifier\")\nif $Alerte_INE:\n  b.append(\"incohérence d'INE à arbitrer\")\np = Personnes.lookupRecords(Dossiers=CONTAINS($id))\nrl = [x for x in p if x.Categorie == \"Responsable légal\"]\nif not any(x.Adresse_complete for x in rl):\n  b.append(\"aucun responsable légal avec adresse complète\")\nif not any(x.Vit_a_cette_adresse for x in p):\n  b.append(\"lieu de vie de l'élève non indiqué\")\nreturn \", \".join(b)"
+      "formula": "b = []\nif not Annuaire_etablissements.lookupOne(UAI=$UAI):\n  b.append(\"établissement inconnu\")\nif not $INE:\n  b.append(\"INE manquant\")\nelif not $INE_valide:\n  b.append(\"INE au mauvais format\")\nelif not $INE_verifie:\n  b.append(\"INE à vérifier\")\nif $Alerte_INE:\n  b.append(\"incohérence d'INE à arbitrer\")\np = Personnes.lookupRecords(Dossiers=CONTAINS($id))\nrl = [x for x in p if x.Categorie == \"Responsable légal\"]\nif not any(x.Adresse_complete or (x.Vit_a_l_etranger and x.Email) for x in rl):\n  b.append(\"aucun responsable légal joignable\")\nif not any(x.Vit_a_cette_adresse for x in p):\n  b.append(\"lieu de vie de l'élève non indiqué\")\nreturn \", \".join(b)"
      }
     },
     {
@@ -1468,6 +1468,14 @@
      "fields": {
       "type": "Bool",
       "label": "Commune hors liste",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Vit_a_l_etranger",
+     "fields": {
+      "type": "Bool",
+      "label": "Vit à l'étranger",
       "untieColIdFromLabel": true
      }
     },
