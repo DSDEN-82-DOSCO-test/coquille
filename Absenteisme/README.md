@@ -77,7 +77,7 @@ Le gestionnaire peut aussi ajouter des fiches reçues autrement dans `Depots_PDF
 
 ## Signalement en ligne (niveau 1, 1er et 2nd degré)
 
-L'établissement remplit `signalement.html` en cinq étapes, sans identifiant : établissement, élève ou fratrie (même établissement, mêmes responsables légaux, même adresse, mêmes absences), responsables légaux et personnes en charge, absences, validation. L'ancienne fiche PDF peut pré-remplir le formulaire ; elle est lue dans le navigateur et n'est pas envoyée. `n8n/formulaire.json` fournit l'annuaire à l'ouverture, recontrôle l'envoi, crée un dossier par élève avec des personnes communes, puis appelle le récépissé.
+L'établissement remplit `signalement.html` en cinq étapes, sans identifiant : établissement, élève ou fratrie (même établissement, mêmes responsables légaux, même adresse), responsables légaux et personnes en charge, absences, validation. L'ancienne fiche PDF peut pré-remplir le formulaire ; elle est lue dans le navigateur et n'est pas envoyée. `n8n/formulaire.json` fournit l'annuaire à l'ouverture, recontrôle l'envoi, crée un dossier par élève avec des personnes communes, puis appelle le récépissé.
 
 1. n8n : importer `n8n/formulaire.json`. Renseigner l'identifiant du document dans « Contrôler la demande » et « Contrôler l'envoi », un UUID différent comme chemin de chaque webhook, l'origine de la page dans « Allowed Origins », les identifiants Grist (lecture pour « Lire », écriture pour « Créer » et « Annuler ») et l'identifiant du workflow du récépissé.
 2. Page : mettre l'adresse de production des deux webhooks dans `config.js`.
