@@ -32,13 +32,16 @@ function dire(message, classe, focus) {
   if (focus) $('etat').focus();
 }
 
+// Accord selon le genre de l'élève
+const ne = (f) => ({ Féminin: 'née le ', Masculin: 'né le ' })[f.genre || (dossiers.get(f.id) || {}).Genre] || 'né(e) le ';
+
 function lireFiches(v) {
   try { const l = JSON.parse(v || '[]'); return Array.isArray(l) ? l.filter((f) => f && Number.isInteger(f.id)) : []; } catch (e) { return []; }
 }
 
 function descriptif(f, etape) {
   return el('span', { className: 'enfant' },
-    el('strong', { textContent: nom(f) }), ' ' + [f.naissance && 'né(e) le ' + f.naissance, f.classe].filter(Boolean).join(', '),
+    el('strong', { textContent: nom(f) }), ' ' + [f.naissance && ne(f) + f.naissance, f.classe].filter(Boolean).join(', '),
     el('span', { className: 'mention', textContent: [f.etab, f.degre, 'dossier ' + f.num].filter(Boolean).join(' · ') }),
     etape ? el('span', { className: 'mention', textContent: `Niveau ${f.niveau} : ${f.etape}` }) : null);
 }
