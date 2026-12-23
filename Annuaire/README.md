@@ -70,6 +70,8 @@ API tabulaire data.gouv.fr, sans clé :
 | Relations | `Active_obs` (à ajouter) | Formule : voir « Lecture à une date » |
 | Dispositifs | `Code`, `Libelle` / `Actif` | Texte / Booléen |
 | Annuaire | `Dispositifs` | Référence multiple → Dispositifs (afficher `Code`) |
+| Dispositifs_etab | `UAI` / `Dispositif` | Référence → Annuaire (afficher `UAI`) / → Dispositifs (afficher `Code`) |
+| Annuaire | `Dispositifs_obs` | Formule, référence multiple → Dispositifs (afficher `Code`) |
 | Exports | `Actif`, `Avec_contacts`, `Contacts_tel`, `Contacts_mail`, `Contacts_sup`, `Sup_tel_circo`, `Sup_mail_circo`, `Sup_mails_directs`, `Sup_mail_gest`, `Sup_mail_cpe`, `GPS`, `D1`, `D2`, `Medico_social`, `Social`, `Penitentiaire`, `Administratif`, `Public`, `Prive`, `Ouverts`, `Fermes`, `Communes`, `Mairies` | Booléen |
 | Exports | `X` | Formule : `$Medico_social or $Social or $Penitentiaire or $Administratif` |
 | Cibles | `Actif`, `Envoyer_modele` | Booléen |
@@ -139,7 +141,7 @@ Une ligne par UAI (format `0000000A` ; les lignes sans UAI valide sont ignorées
 - `Source = manuelle` : établissement absent de l'API (circonscriptions du 2d degré, services de la DSDEN, SESSAD, CMPP…), jamais modifié par les workflows.
 - `Contact_mail_gest` : saisi à la main, jamais écrasé. Adresse fonctionnelle uniquement.
 - Adresses directes, saisies à la main et jamais écrasées : `Saisie_mail_IEN`, `Saisie_mail_CPC_num`, `Saisie_mail_secretaire_circo` (sur la ligne de la circonscription), `Mail_CPE` (établissements du 2d degré). Servies selon le preset. Voir « Adresses directes ».
-- `Dispositifs` : saisis à la main (REP, REP+, UPE2A, ULIS, DAR, UEEA, UEMA, moins de 3 ans…), choisis parmi la table `Dispositifs` que l'on complète librement ; jamais écrasés et transmis aux cibles sous forme de codes séparés par des virgules.
+- `Dispositifs` : saisis à la main sans date (REP, REP+, UPE2A, ULIS, DAR, UEEA, UEMA, moins de 3 ans…), choisis parmi la table `Dispositifs` que l'on complète librement ; jamais écrasés. Un dispositif qui s'ouvre ou se ferme à une date (mesure de carte scolaire notamment) se saisit plutôt dans `Dispositifs_etab` : une ligne par établissement et dispositif, avec `Date_debut` et/ou `Date_fin` (vides : sans limite), `MCS_origine` et `Remarque` ; `Valide` refuse deux périodes qui se chevauchent pour un même dispositif. `Dispositifs_obs` (formule) réunit les dispositifs sans date et les dispositifs datés en vigueur à la date d'observation (dispositif `Actif`) : c'est elle qui est transmise aux cibles, sous forme de codes séparés par des virgules.
 - `Commentaire` : annotation saisie à la main (Texte), jamais écrasée, transmise aux cibles par le widget et l'export .xlsx : rien de confidentiel.
 - `Degre` et `Type_etab` sont calculés automatiquement ; cocher `Categorie_manuelle` pour conserver une correction.
 - Circonscriptions du 1er degré : la mise à jour crée leur ligne d'après les écoles (`Nature = CIRCONSCRIPTION`, type Administratif) ; une circonscription qui n'a plus d'école passe à `Etat = Fermé` (date du passage, à corriger au besoin). Une circonscription déjà fermée avant la mise en service (ex. `0820903L`) se saisit à la main (`Source = manuelle`, `Etat = Fermé`, `Date_fermeture`).
