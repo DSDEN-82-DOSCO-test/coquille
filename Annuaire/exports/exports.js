@@ -5,10 +5,10 @@
 const raison = (e) => (e && e.message ? String(e.message).slice(0, 200) : 'accordez l\'accès complet au widget (panneau de droite).');
 
 const TABLE = 'Exports';
-const CASES = ['Actif', 'D1', 'D2', 'Medico_social', 'Social', 'Penitentiaire', 'Administratif', 'Public', 'Prive', 'Ouverts', 'Fermes', 'Communes', 'Avec_contacts', 'Contacts_tel', 'Contacts_mail', 'Contacts_sup', 'Sup_tel_circo', 'Sup_mail_circo', 'Sup_mails_directs', 'Sup_mail_gest', 'Sup_mail_cpe', 'GPS'];
+const CASES = ['Actif', 'D1', 'D2', 'Medico_social', 'Social', 'Penitentiaire', 'Administratif', 'Public', 'Prive', 'Ouverts', 'Fermes', 'Communes', 'Avec_contacts', 'Contacts_tel', 'Contacts_mail', 'Contacts_sup', 'Sup_tel_circo', 'Sup_mail_circo', 'Sup_mails_directs', 'Sup_mail_as', 'Sup_mail_gest', 'Sup_mail_cpe', 'GPS'];
 // Sous-options de contacts : coche principale, et degré requis pour les contacts supplémentaires
 const SOUS = ['Contacts_tel', 'Contacts_mail'];
-const SUP = { Sup_tel_circo: 'D1', Sup_mail_circo: 'D1', Sup_mails_directs: 'D1', Sup_mail_gest: 'D2', Sup_mail_cpe: 'D2' };
+const SUP = { Sup_tel_circo: 'D1', Sup_mail_circo: 'D1', Sup_mails_directs: 'D1', Sup_mail_as: 'D1', Sup_mail_gest: 'D2', Sup_mail_cpe: 'D2' };
 // Critères d'établissements, sans objet pour un preset Mairies
 const ETAB = ['D1', 'D2', 'Medico_social', 'Social', 'Penitentiaire', 'Administratif', 'Public', 'Prive', 'Ouverts', 'Fermes', 'Communes', 'Contacts_sup', ...Object.keys(SUP), 'GPS'];
 const HORS = { Medico_social: 'médico-social', Social: 'social', Penitentiaire: 'pénitentiaire', Administratif: 'administratif' };

@@ -480,6 +480,15 @@
       "isFormula": true,
       "formula": "# Valeur de la ligne, sinon celle de la circonscription\nc = Annuaire.lookupOne(UAI=$Circonscription_UAI) if $Circonscription_UAI else None\nreturn $Saisie_mail_secretaire_circo or (c.Saisie_mail_secretaire_circo if c else \"\")"
      }
+    },
+    {
+     "id": "Mail_AS_secteur",
+     "fields": {
+      "type": "Text",
+      "label": "Mail_AS_secteur",
+      "isFormula": true,
+      "formula": "# E-mail de l'AS de secteur rattachée à la date d'observation\nr = [x for x in Relations.lookupRecords(UAI_fille=$id, Type_relation=\"AS de secteur\") if x.Active_obs and x.Regroupement.Actif_obs]\nreturn (r[0].Regroupement.Mail or \"\").strip() if r else \"\""
+     }
     }
    ]
   },
@@ -496,13 +505,20 @@
      "id": "Type_regroupement",
      "fields": {
       "type": "Choice",
-      "widgetOptions": "{\"choices\": [\"RPI\", \"RPC\", \"RASED\"]}"
+      "widgetOptions": "{\"choices\": [\"RPI\", \"RPC\", \"RASED\", \"AS de secteur\"]}"
      }
     },
     {
      "id": "Nom",
      "fields": {
       "type": "Text"
+     }
+    },
+    {
+     "id": "Mail",
+     "fields": {
+      "type": "Text",
+      "label": "E-mail"
      }
     },
     {
@@ -536,7 +552,7 @@
      "fields": {
       "type": "Bool",
       "isFormula": true,
-      "formula": "dep = Parametres.lookupOne().Prefixe_UAI or \"\"\nn = {\"RASED\": 2, \"RPI\": 3, \"RPC\": 3}.get($Type_regroupement)\nc = $Code or \"\"\nfin_ok = not ($Date_debut and $Date_fin and $Date_fin < $Date_debut)\ndoublon = len(Regroupements.lookupRecords(Code=$Code)) > 1\nreturn bool(n and len(dep) == 3 and dep.isdigit() and len(c) == 3 + n and c.startswith(dep) and c[3:].isdigit() and fin_ok and not doublon)"
+      "formula": "import re\ndep = Parametres.lookupOne().Prefixe_UAI or \"\"\nc = $Code or \"\"\nfin_ok = not ($Date_debut and $Date_fin and $Date_fin < $Date_debut)\ndoublon = len(Regroupements.lookupRecords(Code=$Code)) > 1\nif not (len(dep) == 3 and dep.isdigit() and fin_ok and not doublon):\n  return False\n# AS de secteur : préfixe + « AS » + 2 chiffres, e-mail d'un domaine autorisé\nif $Type_regroupement == \"AS de secteur\":\n  dom = [d.strip().lower() for d in (Parametres.lookupOne().Domaines_mail or \"\").split(\",\") if d.strip()]\n  m = ($Mail or \"\").strip()\n  mail_ok = bool(re.match(r\"^[A-Za-z0-9._%+-]{1,64}@([A-Za-z0-9.-]{1,190}\\.[A-Za-z]{2,})$\", m)) and m.split(\"@\")[1].lower() in dom\n  return bool(re.match(r\"^%sAS\\d{2}$\" % dep, c)) and mail_ok\nn = {\"RASED\": 2, \"RPI\": 3, \"RPC\": 3}.get($Type_regroupement)\nreturn bool(n and len(c) == 3 + n and c.startswith(dep) and c[3:].isdigit())"
      }
     },
     {
@@ -574,7 +590,7 @@
      "id": "Type_relation",
      "fields": {
       "type": "Choice",
-      "widgetOptions": "{\"choices\": [\"Circonscription\", \"RPI\", \"RPC\", \"RASED\", \"Rattachement collège\", \"Rattachement lycée\", \"SEGPA\", \"SEP\"]}"
+      "widgetOptions": "{\"choices\": [\"Circonscription\", \"RPI\", \"RPC\", \"RASED\", \"AS de secteur\", \"Rattachement collège\", \"Rattachement lycée\", \"SEGPA\", \"SEP\"]}"
      }
     },
     {
@@ -608,7 +624,7 @@
      "fields": {
       "type": "Bool",
       "isFormula": true,
-      "formula": "dates_ok = not ($Date_debut and $Date_fin and $Date_fin < $Date_debut)\nif $Type_relation in (\"RPI\", \"RPC\", \"RASED\"):\n  lien_ok = bool($Regroupement) and not $UAI_mere and $Regroupement.Type_regroupement == $Type_relation and $Regroupement.Code_valide\nelse:\n  lien_ok = bool($UAI_mere) and not $Regroupement\n# Deux liens de même type ne se chevauchent pas pour un même établissement\ndef chevauche(r):\n  return (not r.Date_fin or not $Date_debut or r.Date_fin >= $Date_debut) and (not $Date_fin or not r.Date_debut or $Date_fin >= r.Date_debut)\nseul = not any(chevauche(r) for r in Relations.lookupRecords(UAI_fille=$UAI_fille, Type_relation=$Type_relation) if r.id != $id)\nreturn bool($UAI_fille and $UAI_fille.UAI_valide and lien_ok and dates_ok and seul)"
+      "formula": "dates_ok = not ($Date_debut and $Date_fin and $Date_fin < $Date_debut)\nif $Type_relation in (\"RPI\", \"RPC\", \"RASED\", \"AS de secteur\"):\n  lien_ok = bool($Regroupement) and not $UAI_mere and $Regroupement.Type_regroupement == $Type_relation and $Regroupement.Code_valide\nelse:\n  lien_ok = bool($UAI_mere) and not $Regroupement\n# Deux liens de même type ne se chevauchent pas pour un même établissement\ndef chevauche(r):\n  return (not r.Date_fin or not $Date_debut or r.Date_fin >= $Date_debut) and (not $Date_fin or not r.Date_debut or $Date_fin >= r.Date_debut)\nseul = not any(chevauche(r) for r in Relations.lookupRecords(UAI_fille=$UAI_fille, Type_relation=$Type_relation) if r.id != $id)\nreturn bool($UAI_fille and $UAI_fille.UAI_valide and lien_ok and dates_ok and seul)"
      }
     },
     {
@@ -786,6 +802,14 @@
      "fields": {
       "type": "Bool",
       "label": "E-mails directs circo",
+      "untieColIdFromLabel": true
+     }
+    },
+    {
+     "id": "Sup_mail_as",
+     "fields": {
+      "type": "Bool",
+      "label": "E-mail AS de secteur",
       "untieColIdFromLabel": true
      }
     },
