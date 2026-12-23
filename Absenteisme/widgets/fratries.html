@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="../../commun.css?v=4">
   <link rel="stylesheet" href="fratries.css?v=1">
   <script src="https://grist.numerique.gouv.fr/grist-plugin-api.js"></script>
-  <script src="fratries.js?v=2" defer></script>
+  <script src="fratries.js?v=3" defer></script>
 </head>
 <body>
   <main class="page page--large">
@@ -24,7 +24,7 @@
         <ul id="propositions" class="cartes"></ul>
       </section>
       <section id="s-fratries" aria-labelledby="t-fratries">
-        <h2 class="fr-h5" id="t-fratries">Fratries réunies</h2>
+        <h2 class="fr-h5" id="t-fratries">Fratries associées</h2>
         <div class="fr-input-group recherche">
           <label class="fr-label" for="filtre">Rechercher une fratrie <span class="fr-hint-text">Nom, prénom, établissement ou numéro</span></label>
           <input class="fr-input" id="filtre" type="search" autocomplete="off">
@@ -33,7 +33,7 @@
         <ul id="fratries" class="cartes"></ul>
       </section>
       <section id="s-choix" aria-labelledby="t-choix">
-        <h2 class="fr-h5" id="t-choix" tabindex="-1">Réunir des dossiers</h2>
+        <h2 class="fr-h5" id="t-choix" tabindex="-1">Associer des dossiers</h2>
         <p>Pour créer une fratrie ou en compléter une, choisissez au moins deux dossiers.</p>
         <p id="choisis-vide" class="mention">Aucun dossier choisi.</p>
         <ul id="choisis" class="lignes" aria-label="Dossiers choisis"></ul>
@@ -44,7 +44,7 @@
         <p id="nb-trouves" class="mention" role="status"></p>
         <ul id="trouves" class="lignes" aria-label="Dossiers trouvés"></ul>
         <div class="actions">
-          <button id="reunir-choix" class="fr-btn fr-btn--sm" type="button">Réunir les dossiers choisis</button>
+          <button id="reunir-choix" class="fr-btn fr-btn--sm" type="button">Associer les dossiers choisis</button>
           <button id="vider" class="fr-btn fr-btn--sm fr-btn--secondary" type="button">Vider la sélection</button>
         </div>
       </section>
