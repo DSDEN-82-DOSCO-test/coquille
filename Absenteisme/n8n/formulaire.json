@@ -934,6 +934,69 @@
       },
       "onError": "continueRegularOutput",
       "id": "eb4363a6-4d49-4203-ad69-54d72f3ed75b"
+    },
+    {
+      "name": "Lire les brouillons",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3960,
+        900
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Contrôler l\\'envoi').first().json.doc }}/tables/Brouillons/records?filter={{ encodeURIComponent(JSON.stringify({ UAI: [$('Contrôler l\\'envoi').first().json.uai] })) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Lecture"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Brouillons à supprimer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4180,
+        900
+      ],
+      "parameters": {
+        "jsCode": "// Le brouillon envoyé, et tout brouillon de l'établissement dont chaque élève nommé vient d'être signalé\nif (![0, 200].includes($('Valider').first().json.statut)) return [];\nconst recu = $('Réception du signalement').first().json.body, norme = (v) => String(v ?? '').replace(/œ/gi, 'OE').replace(/æ/gi, 'AE').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toUpperCase().replace(/[^A-Z]+/g, ' ').trim();\nconst cle = (x) => [norme(x.nom), norme(x.prenom), x.naissance || ''].join('|'), envoyes = new Set(recu.eleves.map(cle)), jeton = String(recu.brouillon ?? '').toLowerCase();\nconst ids = ($input.first().json.records || []).filter((r) => {\n  if (jeton && r.fields.Jeton === jeton) return true;\n  let eleves = [];\n  try { eleves = JSON.parse(r.fields.Contenu).eleves.filter((x) => x.nom || x.prenom); } catch (e) { /* illisible : supprimé à 60 jours */ }\n  return eleves.length > 0 && eleves.every((x) => envoyes.has(cle(x)));\n}).map((r) => r.id);\nreturn ids.length ? [{ json: { ids } }] : [];\n"
+      }
+    },
+    {
+      "name": "Supprimer les brouillons",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4400,
+        900
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Contrôler l\\'envoi').first().json.doc }}/tables/Brouillons/data/delete",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.ids) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "GRIST · Absentéisme TEST · Écriture"
+        }
+      },
+      "onError": "continueRegularOutput"
     }
   ],
   "connections": {
@@ -1313,6 +1376,11 @@
             "node": "Fratrie à créer ?",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Lire les brouillons",
+            "type": "main",
+            "index": 0
           }
         ]
       ]
@@ -1424,6 +1492,39 @@
         [
           {
             "node": "Lien personnel à créer ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Réponse sans écriture": {
+      "main": [
+        [
+          {
+            "node": "Lire les brouillons",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire les brouillons": {
+      "main": [
+        [
+          {
+            "node": "Brouillons à supprimer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Brouillons à supprimer": {
+      "main": [
+        [
+          {
+            "node": "Supprimer les brouillons",
             "type": "main",
             "index": 0
           }
